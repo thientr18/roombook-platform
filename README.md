@@ -1,0 +1,77 @@
+# RoomBook
+
+Meeting-room booking for a 250-person office: see which rooms are free, book one in ten seconds, and never find someone else in "your" room again.
+
+This repository is the application **as the development team hands it over**. It builds, its tests pass, and it runs on a laptop. It does **not** yet have a Dockerfile, a Compose file, a CI/CD pipeline or a server to run on: making it run in production is your job (see the project brief your mentor gave you).
+
+```
+browser ──HTTPS──▶ reverse proxy ──▶ /        static files (frontend/dist)
+                                 └─▶ /api/*   api :3000 ──▶ PostgreSQL  (all business data)
+                                                  │     └─▶ Redis       (cache, login limit, queue)
+                                                  ▼
+                                   Redis queue ──▶ worker :9091 ──▶ Telegram or webhook
+                                                     │
+                                                     └─ every minute: reminders for meetings starting soon
+```
+
+## What is in the box
+
+| Folder | What it is | Language and tools |
+| --- | --- | --- |
+| [`frontend/`](frontend/) | Single-page web app: day schedule of all rooms, booking form, "my bookings", room admin | React 19, TypeScript, Vite. Builds to static files in `frontend/dist/` |
+| [`backend/`](backend/) | Three programs from one code base: **api** (REST API), **worker** (notifications and reminders), **migrate** (database schema) | Node.js 22+ (26 recommended), TypeScript, Express 5 |
+| [`backend/migrations/`](backend/migrations/) | Database schema as numbered SQL files | PostgreSQL 16+ |
+| [`docs/`](docs/) | How it works and how to run it | |
+
+## Features
+
+- Log in with a work e-mail (self-registration limited to the company domain), roles **employee** and **admin**
+- Day schedule of every room on one screen, filter by number of people
+- Book a room on a 15-minute grid, 15 minutes to 4 hours, up to 60 days ahead, no more people than seats
+- **No double booking, ever**: enforced by a PostgreSQL exclusion constraint, so even two API replicas receiving two requests in the same millisecond cannot both win
+- Cancel your own bookings (admins can cancel any)
+- Notification when a booking is created or cancelled, and a reminder 15 minutes before it starts (Telegram, webhook, or log only)
+- Admin: add rooms, change seats, close and reopen rooms
+
+## Run it on your laptop in 5 minutes
+
+You need Node.js 22.12 or newer, and PostgreSQL and Redis. The fastest way to get the last two is Docker:
+
+```bash
+docker run -d --name rb-postgres -e POSTGRES_USER=roombook -e POSTGRES_PASSWORD=roombook -p 5432:5432 postgres:18-alpine
+docker run -d --name rb-redis -p 6379:6379 redis:8-alpine
+
+cd backend
+cp .env.example .env
+npm ci
+npm run migrate:dev          # create the tables
+npm run seed:dev -- --demo   # admin, 6 rooms, 2 demo users, a few bookings tomorrow
+npm run dev                  # API on http://localhost:3000   (leave it running)
+npm run dev:worker           # in a second terminal: the worker
+
+cd ../frontend
+npm ci
+npm run dev                  # web app on http://localhost:5173 (forwards /api to :3000)
+```
+
+Log in as `an.nguyen@roombook.local` / `Demo12345!` (employee) or with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `backend/.env` (admin). Details and troubleshooting: [docs/local-development.md](docs/local-development.md).
+
+## Tests and checks
+
+| Where | Command | Needs |
+| --- | --- | --- |
+| backend | `npm run lint`, `npm run typecheck` | nothing |
+| backend | `npm test` (unit tests) | nothing |
+| backend | `npm run test:integration` | a throwaway PostgreSQL and Redis: `TEST_DATABASE_URL`, `TEST_REDIS_URL` |
+| frontend | `npm run lint`, `npm run typecheck`, `npm test` | nothing |
+| frontend | `npm run build` | nothing; output in `frontend/dist/` |
+
+## Documentation
+
+| Document | Read it to |
+| --- | --- |
+| [docs/architecture.md](docs/architecture.md) | Understand the parts, how a request flows, the data model and what is stateful |
+| [docs/configuration.md](docs/configuration.md) | See every environment variable of every program |
+| [docs/api.md](docs/api.md) | See every HTTP endpoint, including health checks and metrics |
+| [docs/local-development.md](docs/local-development.md) | Run and test everything on your laptop |
+| [docs/operations.md](docs/operations.md) | **Run it in production**: build, start order, migrations, health checks, reverse proxy, backups, logs, troubleshooting |
