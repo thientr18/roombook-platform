@@ -137,7 +137,8 @@ jobs:
   image:
     name: image (${{ matrix.component }})
     # Native arm64 runner: the server is a Graviton (arm64) VM, so the image is built and scanned
-    # for the CPU it will run on, without emulation. Free for public repositories.
+    # for the CPU it will run on, without emulation. Unlimited in public repositories; in a
+    # private one it counts against the plan's free Actions minutes (2 vCPU runner).
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
     strategy:
