@@ -1,0 +1,8 @@
+# Every text file is stored and checked out with LF line endings, also on Windows.
+# CRLF breaks shell scripts in Linux containers ("bad interpreter: /bin/bash^M").
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
