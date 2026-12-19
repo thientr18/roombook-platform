@@ -1,6 +1,6 @@
 {
   "name": "roombook-backend",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "RoomBook API, background worker and database migrations",
   "type": "module",
