@@ -6,6 +6,7 @@ import { offsetMinutes } from './rules.js';
 
 // Usage: node dist/seed.js            -> admin account (ADMIN_EMAIL / ADMIN_PASSWORD) + demo rooms
 //        node dist/seed.js --demo     -> also two demo employees and a few bookings for today and tomorrow
+//                                        (refused when APP_ENV=production)
 // Idempotent: running it twice changes nothing. Run it after `migrate`.
 
 const ROOMS: [string, number, number, string[]][] = [
@@ -21,6 +22,10 @@ async function main(): Promise<void> {
   const config = loadConfig({ JWT_SECRET: 'x'.repeat(32), REDIS_URL: 'redis://unused', ...process.env });
   const log = createLogger(config.LOG_LEVEL, 'seed');
   const demo = process.argv.includes('--demo');
+  // Demo users have a published password. Checked before anything else, so nothing is written.
+  if (demo && config.APP_ENV === 'production') {
+    throw new Error('demo data is never seeded in production (APP_ENV=production): run seed without --demo');
+  }
   if (!config.ADMIN_EMAIL || !config.ADMIN_PASSWORD || config.ADMIN_PASSWORD.length < 8) {
     throw new Error('set ADMIN_EMAIL and ADMIN_PASSWORD (8+ characters) to seed the admin account');
   }
