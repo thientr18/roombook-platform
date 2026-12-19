@@ -7,7 +7,10 @@ export interface Booking {
   startsAt: string; endsAt: string; attendees: number; status: 'confirmed' | 'cancelled';
 }
 export interface Settings { utcOffset: string; slotMinutes: number; minMinutes: number; maxMinutes: number }
-export interface Version { version: string; commit: string; builtAt: string }
+export interface Version {
+  version: string; commit: string; builtAt: string;
+  environment: 'development' | 'test' | 'staging' | 'production'; slot: 'blue' | 'green' | null;
+}
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public details?: { field: string; message: string }[]) {

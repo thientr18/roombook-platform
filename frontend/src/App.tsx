@@ -4,6 +4,7 @@ import { Login } from './Login';
 import { Schedule } from './Schedule';
 import { MyBookings } from './MyBookings';
 import { AdminRooms } from './AdminRooms';
+import { buildLine, environmentBadge } from './environment';
 
 type Tab = 'schedule' | 'mine' | 'admin';
 
@@ -51,10 +52,15 @@ export function App() {
     );
   }
 
+  const badge = environmentBadge(version);
+
   return (
     <div className="shell">
       <header className="topbar">
-        <span className="brand">RoomBook</span>
+        <span className="brand-line">
+          <span className="brand">RoomBook</span>
+          {badge && <span className={`caps env-badge env-${version?.environment}`}>{badge}</span>}
+        </span>
         {user ? (
           <nav aria-label="Main">
             <button className={tab === 'schedule' ? 'tab on' : 'tab'} aria-current={tab === 'schedule' ? 'page' : undefined} onClick={() => setTab('schedule')}>Schedule</button>
@@ -81,7 +87,7 @@ export function App() {
       <footer>
         <span className="brand">RoomBook</span>
         <span className="caps muted">
-          RoomBook {version?.version} · build {version?.commit?.slice(0, 7)} · times in UTC{settings.utcOffset}
+          RoomBook{version ? ` ${buildLine(version)}` : ''} · times in UTC{settings.utcOffset}
         </span>
       </footer>
     </div>

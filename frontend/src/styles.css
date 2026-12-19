@@ -175,6 +175,17 @@ input[type='date']::-webkit-calendar-picker-indicator { opacity: 0.55; cursor: p
   letter-spacing: 0.4em;
   text-transform: uppercase;
 }
+/* The badge drops under the brand when a phone has no room for both. */
+.brand-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; min-width: 0; }
+/* Outside production only. Square and loud on purpose: nobody should book on staging by mistake. */
+.env-badge {
+  padding: 0.3rem 0.6rem;
+  border: 1px solid currentColor;
+  white-space: nowrap;
+}
+.env-staging { color: var(--danger); background: var(--danger-wash); }
+.env-development,
+.env-test { color: var(--ok); background: var(--ok-wash); }
 .topbar nav { display: flex; gap: 2.4rem; }
 .tab {
   position: relative;
@@ -431,7 +442,7 @@ footer .brand { font-size: 1.6rem; letter-spacing: 0.25em; }
     gap: 0.6rem 1.5rem;
     padding-top: 1rem;
   }
-  .topbar .brand { grid-area: brand; }
+  .topbar .brand-line { grid-area: brand; }
   .topbar nav { grid-area: nav; overflow-x: auto; scrollbar-width: none; }
   .tab { flex: none; padding: 0.8rem 0; }
   .who { grid-area: who; }
