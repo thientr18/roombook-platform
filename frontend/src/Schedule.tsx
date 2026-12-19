@@ -54,37 +54,49 @@ export function Schedule({ settings, user }: { settings: Settings; user: User })
 
   return (
     <section>
-      <div className="toolbar">
-        <div className="daynav">
-          <button onClick={() => setDate(shiftDate(date, -1))} aria-label="Previous day">‹</button>
-          <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
-          <button onClick={() => setDate(shiftDate(date, 1))} aria-label="Next day">›</button>
-          <button className="ghost" onClick={() => setDate(today(off))}>Today</button>
+      <header className="hero">
+        <p className="eyebrow">{date === today(off) ? 'Today' : 'Day schedule'}</p>
+        <h1 className="display">{prettyDate(date)}</h1>
+      </header>
+
+      <div className="bookbar">
+        <div className="slot">
+          <span className="caps muted" id="day-label">Day</span>
+          <div className="daynav">
+            <button className="step" onClick={() => setDate(shiftDate(date, -1))} aria-label="Previous day">‹</button>
+            <input type="date" aria-labelledby="day-label" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
+            <button className="step" onClick={() => setDate(shiftDate(date, 1))} aria-label="Next day">›</button>
+            <button className="link caps" onClick={() => setDate(today(off))}>Today</button>
+          </div>
         </div>
-        <h2>{prettyDate(date)}</h2>
-        <label className="inline">People
+        <label className="slot">People
           <input type="number" min={1} max={100} value={minCapacity} onChange={(e) => setMinCapacity(Math.max(1, Number(e.target.value)))} />
         </label>
+        <div className="slot">
+          <span className="caps muted">Rooms that fit</span>
+          <span className="value">{loading && rooms.length === 0 ? '…' : `${visible.length} of ${rooms.length}`}</span>
+        </div>
+        <button className="primary reserve" disabled={visible.length === 0} onClick={() => visible[0] && openDraft(visible[0])}>Book a room</button>
       </div>
 
-      {notice && <p className="ok" role="status">{notice}</p>}
-      {error && <p className="error" role="alert">{error} <button className="link" onClick={() => void load()}>Retry</button></p>}
+      {notice && <p className="ok notice" role="status">{notice}</p>}
+      {error && <p className="error notice" role="alert">{error} <button className="link" onClick={() => void load()}>Retry</button></p>}
 
       <div className={`grid ${loading ? 'dim' : ''}`}>
         <div className="row head">
           <div className="roomcell" />
           <div className="track">
             {hours.map((h) => (
-              <span key={h} className="hour" style={{ left: `${((h - DAY_START) * 60 / SPAN) * 100}%` }}>{String(h).padStart(2, '0')}</span>
+              <span key={h} className="hour" style={{ left: `${((h - DAY_START) * 60 / SPAN) * 100}%` }}>{String(h).padStart(2, '0')}:00</span>
             ))}
           </div>
         </div>
         {visible.map((room) => (
           <div className="row" key={room.id}>
             <div className="roomcell">
-              <b>{room.name}</b>
-              <span className="muted">Floor {room.floor} · {room.capacity} seats</span>
-              {room.equipment.length > 0 && <span className="tags">{room.equipment.join(' · ')}</span>}
+              <b className="room-name">{room.name}</b>
+              <span className="caps room-meta">Floor {room.floor} · {room.capacity} seats</span>
+              {room.equipment.length > 0 && <span className="tags">{room.equipment.join(', ')}</span>}
             </div>
             <div className="track clickable" onClick={(e) => openDraft(room, e)} title="Click a free time to book">
               {bookings.filter((b) => b.roomId === room.id).map((b) => {
@@ -93,23 +105,31 @@ export function Schedule({ settings, user }: { settings: Settings; user: User })
                 const startMin = (s.date < date ? 0 : s.minutes) - DAY_START * 60;
                 const endMin = (e.date > date ? 24 * 60 : e.minutes) - DAY_START * 60;
                 const left = Math.max(0, startMin) / SPAN;
-                const width = (Math.min(SPAN, endMin) - Math.max(0, startMin)) / SPAN;
+                const shown = Math.min(SPAN, endMin) - Math.max(0, startMin);
+                const width = shown / SPAN;
                 if (width <= 0) return null;
+                // Under 45 minutes there is no room for text: the tooltip carries it.
+                const size = shown < 45 ? 'short' : '';
                 return (
-                  <div key={b.id} className={`block ${b.userId === user.id ? 'mine' : ''}`}
+                  <div key={b.id} className={`block ${b.userId === user.id ? 'mine' : ''} ${size}`}
                     style={{ left: `${left * 100}%`, width: `${width * 100}%` }}
                     onClick={(ev) => ev.stopPropagation()}
                     title={`${b.title}\n${s.time}–${e.time} · ${b.userName} · ${b.attendees} people`}>
                     <b>{b.title}</b>
-                    <span>{s.time}–{e.time} · {b.userName}</span>
+                    <span>{shown < 90 ? s.time : `${s.time}–${e.time}`}</span>
                   </div>
                 );
               })}
             </div>
           </div>
         ))}
-        {!loading && visible.length === 0 && <p className="muted pad">No room fits {minCapacity} people.</p>}
+        {!loading && visible.length === 0 && <p className="muted pad">No room fits {minCapacity} people. Try a smaller number.</p>}
       </div>
+      <p className="legend caps" aria-hidden="true">
+        <span><i />Booked</span>
+        <span><i className="mine" />Your bookings</span>
+        <span>Click a free time to book it</span>
+      </p>
 
       {draft && (
         <BookingForm draft={draft} rooms={visible.length ? visible : rooms} slots={slots} settings={settings}
@@ -152,8 +172,9 @@ function BookingForm({ draft, rooms, slots, settings, onClose, onBooked }: {
 
   return (
     <div className="overlay" onClick={onClose}>
-      <form className="card dialog" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
-        <h2>Book a room</h2>
+      <form className="card dialog" role="dialog" aria-modal="true" aria-labelledby="book-title"
+        onClick={(e) => e.stopPropagation()} onSubmit={submit}>
+        <h2 id="book-title">Book a room</h2>
         <label>Room
           <select value={d.roomId} onChange={(e) => setD({ ...d, roomId: Number(e.target.value) })}>
             {rooms.map((r) => <option key={r.id} value={r.id}>{r.name} ({r.capacity} seats, floor {r.floor})</option>)}
@@ -176,7 +197,7 @@ function BookingForm({ draft, rooms, slots, settings, onClose, onBooked }: {
           <label>People<input type="number" min={1} max={room?.capacity ?? 500} value={d.attendees}
             onChange={(e) => setD({ ...d, attendees: Number(e.target.value) })} /></label>
         </div>
-        <p className="muted">Ends at {addMinutes(d.start, d.minutes)}.</p>
+        <p className="ends muted">Ends at {addMinutes(d.start, d.minutes)}.</p>
         {error && <p className="error" role="alert">{error}</p>}
         <div className="actions">
           <button type="button" className="ghost" onClick={onClose}>Cancel</button>

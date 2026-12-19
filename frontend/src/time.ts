@@ -54,3 +54,10 @@ export function prettyDate(date: string): string {
   const d = new Date(`${date}T00:00:00Z`);
   return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 }
+
+/** "2027-02-15" -> { day: "15", weekday: "Mon", month: "Feb" }, for the large dates in lists. */
+export function dateParts(date: string): { day: string; weekday: string; month: string } {
+  const d = new Date(`${date}T00:00:00Z`);
+  const part = (o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('en-GB', { ...o, timeZone: 'UTC' });
+  return { day: String(d.getUTCDate()), weekday: part({ weekday: 'short' }), month: part({ month: 'short' }) };
+}

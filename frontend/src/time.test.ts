@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addMinutes, formatDuration, offsetMinutes, shiftDate, timeSlots, toIso, toLocal, today } from './time';
+import { addMinutes, dateParts, formatDuration, offsetMinutes, shiftDate, timeSlots, toIso, toLocal, today } from './time';
 
 describe('time helpers', () => {
   it('parses UTC offsets', () => {
@@ -24,5 +24,8 @@ describe('time helpers', () => {
     expect(formatDuration(90)).toBe('1 h 30 min');
     expect(formatDuration(15)).toBe('15 min');
     expect(shiftDate('2027-02-28', 1)).toBe('2027-03-01');
+  });
+  it('splits a date for the large dates in lists', () => {
+    expect(dateParts('2027-02-15')).toEqual({ day: '15', weekday: 'Mon', month: 'Feb' });
   });
 });

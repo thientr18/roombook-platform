@@ -18,7 +18,7 @@ browser ──HTTPS──▶ reverse proxy ──▶ /        static files (fron
 
 | Folder | What it is | Language and tools |
 | --- | --- | --- |
-| [`frontend/`](frontend/) | Single-page web app: day schedule of all rooms, booking form, "my bookings", room admin | React 19, TypeScript, Vite. Builds to static files in `frontend/dist/` |
+| [`frontend/`](frontend/) | Single-page web app that works in desktop, tablet and phone browsers: day schedule of all rooms, booking form, "my bookings", room admin | React 19, TypeScript, Vite. Fonts are bundled, no CDN. Builds to static files in `frontend/dist/` |
 | [`backend/`](backend/) | Three programs from one code base: **api** (REST API), **worker** (notifications and reminders), **migrate** (database schema) | Node.js 22+ (26 recommended), TypeScript, Express 5 |
 | [`backend/migrations/`](backend/migrations/) | Database schema as numbered SQL files | PostgreSQL 16+ |
 | [`docs/`](docs/) | How it works and how to run it | |

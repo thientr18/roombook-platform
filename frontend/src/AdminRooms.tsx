@@ -47,28 +47,31 @@ export function AdminRooms() {
 
   return (
     <section>
-      <div className="toolbar"><h2>Rooms</h2></div>
-      {error && <p className="error" role="alert">{error}</p>}
-      <form className="card addroom" onSubmit={create}>
-        <label>Name<input required minLength={2} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
-        <label>Floor<input type="number" value={form.floor} onChange={(e) => setForm({ ...form, floor: Number(e.target.value) })} /></label>
-        <label>Seats<input type="number" min={1} value={form.capacity} onChange={(e) => setForm({ ...form, capacity: Number(e.target.value) })} /></label>
-        <label>Equipment<input placeholder="TV, Whiteboard" value={form.equipment} onChange={(e) => setForm({ ...form, equipment: e.target.value })} /></label>
-        <button className="primary">Add room</button>
+      <header className="hero">
+        <p className="eyebrow">Admin</p>
+        <h1 className="display">Rooms</h1>
+      </header>
+      {error && <p className="error notice" role="alert">{error}</p>}
+      <form className="bookbar addroom" onSubmit={create} aria-label="Add a room">
+        <label className="slot">Name<input required minLength={2} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+        <label className="slot">Floor<input type="number" value={form.floor} onChange={(e) => setForm({ ...form, floor: Number(e.target.value) })} /></label>
+        <label className="slot">Seats<input type="number" min={1} value={form.capacity} onChange={(e) => setForm({ ...form, capacity: Number(e.target.value) })} /></label>
+        <label className="slot">Equipment<input placeholder="TV, Whiteboard" value={form.equipment} onChange={(e) => setForm({ ...form, equipment: e.target.value })} /></label>
+        <button className="primary reserve">Add room</button>
       </form>
-      <table className="card table">
-        <thead><tr><th>Name</th><th>Floor</th><th>Seats</th><th>Equipment</th><th>Status</th><th /></tr></thead>
+      <table className="table">
+        <thead><tr><th>Name</th><th>Floor</th><th>Seats</th><th>Equipment</th><th>Status</th><th><span className="visually-hidden">Actions</span></th></tr></thead>
         <tbody>
           {rooms.map((r) => (
             <tr key={r.id} className={r.isActive ? '' : 'off'}>
-              <td>{r.name}</td>
+              <td><span className="room-name">{r.name}</span></td>
               <td>{r.floor}</td>
               <td>
-                <input type="number" min={1} defaultValue={r.capacity} className="small"
+                <input type="number" min={1} defaultValue={r.capacity} className="small" aria-label={`Seats in ${r.name}`}
                   onBlur={(e) => Number(e.target.value) !== r.capacity && void update(r, { capacity: Number(e.target.value) })} />
               </td>
               <td>{r.equipment.join(', ')}</td>
-              <td>{r.isActive ? 'active' : 'closed'}</td>
+              <td><span className={r.isActive ? 'status active' : 'status'}>{r.isActive ? 'Active' : 'Closed'}</span></td>
               <td><button className="ghost" onClick={() => void update(r, { isActive: !r.isActive })}>{r.isActive ? 'Close' : 'Reopen'}</button></td>
             </tr>
           ))}

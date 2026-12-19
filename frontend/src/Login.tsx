@@ -24,21 +24,27 @@ export function Login({ onLogin }: { onLogin: (user: User, token: string) => voi
   }
 
   return (
-    <div className="center">
-      <form className="card narrow" onSubmit={submit}>
-        <h1>{mode === 'login' ? 'Log in' : 'Create your account'}</h1>
-        <p className="muted">Book a meeting room in ten seconds. No more double bookings.</p>
+    <div className="login">
+      <div>
+        <p className="eyebrow">Meeting rooms</p>
+        <h1 className="display">A room for every meeting, booked in ten seconds.</h1>
+        <p className="lede">See every room on one calm schedule, pick a free hour and it is yours. No more double bookings.</p>
+      </div>
+      <form className="card" onSubmit={submit}>
+        <h2>{mode === 'login' ? 'Log in' : 'Create your account'}</h2>
         <label>Work e-mail<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" /></label>
         {mode === 'register' && (
-          <label>Full name<input required minLength={2} value={name} onChange={(e) => setName(e.target.value)} /></label>
+          <label>Full name<input required minLength={2} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>
         )}
         <label>Password<input type="password" required minLength={mode === 'register' ? 8 : 1} value={password}
           onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /></label>
         {error && <p className="error" role="alert">{error}</p>}
         <button className="primary" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Create account'}</button>
-        <button type="button" className="link" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}>
-          {mode === 'login' ? 'New here? Create an account' : 'Already have an account? Log in'}
-        </button>
+        <p className="switch">
+          <button type="button" className="link" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}>
+            {mode === 'login' ? 'New here? Create an account' : 'Already have an account? Log in'}
+          </button>
+        </p>
       </form>
     </div>
   );

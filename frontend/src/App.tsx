@@ -38,12 +38,12 @@ export function App() {
     void boot();
   }, [logout]);
 
-  if (booting) return <div className="center muted">Loading…</div>;
+  if (booting) return <div className="center muted caps">Loading…</div>;
   if (!settings) {
     return (
       <div className="center">
         <div className="card narrow">
-          <h1 className="brand">RoomBook</h1>
+          <p className="brand">RoomBook</p>
           <p className="error">The API is not reachable. {bootError}</p>
           <p className="muted">If you run this yourself: is the backend up, and does /api reach it?</p>
         </div>
@@ -55,19 +55,20 @@ export function App() {
     <div className="shell">
       <header className="topbar">
         <span className="brand">RoomBook</span>
-        {user && (
-          <nav>
-            <button className={tab === 'schedule' ? 'tab on' : 'tab'} onClick={() => setTab('schedule')}>Schedule</button>
-            <button className={tab === 'mine' ? 'tab on' : 'tab'} onClick={() => setTab('mine')}>My bookings</button>
+        {user ? (
+          <nav aria-label="Main">
+            <button className={tab === 'schedule' ? 'tab on' : 'tab'} aria-current={tab === 'schedule' ? 'page' : undefined} onClick={() => setTab('schedule')}>Schedule</button>
+            <button className={tab === 'mine' ? 'tab on' : 'tab'} aria-current={tab === 'mine' ? 'page' : undefined} onClick={() => setTab('mine')}>My bookings</button>
             {user.role === 'admin' && (
-              <button className={tab === 'admin' ? 'tab on' : 'tab'} onClick={() => setTab('admin')}>Rooms</button>
+              <button className={tab === 'admin' ? 'tab on' : 'tab'} aria-current={tab === 'admin' ? 'page' : undefined} onClick={() => setTab('admin')}>Rooms</button>
             )}
           </nav>
-        )}
+        ) : <span />}
         {user && (
           <div className="who">
-            <span>{user.name}{user.role === 'admin' ? ' · admin' : ''}</span>
-            <button className="link" onClick={logout}>Log out</button>
+            <span className="who-name">{user.name}</span>
+            {user.role === 'admin' && <span className="caps who-role">Admin</span>}
+            <button className="ghost" onClick={logout}>Log out</button>
           </div>
         )}
       </header>
@@ -77,8 +78,11 @@ export function App() {
         {user && tab === 'mine' && <MyBookings settings={settings} />}
         {user && tab === 'admin' && user.role === 'admin' && <AdminRooms />}
       </main>
-      <footer className="muted">
-        RoomBook {version?.version} · build {version?.commit?.slice(0, 7)} · times in UTC{settings.utcOffset}
+      <footer>
+        <span className="brand">RoomBook</span>
+        <span className="caps muted">
+          RoomBook {version?.version} · build {version?.commit?.slice(0, 7)} · times in UTC{settings.utcOffset}
+        </span>
       </footer>
     </div>
   );
