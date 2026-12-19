@@ -4,11 +4,6 @@ import { z } from 'zod';
 // The process refuses to start when a required variable is missing or invalid,
 // and prints which one: read the first log line when a container exits at once.
 
-const bool = z
-  .enum(['true', 'false', '1', '0', ''])
-  .optional()
-  .transform((v) => v === 'true' || v === '1');
-
 const optionalUrl = z
   .string()
   .optional()
@@ -24,7 +19,18 @@ const schema = z.object({
   DATABASE_URL: z
     .string({ error: 'DATABASE_URL is required, e.g. postgres://user:pass@host:5432/roombook' })
     .regex(/^postgres(ql)?:\/\//, 'DATABASE_URL must start with postgres://'),
-  DATABASE_SSL: bool,
+  // TLS to PostgreSQL. "true" encrypts and verifies the server's certificate and host name, against
+  // DATABASE_SSL_CA when it is set (RDS: the AWS bundle), otherwise against Node's built-in CAs.
+  // "no-verify" encrypts without checking who answers: only to debug a connection, never in production.
+  DATABASE_SSL: z
+    .enum(['true', 'false', '1', '0', '', 'no-verify'], { error: 'DATABASE_SSL is true, false or no-verify' })
+    .optional()
+    .transform((v) => (v === 'true' || v === '1' ? 'verify' : v === 'no-verify' ? 'no-verify' : 'off')),
+  // Path of a PEM file with the CA certificates that signed the database server's certificate.
+  DATABASE_SSL_CA: z
+    .string()
+    .optional()
+    .transform((v) => v || undefined),
   DB_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
 
   REDIS_URL: z
@@ -72,6 +78,14 @@ const schema = z.object({
   // Seed
   ADMIN_EMAIL: z.string().optional(),
   ADMIN_PASSWORD: z.string().optional(),
+}).superRefine((c, ctx) => {
+  if (c.DATABASE_SSL_CA && c.DATABASE_SSL === 'off') {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['DATABASE_SSL_CA'],
+      message: 'DATABASE_SSL_CA is set but TLS is off: set DATABASE_SSL=true, or remove DATABASE_SSL_CA',
+    });
+  }
 });
 
 export type Config = z.infer<typeof schema>;

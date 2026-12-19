@@ -13,7 +13,7 @@ describe('loadConfig', () => {
     expect(c.PORT).toBe(3000);
     expect(c.TRUST_PROXY).toBe(0);
     expect(c.APP_UTC_OFFSET).toBe('+07:00');
-    expect(c.DATABASE_SSL).toBe(false);
+    expect(c.DATABASE_SSL).toBe('off');
   });
   it('names every missing variable', () => {
     try {
@@ -32,11 +32,21 @@ describe('loadConfig', () => {
   it('rejects a MySQL URL', () => {
     expect(() => loadConfig({ ...base, DATABASE_URL: 'mysql://x' })).toThrow(/postgres:\/\//);
   });
-  it('parses booleans and numbers from strings', () => {
-    const c = loadConfig({ ...base, DATABASE_SSL: 'true', PORT: '8080', TRUST_PROXY: '1' });
-    expect(c.DATABASE_SSL).toBe(true);
+  it('parses numbers from strings', () => {
+    const c = loadConfig({ ...base, PORT: '8080', TRUST_PROXY: '1' });
     expect(c.PORT).toBe(8080);
     expect(c.TRUST_PROXY).toBe(1);
+  });
+  it('reads DATABASE_SSL as a TLS mode', () => {
+    expect(loadConfig({ ...base, DATABASE_SSL: 'true' }).DATABASE_SSL).toBe('verify');
+    expect(loadConfig({ ...base, DATABASE_SSL: '1' }).DATABASE_SSL).toBe('verify');
+    expect(loadConfig({ ...base, DATABASE_SSL: 'no-verify' }).DATABASE_SSL).toBe('no-verify');
+    expect(loadConfig({ ...base, DATABASE_SSL: 'false' }).DATABASE_SSL).toBe('off');
+    expect(loadConfig({ ...base, DATABASE_SSL: '' }).DATABASE_SSL).toBe('off');
+    expect(() => loadConfig({ ...base, DATABASE_SSL: 'require' })).toThrow(/DATABASE_SSL/);
+  });
+  it('refuses a CA bundle while TLS is off, instead of silently not using it', () => {
+    expect(() => loadConfig({ ...base, DATABASE_SSL_CA: '/etc/ssl/rds.pem' })).toThrow(/DATABASE_SSL_CA.*DATABASE_SSL=true/);
   });
   it('treats an empty webhook URL as unset', () => {
     expect(loadConfig({ ...base, NOTIFY_WEBHOOK_URL: '' }).NOTIFY_WEBHOOK_URL).toBeUndefined();
