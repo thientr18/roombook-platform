@@ -64,7 +64,13 @@ export function createApp(deps: Deps): Express {
   });
 
   app.get('/api/version', (_req, res) => {
-    res.json({ version: config.APP_VERSION, commit: config.GIT_SHA, builtAt: config.BUILD_TIME });
+    res.json({
+      version: config.APP_VERSION,
+      commit: config.GIT_SHA,
+      builtAt: config.BUILD_TIME,
+      environment: config.APP_ENV,
+      slot: config.DEPLOY_SLOT ?? null,
+    });
   });
 
   // Settings the frontend needs at runtime, so the same frontend build works in every environment.

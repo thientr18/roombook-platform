@@ -42,3 +42,23 @@ describe('loadConfig', () => {
     expect(loadConfig({ ...base, NOTIFY_WEBHOOK_URL: '' }).NOTIFY_WEBHOOK_URL).toBeUndefined();
   });
 });
+
+describe('deployment identity', () => {
+  it('is a development process with no blue/green slot unless told otherwise', () => {
+    const c = loadConfig(base);
+    expect(c.APP_ENV).toBe('development');
+    expect(c.DEPLOY_SLOT).toBeUndefined();
+  });
+  it('knows its environment and slot', () => {
+    const c = loadConfig({ ...base, APP_ENV: 'staging', DEPLOY_SLOT: 'green' });
+    expect(c.APP_ENV).toBe('staging');
+    expect(c.DEPLOY_SLOT).toBe('green');
+  });
+  it('treats an empty slot as no slot', () => {
+    expect(loadConfig({ ...base, DEPLOY_SLOT: '' }).DEPLOY_SLOT).toBeUndefined();
+  });
+  it('refuses an environment or slot it does not know', () => {
+    expect(() => loadConfig({ ...base, APP_ENV: 'prod' })).toThrow(/APP_ENV/);
+    expect(() => loadConfig({ ...base, DEPLOY_SLOT: 'red' })).toThrow(/DEPLOY_SLOT/);
+  });
+});

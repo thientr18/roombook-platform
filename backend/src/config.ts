@@ -45,6 +45,15 @@ const schema = z.object({
   // Offset used to turn a calendar date (2027-02-15) into a day window. Vietnam: +07:00.
   APP_UTC_OFFSET: z.string().regex(/^[+-]\d{2}:\d{2}$/, 'APP_UTC_OFFSET looks like +07:00').default('+07:00'),
 
+  // Which deployment this process belongs to. NODE_ENV stays "production" in staging too, so libraries
+  // behave the same in both; APP_ENV is what tells staging and production apart.
+  APP_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
+  // Blue/green: which of the two copies of an environment this process is. Unset outside blue/green.
+  DEPLOY_SLOT: z
+    .enum(['blue', 'green', ''])
+    .optional()
+    .transform((v) => v || undefined),
+
   // Injected at build time by the pipeline, shown by GET /api/version.
   APP_VERSION: z.string().default('0.0.0-dev'),
   GIT_SHA: z.string().default('unknown'),

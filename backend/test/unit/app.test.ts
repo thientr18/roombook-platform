@@ -30,7 +30,18 @@ describe('HTTP basics', () => {
   });
   it('GET /api/version shows build information', async () => {
     const res = await request(app).get('/api/version');
-    expect(res.body).toEqual({ version: '1.2.3', commit: 'abc1234', builtAt: 'unknown' });
+    expect(res.body).toEqual({ version: '1.2.3', commit: 'abc1234', builtAt: 'unknown', environment: 'development', slot: null });
+  });
+  it('GET /api/version says which environment and blue/green slot answered', async () => {
+    const green = createApp({
+      config: testConfig({ APP_VERSION: '1.2.3', GIT_SHA: 'abc1234', APP_ENV: 'staging', DEPLOY_SLOT: 'green' }),
+      db: failingDb,
+      redis: failingRedis,
+      log: silentLog(),
+      metrics: metrics(),
+    });
+    const res = await request(green).get('/api/version');
+    expect(res.body).toMatchObject({ environment: 'staging', slot: 'green' });
   });
   it('GET /api/settings gives the frontend its runtime settings', async () => {
     const res = await request(app).get('/api/settings');
