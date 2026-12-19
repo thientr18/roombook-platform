@@ -33,7 +33,31 @@ browser ──HTTPS──▶ reverse proxy ──▶ /        static files (fron
 - Notification when a booking is created or cancelled, and a reminder 15 minutes before it starts (Telegram, webhook, or log only)
 - Admin: add rooms, change seats, close and reopen rooms
 
-## Run it on your laptop in 5 minutes
+## Run it on your laptop with Docker
+
+You need Docker (Docker Desktop on Windows and macOS) and `make` (Windows: `winget install ezwinports.make`, then reopen Git Bash).
+
+```bash
+git clone https://github.com/thientr18/roombook-platform.git && cd roombook-platform
+make up        # builds both images, starts the stack, waits until every service is healthy
+make smoke     # checks it from outside: /api/readyz, /api/version, the web app, /metrics hidden
+```
+
+Open http://localhost:8080 and log in as `an.nguyen@roombook.local` / `Demo12345!`. `make` alone lists every command: `make logs`, `make test` (all tests in containers, no Node.js needed), `make down`, `make clean`.
+
+```
+localhost:8080 ─▶ edge (Caddy) ──/api/*──▶ api ──▶ postgres, redis      migrate and seed run once
+                               └──/*─────▶ web (Nginx, static files)    worker ──▶ redis queue
+```
+
+| Image | Built from | Runs as | Size (uncompressed) |
+| --- | --- | --- | --- |
+| `roombook-backend` | [`backend/Dockerfile`](backend/Dockerfile): one image for api, worker, migrate and seed | uid 1000, Node.js as PID 1 | about 300 MB |
+| `roombook-web` | [`frontend/Dockerfile`](frontend/Dockerfile): static files in unprivileged Nginx | uid 101 | about 90 MB |
+
+Every pull request runs [`ci.yml`](.github/workflows/ci.yml): lint, unit and integration tests, both images built for arm64 and scanned by Trivy, and `make up` on a clean runner.
+
+## Run it on your laptop without Docker
 
 You need Node.js 22.12 or newer, and PostgreSQL and Redis. The fastest way to get the last two is Docker:
 
