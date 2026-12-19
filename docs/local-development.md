@@ -21,7 +21,7 @@ docker run -d --name rb-postgres -e POSTGRES_USER=roombook -e POSTGRES_PASSWORD=
 docker run -d --name rb-redis -p 6379:6379 redis:8-alpine
 ```
 
-Or installed natively on Ubuntu (Module 4 style): create a `roombook` role that owns a `roombook` database. The role must be allowed to create the `btree_gist` extension: owning the database is enough (it is a "trusted" extension since PostgreSQL 13).
+Or installed natively on Ubuntu: create a `roombook` role that owns a `roombook` database. The role must be allowed to create the `btree_gist` extension: owning the database is enough (it is a "trusted" extension since PostgreSQL 13).
 
 ## 2. Backend
 
@@ -48,6 +48,8 @@ cd frontend
 npm ci
 npm run dev                  # http://localhost:5173, /api is forwarded to http://localhost:3000
 ```
+
+Outside production the top bar shows the environment from `APP_ENV`, here "Development", and the footer shows the build.
 
 ## Accounts after `seed --demo`
 

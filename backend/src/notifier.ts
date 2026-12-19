@@ -3,7 +3,7 @@ import type { NotificationJob } from './queue.js';
 import { offsetMinutes } from './rules.js';
 
 // Where notifications go, chosen by configuration:
-//   TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID  -> a Telegram chat (same bot as the Module 5 alerts)
+//   TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID  -> a Telegram chat (the monitoring alert bot can be reused)
 //   NOTIFY_WEBHOOK_URL                     -> HTTP POST of the job as JSON (Slack-style webhook, n8n...)
 //   neither                                -> "log" channel: the message is only written to the log
 

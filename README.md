@@ -2,7 +2,7 @@
 
 Meeting-room booking for a 250-person office: see which rooms are free, book one in ten seconds, and never find someone else in "your" room again.
 
-This repository is the application **as the development team hands it over**. It builds, its tests pass, and it runs on a laptop. It does **not** yet have a Dockerfile, a Compose file, a CI/CD pipeline or a server to run on: making it run in production is your job (see the project brief your mentor gave you).
+This repository started as the application **as the development team handed it over**: it built, its tests passed and it ran on a laptop, with no Dockerfile, Compose file, CI/CD pipeline or server. The platform that runs it in production is built in this repository. The application code is frozen at the tag `app-v1.1.0`; [CHANGELOG.md](CHANGELOG.md) lists what changed in it before the freeze.
 
 ```
 browser ──HTTPS──▶ reverse proxy ──▶ /        static files (frontend/dist)

@@ -1,6 +1,6 @@
 # HTTP API
 
-Base path `/api`. JSON in, JSON out. Errors always look like `{"error": "message", "details": [...]}`.
+Base path `/api`. JSON in, JSON out. Errors always look like `{"error": "message", "details": [...]}`; a 500 also carries `"requestId"`.
 Endpoints marked 🔒 need `Authorization: Bearer <token>` from login or register.
 
 ## Operations endpoints
@@ -9,11 +9,13 @@ Endpoints marked 🔒 need `Authorization: Bearer <token>` from login or registe
 | --- | --- | --- |
 | `GET /healthz` and `GET /api/healthz` | `200 {"status":"ok","uptimeSeconds":12}` | **Liveness**: container `HEALTHCHECK`, restart decisions. Never touches PostgreSQL or Redis |
 | `GET /readyz` and `GET /api/readyz` | `200 {"status":"ready","checks":{"database":"ok","redis":"ok","migrations":"ok"}}` or `503` with the failing check | **Readiness**: "did this deploy work?", load balancer health check, smoke tests |
-| `GET /metrics` | Prometheus text | Monitoring (later modules). Do not expose it to the internet: keep it off the public reverse proxy |
-| `GET /api/version` | `{"version":"1.4.0","commit":"3f2a9c1","builtAt":"2027-02-01T03:00:00Z"}` | Proving which build is live |
+| `GET /metrics` | Prometheus text | Monitoring. `roombook_build_info` (always 1) carries `version`, `commit`, `environment` and `slot` as labels. Do not expose it to the internet: keep it off the public reverse proxy |
+| `GET /api/version` | `{"version":"1.4.0","commit":"3f2a9c1","builtAt":"2027-02-01T03:00:00Z","environment":"production","slot":"blue"}` | Proving which build, environment and blue/green copy answered. `slot` is `null` outside blue/green |
 | `GET /api/settings` | `{"utcOffset":"+07:00","slotMinutes":15,"minMinutes":15,"maxMinutes":240}` | The frontend reads it at start |
 | worker `GET :9091/healthz` | `200 {"status":"ok","channel":"telegram"}` | Worker container health check |
 | worker `GET :9091/metrics` | Prometheus text | Monitoring |
+
+**Request IDs.** Every response has an `X-Request-Id` header. The api keeps the ID a reverse proxy sends (8 to 128 letters, digits, `.`, `_` or `-`) and creates a UUID otherwise. The access log line and any error log line of that request carry it as `reqId`, so one request can be followed from the proxy's log to the api's.
 
 `/healthz` and `/readyz` exist at both paths: the root paths for checks that reach port 3000 directly (Docker, systemd), the `/api/` paths for checks through the reverse proxy (`curl https://rooms.example.com/api/readyz`).
 

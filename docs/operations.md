@@ -11,7 +11,7 @@ What the development team knows about running RoomBook in production. It says **
 
 The same backend artifact runs as api, worker, migrate and seed: only the start command differs.
 
-Build metadata: pass `APP_VERSION`, `GIT_SHA` and `BUILD_TIME` as environment variables at run time (for example baked into a container image's environment by the pipeline). `GET /api/version` and the page footer show them, which is how you prove which commit is live.
+Build metadata: pass `APP_VERSION`, `GIT_SHA` and `BUILD_TIME` as environment variables at run time (for example baked into a container image's environment by the pipeline). Deployment identity: set `APP_ENV` (`staging`, `production`) and, with blue/green releases, `DEPLOY_SLOT` (`blue`, `green`) on every program. `GET /api/version`, the page footer and the metric `roombook_build_info` show all of them, which is how you prove which commit, environment and copy is live.
 
 ## 2. Start order and deploys
 
@@ -95,7 +95,8 @@ Redis holds nothing that must survive. Persistence (AOF) is still useful so queu
 - [ ] Secrets (see [configuration.md](configuration.md#which-values-are-secrets)) come from the environment or a secret store, never from Git or an image layer
 - [ ] `JWT_SECRET` is random and at least 32 characters; Redis has a password if it is reachable by anything else
 - [ ] Processes run as non-root
-- [ ] `seed --demo` never ran in production; the admin password is not the example one
+- [ ] `APP_ENV=production` is set in production (then `seed --demo` refuses to run); the admin password is not the example one
+- [ ] With `DATABASE_SSL=true`, the database certificate is verified: set `DATABASE_SSL_CA` when the provider's CA is not a public one (RDS)
 - [ ] `ALLOWED_EMAIL_DOMAIN` is set to the company domain
 
 ## 9. Troubleshooting
