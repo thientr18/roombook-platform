@@ -28,7 +28,7 @@ export async function handleJob(
   try {
     await (deps.sendFn ?? send)(channel, job, config);
     metrics.notifications.inc({ channel, result: 'sent' });
-    log.info({ type: job.type, bookingId: job.bookingId, channel, attempt, message: formatMessage(job, config.APP_UTC_OFFSET) }, 'notification sent');
+    log.info({ type: job.type, bookingId: job.bookingId, channel, attempt, message: formatMessage(job, config.APP_UTC_OFFSET, config.APP_ENV) }, 'notification sent');
   } catch (err) {
     const error = (err as Error).message;
     if (attempt >= config.NOTIFY_MAX_ATTEMPTS) {

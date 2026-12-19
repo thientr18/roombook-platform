@@ -75,6 +75,7 @@ const schema = z.object({
 });
 
 export type Config = z.infer<typeof schema>;
+export type AppEnv = Config['APP_ENV'];
 
 export class ConfigError extends Error {}
 

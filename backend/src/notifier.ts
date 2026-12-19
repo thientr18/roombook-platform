@@ -1,4 +1,4 @@
-import type { Config } from './config.js';
+import type { AppEnv, Config } from './config.js';
 import type { NotificationJob } from './queue.js';
 import { offsetMinutes } from './rules.js';
 
@@ -21,14 +21,16 @@ function fmtTime(iso: string, offset: string): string {
   return shifted.toISOString().slice(0, 16).replace('T', ' ');
 }
 
-export function formatMessage(job: NotificationJob, utcOffset = '+07:00'): string {
+export function formatMessage(job: NotificationJob, utcOffset: string, environment: AppEnv): string {
   const when = `${fmtTime(job.startsAt, utcOffset)}–${fmtTime(job.endsAt, utcOffset).slice(11)}`;
   const head = {
     'booking.created': '✅ Booked',
     'booking.cancelled': '❌ Cancelled',
     'booking.reminder': '⏰ Starting soon',
   }[job.type];
-  return `${head}: ${job.title}\nRoom: ${job.roomName}\nTime: ${when} (UTC${utcOffset})\nBy: ${job.userName}`;
+  // Staging may share the office chat with production: its messages must never look like real bookings.
+  const tag = environment === 'production' ? '' : `[${environment}] `;
+  return `${tag}${head}: ${job.title}\nRoom: ${job.roomName}\nTime: ${when} (UTC${utcOffset})\nBy: ${job.userName}`;
 }
 
 export async function send(
@@ -37,7 +39,7 @@ export async function send(
   config: Config,
   fetchFn: typeof fetch = fetch,
 ): Promise<void> {
-  const text = formatMessage(job, config.APP_UTC_OFFSET);
+  const text = formatMessage(job, config.APP_UTC_OFFSET, config.APP_ENV);
   if (channel === 'log') return;
   const res =
     channel === 'telegram'

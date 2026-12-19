@@ -18,7 +18,22 @@ const job: NotificationJob = {
 
 describe('notifier', () => {
   it('formats times in the company time zone', () => {
-    expect(formatMessage(job, '+07:00')).toContain('2027-02-15 09:00–10:00');
+    expect(formatMessage(job, '+07:00', 'production')).toContain('2027-02-15 09:00–10:00');
+  });
+  it('marks messages that do not come from production', () => {
+    expect(formatMessage(job, '+07:00', 'staging')).toMatch(/^\[staging\] ✅ Booked: Sprint planning\n/);
+    expect(formatMessage(job, '+07:00', 'development')).toMatch(/^\[development\] /);
+  });
+  it('leaves production messages unmarked', () => {
+    expect(formatMessage(job, '+07:00', 'production')).toMatch(/^✅ Booked: Sprint planning\n/);
+  });
+  it('sends the marked text, so a staging booking never looks real in the chat', async () => {
+    const config = testConfig({ APP_ENV: 'staging', TELEGRAM_BOT_TOKEN: 't', TELEGRAM_CHAT_ID: '42' });
+    const fetchFn = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
+    await send('telegram', job, config, fetchFn);
+    const body = JSON.parse(fetchFn.mock.calls[0]![1].body as string);
+    expect(body).toMatchObject({ chat_id: '42' });
+    expect(body.text).toMatch(/^\[staging\] ✅ Booked/);
   });
   it('picks Telegram, then webhook, then log', () => {
     expect(pickChannel({ TELEGRAM_BOT_TOKEN: 't', TELEGRAM_CHAT_ID: '1', NOTIFY_WEBHOOK_URL: 'http://x' })).toBe('telegram');
