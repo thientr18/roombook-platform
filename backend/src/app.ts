@@ -5,6 +5,7 @@ import type { Logger } from './logger.js';
 import type { Metrics } from './metrics.js';
 import type { Redis } from './redis.js';
 import { errorHandler, HttpError } from './errors.js';
+import { requestId } from './request-id.js';
 import { healthRouter } from './routes/health.js';
 import { authRouter } from './routes/auth.js';
 import { roomsRouter } from './routes/rooms.js';
@@ -27,6 +28,7 @@ export function createApp(deps: Deps): Express {
   // Behind Nginx, req.ip must come from X-Forwarded-For, otherwise every user has Nginx's IP
   // and the login rate limit blocks everyone at once.
   app.set('trust proxy', config.TRUST_PROXY);
+  app.use(requestId);
   app.use(express.json({ limit: '100kb' }));
   app.use(metrics.httpMiddleware);
 
@@ -37,7 +39,15 @@ export function createApp(deps: Deps): Express {
       const ms = Number(process.hrtime.bigint() - start) / 1e6;
       const quiet = req.path.endsWith('/healthz') || req.path.endsWith('/readyz') || req.path === '/metrics';
       log[quiet ? 'debug' : 'info'](
-        { method: req.method, path: req.originalUrl, status: res.statusCode, ms: Math.round(ms), ip: req.ip, user: req.user?.id },
+        {
+          method: req.method,
+          path: req.originalUrl,
+          status: res.statusCode,
+          ms: Math.round(ms),
+          ip: req.ip,
+          user: req.user?.id,
+          reqId: req.id,
+        },
         'request',
       );
     });
