@@ -1,0 +1,67 @@
+# Dependabot opens a pull request when a pinned action, base image or Compose image has a newer
+# version, so the pins in ci.yml, the Dockerfiles and compose.yaml do not quietly go stale.
+# Every update goes through ci.yml like any other change, Trivy scan included.
+#
+# Not here on purpose:
+# - npm: the application is frozen at app-v1.1.0, and app dependency updates wait until the
+#   project week is over (app-freeze.yml would block them anyway).
+# - terraform: added on Day 2, together with infra/terraform/.
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: Asia/Ho_Chi_Minh
+    # A brand-new release waits a few days first: compromised releases (like trivy-action in
+    # March 2026) are usually found and pulled within that time.
+    cooldown:
+      default-days: 5
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
+
+  - package-ecosystem: docker
+    directories: [/backend, /frontend]
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: Asia/Ho_Chi_Minh
+    cooldown:
+      default-days: 3
+    groups:
+      base-images:
+        patterns: ["*"]
+    # Stay on Node 26 (the LTS in .nvmrc); a major Node upgrade is a planned change, not a bot's.
+    ignore:
+      - dependency-name: node
+        update-types: [version-update:semver-major]
+    commit-message:
+      prefix: build
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: Asia/Ho_Chi_Minh
+    cooldown:
+      default-days: 3
+    groups:
+      compose-images:
+        patterns: ["*"]
+    ignore:
+      # PostgreSQL and Redis majors need a data migration plan, not a pull request from a bot.
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
+      - dependency-name: redis
+        update-types: [version-update:semver-major]
+    commit-message:
+      prefix: build

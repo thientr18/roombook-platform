@@ -1,0 +1,7 @@
+# Who reviews what. GitHub asks these people for a review on every pull request that touches the path.
+# One engineer owns everything today; split the lines when a second person joins (for example,
+# the developers own backend/ and frontend/, the platform engineer owns the rest).
+*                       @thientr18
+
+# Changes to the rules themselves: pipelines, ownership, branch protection.
+/.github/               @thientr18
