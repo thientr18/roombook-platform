@@ -1,0 +1,253 @@
+name: ci
+
+# Every pull request and every push to main proves four things before anything can merge:
+# the code passes its tests, both images build for the server's CPU (arm64), the images have no
+# HIGH or CRITICAL vulnerability that has a fix, and the whole stack starts from a clean checkout.
+# Nothing here talks to AWS or pushes an image: that is release.yml (Day 4).
+#
+# Third-party actions and tool images are pinned to a full commit SHA or digest, with the version
+# in a comment; Dependabot proposes updates. Trivy stays on a release published after the
+# March 2026 supply-chain incident (GHSA-69fq-xp46-6x23): trivy-action v0.35.0 and later are
+# immutable releases.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  # A new push to a pull request makes the old run useless; a run on main always finishes.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  HADOLINT_IMAGE: hadolint/hadolint:v2.17.0@sha256:fcfb13bca1f605f3eb57d6afe57feb3451d1d4cbdfee1d3bdeeb3e7275b0f569
+  ACTIONLINT_IMAGE: rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+  GITLEAKS_IMAGE: zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+  CADDY_IMAGE: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+  TRIVY_VERSION: v0.77.0
+
+jobs:
+  repo:
+    name: repo checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # gitleaks scans the whole history, not only the last commit
+          persist-credentials: false
+
+      - name: Secrets in any commit (gitleaks)
+        run: docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" "$GITLEAKS_IMAGE" git /repo --redact --no-banner --verbose
+
+      - name: Workflows (actionlint, with shellcheck on every run step)
+        run: docker run --rm -v "$PWD:/repo" -w /repo "$ACTIONLINT_IMAGE" -color
+
+      - name: Shell scripts (shellcheck)
+        run: git ls-files -z '*.sh' | xargs -0 --no-run-if-empty shellcheck --severity=style
+
+      - name: Freeze guard tests
+        run: bash .github/scripts/check-app-freeze.test.sh
+
+      - name: Dockerfiles (hadolint)
+        run: |
+          for f in backend/Dockerfile frontend/Dockerfile; do
+            echo "::group::$f"
+            docker run --rm -i "$HADOLINT_IMAGE" < "$f"
+            echo "::endgroup::"
+          done
+
+      - name: Compose file and Caddyfile
+        run: |
+          docker compose config --quiet && echo "compose.yaml is valid"
+          docker run --rm -v "$PWD/deploy/local/Caddyfile:/etc/caddy/Caddyfile:ro" "$CADDY_IMAGE" \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+  backend:
+    name: backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+        env:
+          POSTGRES_USER: roombook
+          POSTGRES_PASSWORD: roombook
+          POSTGRES_DB: roombook_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U roombook -d roombook_test"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+      redis:
+        image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Integration tests (PostgreSQL 18, Redis 8)
+        run: npm run test:integration
+        env:
+          TEST_DATABASE_URL: postgres://roombook:roombook@localhost:5432/roombook_test
+          TEST_REDIS_URL: redis://localhost:6379/1
+
+  frontend:
+    name: frontend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  image:
+    name: image (${{ matrix.component }})
+    # Native arm64 runner: the server is a Graviton (arm64) VM, so the image is built and scanned
+    # for the CPU it will run on, without emulation. Free for public repositories.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [backend, frontend]
+    env:
+      IMAGE: roombook-${{ matrix.component }}:ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build metadata
+        id: meta
+        run: |
+          echo "version=$(jq -r .version "${{ matrix.component }}/package.json")-ci" >> "$GITHUB_OUTPUT"
+          echo "created=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build for linux/arm64
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.component }}
+          target: runtime
+          platforms: linux/arm64
+          load: true
+          push: false
+          tags: ${{ env.IMAGE }}
+          build-args: |
+            APP_VERSION=${{ steps.meta.outputs.version }}
+            GIT_SHA=${{ github.sha }}
+            BUILD_TIME=${{ steps.meta.outputs.created }}
+          cache-from: type=gha,scope=${{ matrix.component }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.component }}
+
+      - name: Runs as a non-root user
+        run: |
+          user=$(docker image inspect "$IMAGE" --format '{{.Config.User}}')
+          echo "User: ${user:-<empty, which means root>}"
+          [[ -n "$user" && "$user" != root && "$user" != 0 && "$user" != 0:* ]]
+
+      - name: Vulnerability gate (Trivy)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          scan-type: image
+          image-ref: ${{ env.IMAGE }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          # Only what can be fixed today blocks a merge; the rest is visible in the full report.
+          ignore-unfixed: true
+          exit-code: "1"
+          format: table
+          output: trivy.txt
+
+      - name: Report
+        if: always()
+        run: |
+          size=$(docker image inspect "$IMAGE" --format '{{.Size}}' | numfmt --to=iec)
+          {
+            echo "### ${{ matrix.component }} image (linux/arm64)"
+            echo
+            echo "| Uncompressed size | User | Base layers |"
+            echo "| --- | --- | --- |"
+            echo "| $size | $(docker image inspect "$IMAGE" --format '{{.Config.User}}') | $(docker image inspect "$IMAGE" --format '{{len .RootFS.Layers}}') |"
+            echo
+            echo "<details><summary>Trivy: HIGH and CRITICAL with a fix</summary>"
+            echo
+            echo '```'
+            cat trivy.txt 2>/dev/null || echo "no report"
+            echo '```'
+            echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  stack:
+    name: local stack
+    # The promise in the README: a clean clone plus `make up` gives a working RoomBook.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: make up
+        run: |
+          start=$(date +%s)
+          make up
+          echo "SECONDS_TO_HEALTHY=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
+      - name: make smoke
+        run: make smoke
+      - name: Log in and book through the proxy
+        run: |
+          token=$(curl -fsS localhost:8080/api/auth/login -H 'content-type: application/json' \
+            -d '{"email":"an.nguyen@roombook.local","password":"Demo12345!"}' | jq -r .token)
+          curl -fsS localhost:8080/api/rooms -H "authorization: Bearer $token" | jq -e '.rooms | length == 6' > /dev/null
+          echo "Logged in and listed 6 rooms."
+      - name: Report
+        if: always()
+        run: |
+          {
+            echo "### Local stack"
+            echo
+            echo "make up on a clean runner, images built from scratch: ${SECONDS_TO_HEALTHY:-failed} s"
+            echo
+            echo '```'
+            docker compose ps --all --format 'table {{.Service}}\t{{.Status}}'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Logs
+        if: failure()
+        run: docker compose logs --no-color
