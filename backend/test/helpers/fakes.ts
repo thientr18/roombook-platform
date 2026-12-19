@@ -13,7 +13,7 @@ export const testConfig = (over: Record<string, string> = {}): Config =>
   });
 
 export const silentLog = () => createLogger('silent', 'test');
-export const metrics = () => createMetrics('api');
+export const metrics = () => createMetrics('api', testConfig());
 
 /** In-memory stand-in for the few Redis list commands the worker uses. */
 export function fakeRedis() {

@@ -24,7 +24,7 @@ async function main(): Promise<void> {
   const redis = connectRedis(config.REDIS_URL, log);
   // BRPOP blocks its connection, so it gets a connection of its own.
   const blocking = connectRedis(config.REDIS_URL, log);
-  const metrics = createMetrics('worker');
+  const metrics = createMetrics('worker', config);
   let stopping = false;
   let lastLoop = Date.now();
 

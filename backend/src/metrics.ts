@@ -1,13 +1,27 @@
 import client from 'prom-client';
 import type { NextFunction, Request, Response } from 'express';
+import type { Config } from './config.js';
 
-// Prometheus metrics. Not used until the monitoring module, but a real service ships them
-// from day one: GET /metrics on the API, GET /metrics on the worker port.
+// Prometheus metrics: GET /metrics on the API, GET /metrics on the worker port.
 
-export function createMetrics(service: 'api' | 'worker') {
+type BuildConfig = Pick<Config, 'APP_VERSION' | 'GIT_SHA' | 'APP_ENV' | 'DEPLOY_SLOT'>;
+
+export function createMetrics(service: 'api' | 'worker', config: BuildConfig) {
   const registry = new client.Registry();
   registry.setDefaultLabels({ service });
   client.collectDefaultMetrics({ register: registry });
+
+  // Always 1. Dashboards read the live version from its labels, and a change of commit marks a deploy.
+  const buildInfo = new client.Gauge({
+    name: 'roombook_build_info',
+    help: 'Build and deployment of this process, as labels; the value is always 1',
+    labelNames: ['version', 'commit', 'environment', 'slot'] as const,
+    registers: [registry],
+  });
+  buildInfo.set(
+    { version: config.APP_VERSION, commit: config.GIT_SHA, environment: config.APP_ENV, slot: config.DEPLOY_SLOT ?? '' },
+    1,
+  );
 
   const httpDuration = new client.Histogram({
     name: 'roombook_http_request_duration_seconds',

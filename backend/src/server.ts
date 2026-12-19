@@ -13,7 +13,7 @@ function main(): void {
   const db = createPool(config);
   db.on('error', (err) => log.error({ err: err.message }, 'idle database connection error'));
   const redis = connectRedis(config.REDIS_URL, log);
-  const metrics = createMetrics('api');
+  const metrics = createMetrics('api', config);
   const app = createApp({ config, db, redis, log, metrics });
 
   const server = app.listen(config.PORT, config.HOST, () => {
