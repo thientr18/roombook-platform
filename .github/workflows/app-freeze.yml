@@ -1,0 +1,42 @@
+name: app-freeze
+
+# The application code is frozen at the tag app-v1.1.0. This check fails a pull request that changes
+# backend/src, backend/migrations, frontend/src, frontend/public, frontend/index.html or the app's
+# package files, unless the pull request has the label "app-change". Make it a required check in
+# the ruleset on main, so the freeze is enforced by GitHub and not by memory.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: app-freeze-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  freeze:
+    name: application code is frozen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # No checkout: the changed files come from the API, and the check script comes from the base
+      # branch, so a change to the check itself only takes effect once it is merged.
+      # Its tests run in ci.yml: bash .github/scripts/check-app-freeze.test.sh
+      - name: Check the files this pull request changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          ALLOW_APP_CHANGE: ${{ contains(github.event.pull_request.labels.*.name, 'app-change') }}
+        run: |
+          gh api "repos/$REPO/contents/.github/scripts/check-app-freeze.sh?ref=$BASE_SHA" \
+            -H 'Accept: application/vnd.github.raw' > "$RUNNER_TEMP/check-app-freeze.sh"
+          gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" \
+            --jq '.[] | .filename, (.previous_filename // empty)' \
+            | bash "$RUNNER_TEMP/check-app-freeze.sh"
+
