@@ -5,7 +5,6 @@
 # Not here on purpose:
 # - npm: the application is frozen at app-v1.1.0, and app dependency updates wait until the
 #   project week is over (app-freeze.yml would block them anyway).
-# - terraform: added on Day 2, together with infra/terraform/.
 version: 2
 
 updates:
@@ -65,3 +64,20 @@ updates:
         update-types: [version-update:semver-major]
     commit-message:
       prefix: build
+
+  # Terraform providers: the lock files pin exact versions and checksums; a new provider
+  # release arrives as a pull request whose plan comment shows what it would change.
+  - package-ecosystem: terraform
+    directories: [/infra/terraform/foundation, /infra/terraform/platform]
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: Asia/Ho_Chi_Minh
+    cooldown:
+      default-days: 5
+    groups:
+      terraform-providers:
+        patterns: ["*"]
+    commit-message:
+      prefix: infra
