@@ -7,10 +7,10 @@ Goal: `git clone` plus `make up` runs the whole stack on any laptop in under 10 
 | What | Where it was measured | Result |
 | --- | --- | --- |
 | `make up` on a warm machine, images already built | Linux container, Docker 29.9 | 19 s to every service healthy |
-| `make up` on a clean runner, images built from scratch | `local stack` job in ci.yml, arm64 | _from the first green run_ |
+| `make up` on a clean runner, images built from scratch | `local stack` job in ci.yml | _from the first green run_ |
 | `make up` on a clean clone on the Windows laptop | Docker Desktop 4.103, Git Bash | _fill in_ |
-| Backend image, linux/arm64 | `image (backend)` job summary | _fill in_ (about 300 MB uncompressed on amd64) |
-| Web image, linux/arm64 | `image (frontend)` job summary | _fill in_ (about 90 MB uncompressed on amd64) |
+| Backend image, linux/amd64 | `image (backend)` job summary | _fill in_ (about 300 MB uncompressed locally) |
+| Web image, linux/amd64 | `image (frontend)` job summary | _fill in_ (about 90 MB uncompressed locally) |
 | Tests in containers (`make test`) | Linux container | 13 frontend and 85 backend tests passed |
 | Graceful stop of the api | `docker compose stop api` | SIGTERM to "bye" in 2 ms |
 

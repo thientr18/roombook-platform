@@ -55,7 +55,7 @@ localhost:8080 ─▶ edge (Caddy) ──/api/*──▶ api ──▶ postgres,
 | `roombook-backend` | [`backend/Dockerfile`](backend/Dockerfile): one image for api, worker, migrate and seed | uid 1000, Node.js as PID 1 | about 300 MB |
 | `roombook-web` | [`frontend/Dockerfile`](frontend/Dockerfile): static files in unprivileged Nginx | uid 101 | about 90 MB |
 
-Every pull request runs [`ci.yml`](.github/workflows/ci.yml): lint, unit and integration tests, both images built for arm64 and scanned by Trivy, and `make up` on a clean runner.
+Every pull request runs [`ci.yml`](.github/workflows/ci.yml): lint, unit and integration tests, both images built for linux/amd64 (the server's CPU) and scanned by Trivy, and `make up` on a clean runner.
 
 ## Run it on your laptop without Docker
 

@@ -7,15 +7,15 @@
 #   seed     node dist/seed.js [--demo]
 #
 # Build:  docker build -t roombook-backend backend/
-#         docker buildx build --platform linux/arm64 ... for the Graviton server
+#         The server is x86 (linux/amd64); an Apple-silicon Mac adds --platform linux/amd64
 #
 # Base images are pinned to a digest, so a rebuild of the same commit starts from the same bytes.
 # They are written out in every FROM line (not in an ARG) because that is where Dependabot looks
 # when it proposes a new digest.
 
 # ---- deps: every dependency, for compiling and testing --------------------------------------
-# Runs on the builder's own CPU ($BUILDPLATFORM): compiled JavaScript is the same on amd64 and
-# arm64, so an arm64 image built on an x86 laptop does not compile TypeScript under emulation.
+# Runs on the builder's own CPU ($BUILDPLATFORM): compiled JavaScript is the same on every CPU,
+# so an amd64 image built on an Apple-silicon Mac does not compile TypeScript under emulation.
 FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./

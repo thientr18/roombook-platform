@@ -67,11 +67,6 @@ test: ## Run every backend and frontend test in containers (no local Node.js nee
 build: ## Build the two images for this machine's CPU
 	$(COMPOSE) build api web
 
-.PHONY: build-arm64
-build-arm64: ## Build both images for linux/arm64 (the Graviton server) to check they build
-	docker buildx build --platform linux/arm64 --target runtime -t roombook-backend:arm64 backend
-	docker buildx build --platform linux/arm64 --target runtime -t roombook-web:arm64 frontend
-
 .PHONY: lint
 lint: ## Lint the Dockerfiles, shell scripts and the compose file, like CI does
 	docker run --rm -i $(HADOLINT_IMAGE) < backend/Dockerfile

@@ -22,7 +22,6 @@ The fastest way, and the closest to a server: `make up` in the repository root b
 | `make logs` / `make logs s=api` | Follow the logs |
 | `make test` | Frontend lint, typecheck and tests; backend lint, typecheck, unit and integration tests against a throwaway PostgreSQL and Redis on tmpfs |
 | `make lint` | hadolint, ShellCheck and the compose file, as CI does |
-| `make build-arm64` | Build both images for the Graviton server's CPU, under emulation |
 | `make down` / `make clean` | Stop and keep the data / stop and delete the data and the local images |
 
 Port 8080 taken? `make up EDGE_PORT=8081`. In Git Bash, `make` comes from `winget install ezwinports.make`.
