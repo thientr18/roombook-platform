@@ -3,7 +3,6 @@
   "diagram_type": "architecture",
   "meta": {
     "title": "RoomBook on AWS: request path, releases and recovery",
-    "subtitle": "Click web, api or worker for the app part, and Release, Terraform or deploy.sh for the DevOps part",
     "locale": "en",
     "output": "roombook-architecture.html",
     "quality_profile": "showcase",
@@ -38,7 +37,15 @@
       "label": "Employees",
       "sublabel": "browser, office or home",
       "icon": "person",
-      "detail": "250 Sao Mai Software employees book rooms during office hours, 08:00 to 19:00 Vietnam time."
+      "detail": "250 Sao Mai Software employees book rooms during office hours, 08:00 to 19:00 Vietnam time.",
+      "pos": [
+        511.25,
+        48.0
+      ],
+      "size": [
+        153.0,
+        60.0
+      ]
     },
     {
       "id": "engineer",
@@ -46,7 +53,15 @@
       "label": "DevOps engineer",
       "sublabel": "laptop, aws login with MFA",
       "icon": "person",
-      "detail": "Signs in with aws login (IAM user with MFA, short-lived credentials, no access keys on disk). Opens pull requests, approves production releases and runs make cloud-up and make cloud-down."
+      "detail": "Signs in with aws login (IAM user with MFA, short-lived credentials, no access keys on disk). Opens pull requests, approves production releases and runs make cloud-up and make cloud-down.",
+      "pos": [
+        698.25,
+        48.0
+      ],
+      "size": [
+        184.0,
+        60.0
+      ]
     },
     {
       "id": "cloudflare",
@@ -54,7 +69,15 @@
       "label": "Cloudflare",
       "sublabel": "DNS, proxy, edge TLS",
       "icon": "globe",
-      "detail": "Free plan. Proxied records for rooms.tran-thien.id.vn and rooms-staging.tran-thien.id.vn, HTTPS only, TLS 1.2 or newer, Full (strict) TLS to the origin certificate. The server's own address is never published."
+      "detail": "Free plan. Proxied records for rooms.tran-thien.id.vn and rooms-staging.tran-thien.id.vn, HTTPS only, TLS 1.2 or newer, Full (strict) TLS to the origin certificate. The server's own address is never published.",
+      "pos": [
+        48.0,
+        206.0
+      ],
+      "size": [
+        134.0,
+        60.0
+      ]
     },
     {
       "id": "ci",
@@ -62,7 +85,15 @@
       "label": "PR checks",
       "sublabel": "ci.yml: tests, Trivy, gitleaks",
       "icon": "filter",
-      "detail": "Every pull request: lint, types, unit and integration tests against PostgreSQL 18 and Redis 8, frontend build, image build with Trivy and hadolint, ShellCheck, actionlint, gitleaks. app-freeze.yml blocks changes to the frozen app code."
+      "detail": "Every pull request: lint, types, unit and integration tests against PostgreSQL 18 and Redis 8, frontend build, image build with Trivy and hadolint, ShellCheck, actionlint, gitleaks. app-freeze.yml blocks changes to the frozen app code.",
+      "pos": [
+        252.0,
+        196.0
+      ],
+      "size": [
+        197.0,
+        60.0
+      ]
     },
     {
       "id": "release",
@@ -71,12 +102,13 @@
       "sublabel": "release.yml: build, SBOM, cosign",
       "icon": "sync",
       "detail": "On merge to main: builds linux/amd64 images tagged sha-<commit>, Trivy gate, SBOM, push to GHCR, keyless cosign signature. Deploys to staging, smoke-tests, waits for your approval, then deploys the same digest to production.",
-      "drilldowns": [
-        {
-          "href": "roombook-devops.html",
-          "label": "DevOps part: build, release, watch and recover",
-          "diagram_type": "architecture"
-        }
+      "pos": [
+        549.4,
+        190.0
+      ],
+      "size": [
+        224.0,
+        72.0
       ]
     },
     {
@@ -84,7 +116,15 @@
       "type": "cloud",
       "label": "GHCR",
       "sublabel": "signed images, sha-<commit>",
-      "icon": "download"
+      "icon": "download",
+      "pos": [
+        893.0,
+        196.0
+      ],
+      "size": [
+        179.0,
+        60.0
+      ]
     },
     {
       "id": "terraform",
@@ -93,12 +133,13 @@
       "sublabel": "foundation kept, platform per session",
       "icon": "tool",
       "detail": "foundation/ stays between sessions: state bucket, GitHub OIDC roles, the server's IAM role, backup bucket, Parameter Store names, Cloudflare zone settings, budget. platform/ is built by make cloud-up and destroyed by make cloud-down: VPC, security group, EC2, Cloudflare DNS records, nightly stop. Plans run in infra.yml on every pull request.",
-      "drilldowns": [
-        {
-          "href": "roombook-devops.html",
-          "label": "DevOps part: build, release, watch and recover",
-          "diagram_type": "architecture"
-        }
+      "pos": [
+        1135.0,
+        200.0
+      ],
+      "size": [
+        256.0,
+        72.0
       ]
     },
     {
@@ -107,7 +148,15 @@
       "label": "Systems Manager",
       "sublabel": "Run Command, Session Manager",
       "icon": "terminal",
-      "detail": "GitHub never connects to the server: release.yml asks Run Command to run deploy.sh. Admin shells go through Session Manager, recorded in CloudTrail. No SSH daemon listens."
+      "detail": "GitHub never connects to the server: release.yml asks Run Command to run deploy.sh. Admin shells go through Session Manager, recorded in CloudTrail. No SSH daemon listens.",
+      "pos": [
+        607.56,
+        394.0
+      ],
+      "size": [
+        200.0,
+        60.0
+      ]
     },
     {
       "id": "params",
@@ -115,7 +164,15 @@
       "label": "Parameter Store",
       "sublabel": "secrets, KMS-encrypted",
       "icon": "lock",
-      "detail": "SecureString parameters for database passwords, JWT_SECRET, the Telegram token and the Cloudflare origin certificate. Read by the server's IAM role at deploy time and rendered into memory only."
+      "detail": "SecureString parameters for database passwords, JWT_SECRET, the Telegram token and the Cloudflare origin certificate. Read by the server's IAM role at deploy time and rendered into memory only.",
+      "pos": [
+        286.31,
+        428.0
+      ],
+      "size": [
+        156.0,
+        60.0
+      ]
     },
     {
       "id": "s3",
@@ -123,7 +180,15 @@
       "label": "S3 backups",
       "sublabel": "pgBackRest repo, encrypted",
       "icon": "bucket",
-      "detail": "Private, versioned bucket kept between sessions. pgBackRest repository encryption plus S3 encryption. Two full backups kept, an incremental on every cloud-down."
+      "detail": "Private, versioned bucket kept between sessions. pgBackRest repository encryption plus S3 encryption. Two full backups kept, an incremental on every cloud-down.",
+      "pos": [
+        826.56,
+        1294.0
+      ],
+      "size": [
+        184.0,
+        60.0
+      ]
     },
     {
       "id": "ansible",
@@ -131,7 +196,15 @@
       "label": "cloud-init + Ansible",
       "sublabel": "ansible-pull configures the VM",
       "icon": "doc",
-      "detail": "At first boot cloud-init runs ansible-pull from the repository: roles base, docker, caddy, roombook, pgbackrest and alloy. server-config.yml re-runs it through Run Command when ansible/ changes."
+      "detail": "At first boot cloud-init runs ansible-pull from the repository: roles base, docker, caddy, roombook, pgbackrest and alloy. server-config.yml re-runs it through Run Command when ansible/ changes.",
+      "pos": [
+        757.31,
+        536.0
+      ],
+      "size": [
+        208.0,
+        60.0
+      ]
     },
     {
       "id": "caddy",
@@ -139,19 +212,28 @@
       "label": "Caddy",
       "sublabel": "origin cert, blue/green switch",
       "icon": "gateway",
-      "detail": "Serves both hostnames with the Cloudflare origin certificate from Parameter Store. Trusts CF-Connecting-IP only from Cloudflare's ranges, adds HSTS and security headers, blocks /metrics, routes /api/* to the live api colour and the rest to web."
+      "detail": "Serves both hostnames with the Cloudflare origin certificate from Parameter Store. Trusts CF-Connecting-IP only from Cloudflare's ranges, adds HSTS and security headers, blocks /metrics, routes /api/* to the live api colour and the rest to web.",
+      "pos": [
+        477.31,
+        660.0
+      ],
+      "size": [
+        197.0,
+        60.0
+      ]
     },
     {
       "id": "web",
       "type": "frontend",
       "label": "web",
       "sublabel": "Nginx, React app, blue + green",
-      "drilldowns": [
-        {
-          "href": "roombook-app.html",
-          "label": "App part: request path, bookings and notices",
-          "diagram_type": "architecture"
-        }
+      "pos": [
+        236.31,
+        772.0
+      ],
+      "size": [
+        197.0,
+        72.0
       ]
     },
     {
@@ -160,12 +242,13 @@
       "label": "api",
       "sublabel": "Express, blue + green, 2 each",
       "detail": "Two replicas per colour in each environment. TRUST_PROXY=1, so the login rate limit sees the real client IP that Caddy forwards.",
-      "drilldowns": [
-        {
-          "href": "roombook-app.html",
-          "label": "App part: request path, bookings and notices",
-          "diagram_type": "architecture"
-        }
+      "pos": [
+        480.31,
+        772.0
+      ],
+      "size": [
+        191.0,
+        72.0
       ]
     },
     {
@@ -175,12 +258,13 @@
       "sublabel": "reminders and booking notices",
       "icon": "clock",
       "detail": "Safe to run twice during a switch: BRPOP hands each job to one worker and the reminder query uses FOR UPDATE SKIP LOCKED.",
-      "drilldowns": [
-        {
-          "href": "roombook-app.html",
-          "label": "App part: request path, bookings and notices",
-          "diagram_type": "architecture"
-        }
+      "pos": [
+        480.31,
+        1008.0
+      ],
+      "size": [
+        191.0,
+        72.0
       ]
     },
     {
@@ -188,14 +272,30 @@
       "type": "database",
       "label": "PostgreSQL 18",
       "sublabel": "one per environment, no open port",
-      "detail": "Bookings with an exclusion constraint that makes a double booking impossible. Sits on an internal Docker network with no published port. pgBackRest archives its WAL to S3."
+      "detail": "Bookings with an exclusion constraint that makes a double booking impossible. Sits on an internal Docker network with no published port. pgBackRest archives its WAL to S3.",
+      "pos": [
+        467.81,
+        1132.0
+      ],
+      "size": [
+        216.0,
+        60.0
+      ]
     },
     {
       "id": "redis",
       "type": "database",
       "label": "Redis 8",
       "sublabel": "cache, rate limit, job queue",
-      "icon": "cache"
+      "icon": "cache",
+      "pos": [
+        483.31,
+        896.0
+      ],
+      "size": [
+        185.0,
+        60.0
+      ]
     },
     {
       "id": "deploy",
@@ -204,12 +304,13 @@
       "sublabel": "verify, migrate, switch colour",
       "icon": "server",
       "detail": "deploy.sh <env> <tag>: pull the image, refuse it unless release.yml on main signed it, read secrets into memory, migrate, start the idle colour, wait for readiness and the right commit, smoke-test it, switch Caddy, smoke-test the public URL, flip back on failure.",
-      "drilldowns": [
-        {
-          "href": "roombook-devops.html",
-          "label": "DevOps part: build, release, watch and recover",
-          "diagram_type": "architecture"
-        }
+      "pos": [
+        477.31,
+        536.0
+      ],
+      "size": [
+        197.0,
+        72.0
       ]
     },
     {
@@ -218,7 +319,15 @@
       "label": "Grafana Alloy",
       "sublabel": "metrics and logs agent",
       "icon": "eye",
-      "detail": "Scrapes api, worker, Caddy, host, containers, PostgreSQL and Redis, and ships Docker logs with e-mail addresses masked."
+      "detail": "Scrapes api, worker, Caddy, host, containers, PostgreSQL and Redis, and ships Docker logs with e-mail addresses masked.",
+      "pos": [
+        1025.31,
+        536.0
+      ],
+      "size": [
+        160.0,
+        60.0
+      ]
     },
     {
       "id": "grafana",
@@ -226,14 +335,30 @@
       "label": "Grafana Cloud",
       "sublabel": "dashboards, probes, alerts",
       "icon": "chart",
-      "detail": "Free tier. Lives outside the server, so it still alerts when the server dies. Synthetic checks probe /api/readyz for both environments and are paused while the environment is parked."
+      "detail": "Free tier. Lives outside the server, so it still alerts when the server dies. Synthetic checks probe /api/readyz for both environments and are paused while the environment is parked.",
+      "pos": [
+        607.56,
+        1456.0
+      ],
+      "size": [
+        200.0,
+        60.0
+      ]
     },
     {
       "id": "telegram",
       "type": "external",
       "label": "Telegram",
       "sublabel": "alerts and booking notices",
-      "icon": "bell"
+      "icon": "bell",
+      "pos": [
+        607.56,
+        1568.0
+      ],
+      "size": [
+        200.0,
+        60.0
+      ]
     }
   ],
   "boundaries": [

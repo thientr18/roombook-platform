@@ -8,7 +8,6 @@
     "output": "roombook-app.html",
     "quality_profile": "showcase",
     "feedback_links": false,
-    "parentHref": "roombook-architecture.html",
     "legend": {
       "entries": {
         "frontend": {

@@ -8,7 +8,6 @@
     "output": "roombook-devops.html",
     "quality_profile": "showcase",
     "feedback_links": false,
-    "parentHref": "roombook-architecture.html",
     "legend": {
       "entries": {
         "cloud": {
@@ -246,8 +245,7 @@
       "label": "RoomBook app",
       "sublabel": "web, api, worker: blue + green",
       "icon": "backend",
-      "href": "roombook-app.html",
-      "detail": "Staging and production run as separate Compose projects on the same server, each with a blue and a green copy. The app part diagram, roombook-app.html, shows what runs inside.",
+      "detail": "Staging and production run as separate Compose projects on the same server, each with a blue and a green copy. The app part shows what runs inside.",
       "pos": [
         1200,
         420

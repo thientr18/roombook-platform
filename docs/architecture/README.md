@@ -1,8 +1,8 @@
 # Architecture diagrams
 
-Three diagrams of the same platform: the whole of it, then the app part and the DevOps part on their own.
+One page, [`roombook-architecture.html`](roombook-architecture.html), holds the whole architecture in three sections: the whole platform, then the app part and the DevOps part on their own. Each section has an interactive diagram and a step-through of its main path. The images below are the same three diagrams for reading on GitHub.
 
-| Diagram | What it answers |
+| Section | What it answers |
 | --- | --- |
 | [The whole platform](#the-whole-platform) | How a request, a release and a recovery move through Cloudflare, GitHub and AWS |
 | [The app part](#the-app-part) | What serves a booking: the request path, Redis, the worker and its notices |
@@ -17,8 +17,6 @@ One EC2 server in Singapore runs staging and production behind Cloudflare. The d
 - **A request**: employees reach Caddy through Cloudflare's proxy, and Caddy sends `/api/*` to the live colour of the api, which writes bookings to PostgreSQL.
 - **A release**: a pull request is checked, the merge builds and signs an image, and GitHub asks Systems Manager to run `deploy.sh` on the server. No AWS key is stored anywhere, and nothing connects to the server over SSH.
 - **Recovery**: backups go to S3 and telemetry goes to Grafana Cloud, so both survive the server, which is destroyed after every work session and rebuilt from code.
-
-In the interactive version, click web, api or worker to open the app part, and Release, Terraform or deploy.sh to open the DevOps part.
 
 ## The app part
 
@@ -44,23 +42,29 @@ The whole platform and the DevOps part show the target design. Terraform is buil
 
 | File | What it is |
 | --- | --- |
+| [`roombook-architecture.html`](roombook-architecture.html) | The page with all three sections. Download it and open it in a browser: step through each path, open a diagram full screen, read each component's details, search, trace the route between two components and export PNG or SVG |
 | [`roombook-architecture.svg`](roombook-architecture.svg), [`roombook-app.svg`](roombook-app.svg), [`roombook-devops.svg`](roombook-devops.svg) | The images above. They follow your light or dark theme |
-| [`roombook-architecture.html`](roombook-architecture.html), [`roombook-app.html`](roombook-app.html), [`roombook-devops.html`](roombook-devops.html) | The interactive versions. Download all three into one folder and open `roombook-architecture.html` to move between the diagrams, read each component's details, search, trace the route between two components and export PNG or SVG |
-| [`roombook.architecture.json`](roombook.architecture.json), [`roombook-app.architecture.json`](roombook-app.architecture.json), [`roombook-devops.architecture.json`](roombook-devops.architecture.json) | The sources. Change one, then render it again |
+| [`roombook-architecture.archify.md`](roombook-architecture.archify.md) | The page source: the answer, the three sections and their steps |
+| [`roombook.architecture.json`](roombook.architecture.json), [`roombook-app.architecture.json`](roombook-app.architecture.json), [`roombook-devops.architecture.json`](roombook-devops.architecture.json) | The diagram sources the page and the images are drawn from |
 
 ## Render them again
 
-The diagrams are drawn with [archify](https://github.com/tt-a1i/archify). With the archify skill installed, from this folder:
+The page and the images are drawn with [archify](https://github.com/tt-a1i/archify). With the archify skill installed, from this folder:
 
 ```bash
-render() {  # render <source.json> <diagram name>
-  node <archify>/bin/archify.mjs finalize architecture "$1" "$2.html" --quality showcase
-  rm -f "$2.svg"   # export-svg never overwrites a file
-  node <archify>/bin/export-svg.mjs "$2.html" "$2.svg" auto
-}
-render roombook.architecture.json roombook-architecture
-render roombook-app.architecture.json roombook-app
-render roombook-devops.architecture.json roombook-devops
+A=<archify>/bin   # <archify> is the folder of the installed skill
+
+# The page with all three sections
+node $A/archify.mjs finalize explainer roombook-architecture.archify.md roombook-architecture.html --quality showcase
+
+# The images for GitHub, rendered in a scratch folder so the page is not replaced
+tmp=$(mktemp -d)
+for pair in roombook:roombook-architecture roombook-app:roombook-app roombook-devops:roombook-devops; do
+  src=${pair%%:*}; name=${pair#*:}
+  node $A/archify.mjs finalize architecture "$src.architecture.json" "$tmp/$name.html" --quality showcase
+  node $A/export-svg.mjs "$tmp/$name.html" "$tmp/$name.svg" auto
+  cp "$tmp/$name.svg" .
+done
 ```
 
-`<archify>` is the folder of the installed skill. `finalize` also checks the layout in a headless browser; its receipts stay out of Git. The app and DevOps parts place every box on a grid with `pos`, so a new box needs a free cell.
+`finalize` checks each diagram and its layout; its receipts stay out of Git. Every box has a fixed place set with `pos`, so a new box needs a free spot. On a narrow screen the page says a diagram is too wide to read in place; open the interactive view to see it at full size.
