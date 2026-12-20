@@ -3,6 +3,7 @@
   "diagram_type": "architecture",
   "meta": {
     "title": "RoomBook on AWS: request path, releases and recovery",
+    "subtitle": "Click web, api or worker for the app part, and Release, Terraform or deploy.sh for the DevOps part",
     "locale": "en",
     "output": "roombook-architecture.html",
     "quality_profile": "showcase",
@@ -69,7 +70,14 @@
       "label": "Release",
       "sublabel": "release.yml: build, SBOM, cosign",
       "icon": "sync",
-      "detail": "On merge to main: builds linux/amd64 images tagged sha-<commit>, Trivy gate, SBOM, push to GHCR, keyless cosign signature. Deploys to staging, smoke-tests, waits for your approval, then deploys the same digest to production."
+      "detail": "On merge to main: builds linux/amd64 images tagged sha-<commit>, Trivy gate, SBOM, push to GHCR, keyless cosign signature. Deploys to staging, smoke-tests, waits for your approval, then deploys the same digest to production.",
+      "drilldowns": [
+        {
+          "href": "roombook-devops.html",
+          "label": "DevOps part: build, release, watch and recover",
+          "diagram_type": "architecture"
+        }
+      ]
     },
     {
       "id": "ghcr",
@@ -84,7 +92,14 @@
       "label": "Terraform",
       "sublabel": "foundation kept, platform per session",
       "icon": "tool",
-      "detail": "foundation/ stays between sessions: state bucket, GitHub OIDC roles, the server's IAM role, backup bucket, Parameter Store names, Cloudflare zone settings, budget. platform/ is built by make cloud-up and destroyed by make cloud-down: VPC, security group, EC2, Cloudflare DNS records, nightly stop. Plans run in infra.yml on every pull request."
+      "detail": "foundation/ stays between sessions: state bucket, GitHub OIDC roles, the server's IAM role, backup bucket, Parameter Store names, Cloudflare zone settings, budget. platform/ is built by make cloud-up and destroyed by make cloud-down: VPC, security group, EC2, Cloudflare DNS records, nightly stop. Plans run in infra.yml on every pull request.",
+      "drilldowns": [
+        {
+          "href": "roombook-devops.html",
+          "label": "DevOps part: build, release, watch and recover",
+          "diagram_type": "architecture"
+        }
+      ]
     },
     {
       "id": "ssm",
@@ -130,14 +145,28 @@
       "id": "web",
       "type": "frontend",
       "label": "web",
-      "sublabel": "Nginx, React app, blue + green"
+      "sublabel": "Nginx, React app, blue + green",
+      "drilldowns": [
+        {
+          "href": "roombook-app.html",
+          "label": "App part: request path, bookings and notices",
+          "diagram_type": "architecture"
+        }
+      ]
     },
     {
       "id": "api",
       "type": "backend",
       "label": "api",
       "sublabel": "Express, blue + green, 2 each",
-      "detail": "Two replicas per colour in each environment. TRUST_PROXY=1, so the login rate limit sees the real client IP that Caddy forwards."
+      "detail": "Two replicas per colour in each environment. TRUST_PROXY=1, so the login rate limit sees the real client IP that Caddy forwards.",
+      "drilldowns": [
+        {
+          "href": "roombook-app.html",
+          "label": "App part: request path, bookings and notices",
+          "diagram_type": "architecture"
+        }
+      ]
     },
     {
       "id": "worker",
@@ -145,7 +174,14 @@
       "label": "worker",
       "sublabel": "reminders and booking notices",
       "icon": "clock",
-      "detail": "Safe to run twice during a switch: BRPOP hands each job to one worker and the reminder query uses FOR UPDATE SKIP LOCKED."
+      "detail": "Safe to run twice during a switch: BRPOP hands each job to one worker and the reminder query uses FOR UPDATE SKIP LOCKED.",
+      "drilldowns": [
+        {
+          "href": "roombook-app.html",
+          "label": "App part: request path, bookings and notices",
+          "diagram_type": "architecture"
+        }
+      ]
     },
     {
       "id": "postgres",
@@ -167,7 +203,14 @@
       "label": "deploy.sh",
       "sublabel": "verify, migrate, switch colour",
       "icon": "server",
-      "detail": "deploy.sh <env> <tag>: pull the image, refuse it unless release.yml on main signed it, read secrets into memory, migrate, start the idle colour, wait for readiness and the right commit, smoke-test it, switch Caddy, smoke-test the public URL, flip back on failure."
+      "detail": "deploy.sh <env> <tag>: pull the image, refuse it unless release.yml on main signed it, read secrets into memory, migrate, start the idle colour, wait for readiness and the right commit, smoke-test it, switch Caddy, smoke-test the public URL, flip back on failure.",
+      "drilldowns": [
+        {
+          "href": "roombook-devops.html",
+          "label": "DevOps part: build, release, watch and recover",
+          "diagram_type": "architecture"
+        }
+      ]
     },
     {
       "id": "alloy",
@@ -322,7 +365,7 @@
       "to": "ssm",
       "label": "OIDC role, Run Command",
       "variant": "security",
-      "detail": "The gha-deploy role trusts only this repository's release workflow and may run commands only on the tagged RoomBook instance. No AWS key is stored anywhere."
+      "detail": "The gha-deploy role trusts only this repository's staging and production environments and may run commands only on the tagged RoomBook instance. No AWS key is stored anywhere."
     },
     {
       "id": "rundeploy",

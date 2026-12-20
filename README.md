@@ -97,7 +97,7 @@ Log in as `an.nguyen@roombook.local` / `Demo12345!` (employee) or with `ADMIN_EM
 | Document | Read it to |
 | --- | --- |
 | [docs/architecture.md](docs/architecture.md) | Understand the parts, how a request flows, the data model and what is stateful |
-| [docs/architecture/](docs/architecture/) | See the whole platform on AWS in one diagram: request path, releases, backups and monitoring |
+| [docs/architecture/](docs/architecture/) | See the platform on AWS in three diagrams: the whole of it, the app part and the DevOps part |
 | [docs/configuration.md](docs/configuration.md) | See every environment variable of every program |
 | [docs/api.md](docs/api.md) | See every HTTP endpoint, including health checks and metrics |
 | [docs/local-development.md](docs/local-development.md) | Run and test everything on your laptop |
