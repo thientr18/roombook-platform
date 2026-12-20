@@ -11,6 +11,23 @@
 
 Install Node with [nvm](https://github.com/nvm-sh/nvm) in WSL: `nvm install` in the repo root reads `.nvmrc`.
 
+## The whole stack in Docker Compose
+
+The fastest way, and the closest to a server: `make up` in the repository root builds both images and starts PostgreSQL 18, Redis 8, migrate, seed, api, worker, web and a Caddy proxy on http://localhost:8080. The README lists the commands; [`compose.yaml`](../compose.yaml) explains each service.
+
+| Command | What it does |
+| --- | --- |
+| `make up` | Build, start, and wait until every service is healthy; migrate and seed must exit 0 first |
+| `make smoke` | `/api/readyz`, `/api/version`, the web app and a hidden `/metrics`, through the proxy |
+| `make logs` / `make logs s=api` | Follow the logs |
+| `make test` | Frontend lint, typecheck and tests; backend lint, typecheck, unit and integration tests against a throwaway PostgreSQL and Redis on tmpfs |
+| `make lint` | hadolint, ShellCheck and the compose file, as CI does |
+| `make down` / `make clean` | Stop and keep the data / stop and delete the data and the local images |
+
+Port 8080 taken? `make up EDGE_PORT=8081`. In Git Bash, `make` comes from `winget install ezwinports.make`.
+
+The rest of this page runs the programs directly with Node.js, which is what you want while changing the code.
+
 ## 1. Start PostgreSQL and Redis
 
 With Docker (simplest; throwaway containers, no Compose file needed):
@@ -102,5 +119,7 @@ npm ci && npm run build      # static files in dist/: index.html + assets/
 | `/readyz` says `migrations: fail: pending ...` | Migrations not applied | `npm run migrate:dev` |
 | `permission denied to create extension "btree_gist"` | The role does not own the database | Make it the owner, or create the extension once as a superuser |
 | Web app: "The API is not reachable" | API not running, or `/api` not forwarded | Is `npm run dev` running in backend? Does `curl localhost:5173/api/version` answer? |
+| `make up`: `web` or `edge` unhealthy | Look at `make logs s=web`. `Address family not supported` means an IPv6 `listen` on a host without IPv6 |
+| `make up`: `bind: address already in use` on 8080 | Another program has the port | `make up EDGE_PORT=8081` |
 | Login says "too many failed logins" | 5 failures in 15 minutes | Wait, or `redis-cli --scan --pattern 'roombook:login-fail:*' \| xargs redis-cli del` |
 | `npm ci` fails: lock file out of sync | Edited `package.json` without updating the lock | `npm install`, commit `package-lock.json` |

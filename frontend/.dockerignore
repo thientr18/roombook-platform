@@ -1,0 +1,13 @@
+# Only what the build needs. node_modules from Windows or macOS must never reach a Linux build.
+*
+!package.json
+!package-lock.json
+!index.html
+!tsconfig.json
+!tsconfig.app.json
+!tsconfig.node.json
+!vite.config.ts
+!eslint.config.js
+!src/
+!public/
+!nginx/

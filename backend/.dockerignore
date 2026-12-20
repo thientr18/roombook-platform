@@ -1,0 +1,13 @@
+# Only what the Dockerfile copies belongs in the build context. Everything else slows the build
+# down or could leak into an image: local secrets, build output from Windows, editor files.
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!tsconfig.build.json
+!src/
+!migrations/
+# The test stage also needs these; the runtime stage never copies them.
+!test/
+!vitest.config.ts
+!eslint.config.js

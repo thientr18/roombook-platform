@@ -1,0 +1,27 @@
+# Local stack only (compose.yaml). Plain HTTP on :8080; the server's Caddyfile on Day 3 adds TLS,
+# the Cloudflare origin certificate, security headers and blue/green upstreams.
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	# Same request ID in the Caddy log and the api log, so one request can be followed end to end.
+	request_header X-Request-Id {http.request.uuid}
+
+	# Metrics are for the monitoring agent on the server, never for the internet.
+	handle /metrics* {
+		respond 404
+	}
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+	handle {
+		reverse_proxy web:8080
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

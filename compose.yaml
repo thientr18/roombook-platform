@@ -1,0 +1,191 @@
+# RoomBook on one laptop: the whole stack, built from this checkout.
+#
+#   make up      build, start and wait until everything is healthy: http://localhost:8080
+#   make logs    follow the logs          make down    stop (data is kept)
+#   make test    all tests in containers  make clean   stop and delete the data
+#
+# Same shape as a server environment: PostgreSQL and Redis on an internal network, migrate and
+# seed run once and must succeed, then api and worker, then the web server, and Caddy in front
+# routing /api/* to the api and everything else to the web server.
+#
+# Every value here is a throwaway development default. Real environments get their secrets from
+# SSM Parameter Store at deploy time; nothing secret is ever written to a compose file.
+
+name: roombook
+
+x-backend: &backend
+  image: roombook-backend:local
+  build:
+    context: ./backend
+    target: runtime
+    args:
+      APP_VERSION: ${APP_VERSION:-0.0.0-local}
+      GIT_SHA: ${GIT_SHA:-local}
+      BUILD_TIME: ${BUILD_TIME:-unknown}
+  environment: &backend-env
+    APP_ENV: development
+    LOG_LEVEL: info
+    DATABASE_URL: postgres://roombook:roombook@postgres:5432/roombook
+    REDIS_URL: redis://redis:6379
+    JWT_SECRET: local-only-jwt-secret-do-not-use-anywhere-else
+    ALLOWED_EMAIL_DOMAIN: roombook.local
+    ADMIN_EMAIL: admin@roombook.local
+    ADMIN_PASSWORD: Admin12345!
+  networks: [backend]
+  security_opt: ["no-new-privileges:true"]
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+
+services:
+  postgres:
+    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    environment:
+      POSTGRES_USER: roombook
+      POSTGRES_PASSWORD: roombook
+      POSTGRES_DB: roombook
+    # PostgreSQL 18 images keep their data under /var/lib/postgresql/18/docker: mount the parent.
+    volumes: [pgdata:/var/lib/postgresql]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "roombook", "-d", "roombook"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redisdata:/data]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    <<: *backend
+    command: ["node", "dist/migrate-cli.js", "up"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck: { disable: true }
+    restart: "no"
+
+  seed:
+    <<: *backend
+    # Idempotent: the admin, six rooms, two demo users and four bookings tomorrow, created once.
+    command: ["node", "dist/seed.js", "--demo"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck: { disable: true }
+    restart: "no"
+
+  api:
+    <<: *backend
+    environment:
+      <<: *backend-env
+      TRUST_PROXY: "1"
+    depends_on:
+      # seed runs after migrate, so this also waits for the migrations.
+      seed: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    restart: unless-stopped
+
+  worker:
+    <<: *backend
+    command: ["node", "dist/worker.js"]
+    environment:
+      <<: *backend-env
+      HEALTHCHECK_PORT: "9091"
+      # Empty: log mode, every notification is written to the worker's log and nothing is sent.
+      TELEGRAM_BOT_TOKEN: ""
+      TELEGRAM_CHAT_ID: ""
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    restart: unless-stopped
+
+  web:
+    image: roombook-web:local
+    build:
+      context: ./frontend
+      target: runtime
+    networks: [frontend]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    cap_drop: [ALL]
+    tmpfs: [/tmp]
+    restart: unless-stopped
+
+  edge:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    # 127.0.0.1 only: the stack is not reachable from other machines on your Wi-Fi.
+    ports: ["127.0.0.1:${EDGE_PORT:-8080}:8080"]
+    volumes: ["./deploy/local/Caddyfile:/etc/caddy/Caddyfile:ro"]
+    networks: [frontend, backend]
+    depends_on:
+      api: { condition: service_healthy }
+      web: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # ---- make test: throwaway databases on tmpfs, wiped on every run ------------------------------
+  postgres-test:
+    profiles: [test]
+    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    environment:
+      POSTGRES_USER: roombook
+      POSTGRES_PASSWORD: roombook
+      POSTGRES_DB: roombook_test
+    tmpfs: [/var/lib/postgresql]
+    networks: [test]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "roombook", "-d", "roombook_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis-test:
+    profiles: [test]
+    image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    networks: [test]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  backend-test:
+    profiles: [test]
+    image: roombook-backend:test
+    build: { context: ./backend, target: test }
+    environment:
+      TEST_DATABASE_URL: postgres://roombook:roombook@postgres-test:5432/roombook_test
+      TEST_REDIS_URL: redis://redis-test:6379/1
+    networks: [test]
+    depends_on:
+      postgres-test: { condition: service_healthy }
+      redis-test: { condition: service_healthy }
+
+  frontend-test:
+    profiles: [test]
+    image: roombook-web:test
+    build: { context: ./frontend, target: test }
+    network_mode: none
+
+networks:
+  # internal: no route to the internet and none from it. Only edge joins both networks.
+  backend: { internal: true }
+  frontend: {}
+  test: { internal: true }
+
+volumes:
+  pgdata:
+  redisdata:
