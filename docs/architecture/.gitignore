@@ -1,0 +1,6 @@
+# archify writes its check receipts next to the diagram when it renders it
+*.finalize.json
+*.finalize-summary.json
+*.browser-check.json
+*.delivery.json
+review/

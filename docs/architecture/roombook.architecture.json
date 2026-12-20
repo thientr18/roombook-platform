@@ -1,0 +1,436 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "RoomBook on AWS: request path, releases and recovery",
+    "locale": "en",
+    "output": "roombook-architecture.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "legend": {
+      "entries": {
+        "cloud": {
+          "label": "Cloud and CI services"
+        },
+        "security": {
+          "label": "Edge and secrets"
+        },
+        "backend": {
+          "label": "App and server processes"
+        },
+        "database": {
+          "label": "Data stores"
+        },
+        "external": {
+          "label": "People and outside services"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "employees",
+      "type": "external",
+      "label": "Employees",
+      "sublabel": "browser, office or home",
+      "icon": "person",
+      "detail": "250 Sao Mai Software employees book rooms during office hours, 08:00 to 19:00 Vietnam time."
+    },
+    {
+      "id": "engineer",
+      "type": "external",
+      "label": "DevOps engineer",
+      "sublabel": "laptop, aws login with MFA",
+      "icon": "person",
+      "detail": "Signs in with aws login (IAM user with MFA, short-lived credentials, no access keys on disk). Opens pull requests, approves production releases and runs make cloud-up and make cloud-down."
+    },
+    {
+      "id": "cloudflare",
+      "type": "cloud",
+      "label": "Cloudflare",
+      "sublabel": "DNS, proxy, edge TLS",
+      "icon": "globe",
+      "detail": "Free plan. Proxied records for rooms.tran-thien.id.vn and rooms-staging.tran-thien.id.vn, HTTPS only, TLS 1.2 or newer, Full (strict) TLS to the origin certificate. The server's own address is never published."
+    },
+    {
+      "id": "ci",
+      "type": "cloud",
+      "label": "PR checks",
+      "sublabel": "ci.yml: tests, Trivy, gitleaks",
+      "icon": "filter",
+      "detail": "Every pull request: lint, types, unit and integration tests against PostgreSQL 18 and Redis 8, frontend build, image build with Trivy and hadolint, ShellCheck, actionlint, gitleaks. app-freeze.yml blocks changes to the frozen app code."
+    },
+    {
+      "id": "release",
+      "type": "cloud",
+      "label": "Release",
+      "sublabel": "release.yml: build, SBOM, cosign",
+      "icon": "sync",
+      "detail": "On merge to main: builds linux/amd64 images tagged sha-<commit>, Trivy gate, SBOM, push to GHCR, keyless cosign signature. Deploys to staging, smoke-tests, waits for your approval, then deploys the same digest to production."
+    },
+    {
+      "id": "ghcr",
+      "type": "cloud",
+      "label": "GHCR",
+      "sublabel": "signed images, sha-<commit>",
+      "icon": "download"
+    },
+    {
+      "id": "terraform",
+      "type": "cloud",
+      "label": "Terraform",
+      "sublabel": "foundation kept, platform per session",
+      "icon": "tool",
+      "detail": "foundation/ stays between sessions: state bucket, GitHub OIDC roles, the server's IAM role, backup bucket, Parameter Store names, Cloudflare zone settings, budget. platform/ is built by make cloud-up and destroyed by make cloud-down: VPC, security group, EC2, Cloudflare DNS records, nightly stop. Plans run in infra.yml on every pull request."
+    },
+    {
+      "id": "ssm",
+      "type": "cloud",
+      "label": "Systems Manager",
+      "sublabel": "Run Command, Session Manager",
+      "icon": "terminal",
+      "detail": "GitHub never connects to the server: release.yml asks Run Command to run deploy.sh. Admin shells go through Session Manager, recorded in CloudTrail. No SSH daemon listens."
+    },
+    {
+      "id": "params",
+      "type": "security",
+      "label": "Parameter Store",
+      "sublabel": "secrets, KMS-encrypted",
+      "icon": "lock",
+      "detail": "SecureString parameters for database passwords, JWT_SECRET, the Telegram token and the Cloudflare origin certificate. Read by the server's IAM role at deploy time and rendered into memory only."
+    },
+    {
+      "id": "s3",
+      "type": "database",
+      "label": "S3 backups",
+      "sublabel": "pgBackRest repo, encrypted",
+      "icon": "bucket",
+      "detail": "Private, versioned bucket kept between sessions. pgBackRest repository encryption plus S3 encryption. Two full backups kept, an incremental on every cloud-down."
+    },
+    {
+      "id": "ansible",
+      "type": "backend",
+      "label": "cloud-init + Ansible",
+      "sublabel": "ansible-pull configures the VM",
+      "icon": "doc",
+      "detail": "At first boot cloud-init runs ansible-pull from the repository: roles base, docker, caddy, roombook, pgbackrest and alloy. server-config.yml re-runs it through Run Command when ansible/ changes."
+    },
+    {
+      "id": "caddy",
+      "type": "security",
+      "label": "Caddy",
+      "sublabel": "origin cert, blue/green switch",
+      "icon": "gateway",
+      "detail": "Serves both hostnames with the Cloudflare origin certificate from Parameter Store. Trusts CF-Connecting-IP only from Cloudflare's ranges, adds HSTS and security headers, blocks /metrics, routes /api/* to the live api colour and the rest to web."
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "web",
+      "sublabel": "Nginx, React app, blue + green"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "api",
+      "sublabel": "Express, blue + green, 2 each",
+      "detail": "Two replicas per colour in each environment. TRUST_PROXY=1, so the login rate limit sees the real client IP that Caddy forwards."
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "worker",
+      "sublabel": "reminders and booking notices",
+      "icon": "clock",
+      "detail": "Safe to run twice during a switch: BRPOP hands each job to one worker and the reminder query uses FOR UPDATE SKIP LOCKED."
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "PostgreSQL 18",
+      "sublabel": "one per environment, no open port",
+      "detail": "Bookings with an exclusion constraint that makes a double booking impossible. Sits on an internal Docker network with no published port. pgBackRest archives its WAL to S3."
+    },
+    {
+      "id": "redis",
+      "type": "database",
+      "label": "Redis 8",
+      "sublabel": "cache, rate limit, job queue",
+      "icon": "cache"
+    },
+    {
+      "id": "deploy",
+      "type": "backend",
+      "label": "deploy.sh",
+      "sublabel": "verify, migrate, switch colour",
+      "icon": "server",
+      "detail": "deploy.sh <env> <tag>: pull the image, refuse it unless release.yml on main signed it, read secrets into memory, migrate, start the idle colour, wait for readiness and the right commit, smoke-test it, switch Caddy, smoke-test the public URL, flip back on failure."
+    },
+    {
+      "id": "alloy",
+      "type": "backend",
+      "label": "Grafana Alloy",
+      "sublabel": "metrics and logs agent",
+      "icon": "eye",
+      "detail": "Scrapes api, worker, Caddy, host, containers, PostgreSQL and Redis, and ships Docker logs with e-mail addresses masked."
+    },
+    {
+      "id": "grafana",
+      "type": "external",
+      "label": "Grafana Cloud",
+      "sublabel": "dashboards, probes, alerts",
+      "icon": "chart",
+      "detail": "Free tier. Lives outside the server, so it still alerts when the server dies. Synthetic checks probe /api/readyz for both environments and are paused while the environment is parked."
+    },
+    {
+      "id": "telegram",
+      "type": "external",
+      "label": "Telegram",
+      "sublabel": "alerts and booking notices",
+      "icon": "bell"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "GitHub",
+      "wraps": [
+        "ci",
+        "release",
+        "ghcr"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "AWS ap-southeast-1",
+      "wraps": [
+        "ssm",
+        "params",
+        "s3",
+        "ansible",
+        "caddy",
+        "web",
+        "api",
+        "worker",
+        "postgres",
+        "redis",
+        "deploy",
+        "alloy"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "EC2 VM · 443 from Cloudflare",
+      "wraps": [
+        "ansible",
+        "caddy",
+        "web",
+        "api",
+        "worker",
+        "postgres",
+        "redis",
+        "deploy",
+        "alloy"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "browse",
+      "from": "employees",
+      "to": "cloudflare",
+      "label": "HTTPS",
+      "variant": "emphasis"
+    },
+    {
+      "id": "origin",
+      "from": "cloudflare",
+      "to": "caddy",
+      "label": "HTTPS to origin cert",
+      "variant": "security",
+      "detail": "The security group admits port 443 only from Cloudflare's published address ranges."
+    },
+    {
+      "id": "static",
+      "from": "caddy",
+      "to": "web",
+      "label": "static app"
+    },
+    {
+      "id": "apiroute",
+      "from": "caddy",
+      "to": "api",
+      "label": "/api/* to live colour",
+      "variant": "emphasis"
+    },
+    {
+      "id": "bookings",
+      "from": "api",
+      "to": "postgres",
+      "label": "SQL, no double booking",
+      "variant": "emphasis"
+    },
+    {
+      "id": "cache",
+      "from": "api",
+      "to": "redis",
+      "label": "cache, limits, jobs"
+    },
+    {
+      "id": "jobs",
+      "from": "redis",
+      "to": "worker",
+      "label": "BRPOP job",
+      "variant": "dashed"
+    },
+    {
+      "id": "reminders",
+      "from": "worker",
+      "to": "postgres",
+      "label": "reminder scan"
+    },
+    {
+      "id": "notices",
+      "from": "worker",
+      "to": "telegram",
+      "label": "booking notices"
+    },
+    {
+      "id": "pr",
+      "from": "engineer",
+      "to": "ci",
+      "label": "pull request"
+    },
+    {
+      "id": "merge",
+      "from": "ci",
+      "to": "release",
+      "label": "merge to main"
+    },
+    {
+      "id": "push",
+      "from": "release",
+      "to": "ghcr",
+      "label": "push signed image"
+    },
+    {
+      "id": "runcommand",
+      "from": "release",
+      "to": "ssm",
+      "label": "OIDC role, Run Command",
+      "variant": "security",
+      "detail": "The gha-deploy role trusts only this repository's release workflow and may run commands only on the tagged RoomBook instance. No AWS key is stored anywhere."
+    },
+    {
+      "id": "rundeploy",
+      "from": "ssm",
+      "to": "deploy",
+      "label": "deploy.sh env tag"
+    },
+    {
+      "id": "pull",
+      "from": "deploy",
+      "to": "ghcr",
+      "label": "pull, verify cosign",
+      "variant": "security"
+    },
+    {
+      "id": "secrets",
+      "from": "deploy",
+      "to": "params",
+      "label": "secrets into memory",
+      "variant": "security"
+    },
+    {
+      "id": "switch",
+      "from": "deploy",
+      "to": "caddy",
+      "label": "switch colour"
+    },
+    {
+      "id": "shell",
+      "from": "engineer",
+      "to": "ssm",
+      "label": "shell, no SSH",
+      "variant": "security"
+    },
+    {
+      "id": "cloudup",
+      "from": "engineer",
+      "to": "terraform",
+      "label": "make cloud-up / down"
+    },
+    {
+      "id": "boot",
+      "from": "terraform",
+      "to": "ansible",
+      "label": "create VM, cloud-init"
+    },
+    {
+      "id": "wal",
+      "from": "postgres",
+      "to": "s3",
+      "label": "pgBackRest WAL, 5 min",
+      "variant": "security"
+    },
+    {
+      "id": "restore",
+      "from": "s3",
+      "to": "postgres",
+      "label": "restore on cloud-up",
+      "variant": "dashed",
+      "detail": "cloud-up restores the latest backup and replays WAL, then refuses to deploy if the row counts differ from what the last cloud-down recorded."
+    },
+    {
+      "id": "telemetry",
+      "from": "alloy",
+      "to": "grafana",
+      "label": "metrics, logs"
+    },
+    {
+      "id": "probe",
+      "from": "grafana",
+      "to": "cloudflare",
+      "label": "probe /api/readyz",
+      "variant": "dashed"
+    },
+    {
+      "id": "alerts",
+      "from": "grafana",
+      "to": "telegram",
+      "label": "alerts, recovery"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Every work session",
+      "items": [
+        "make cloud-up builds the VM and restores each database from S3.",
+        "make cloud-down backs up, destroys the VM and checks nothing billable is left.",
+        "S3, Parameter Store, IAM roles and the budget stay between sessions."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Releases",
+      "items": [
+        "Staging and production share the VM as separate Compose projects.",
+        "Staging gets each release first; production waits for approval.",
+        "Caddy switches only after the idle colour passes its smoke test."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "No stored keys",
+      "items": [
+        "CI reaches AWS through OIDC roles, you through aws login with MFA.",
+        "Session Manager is the only way into the server.",
+        "A 5 USD budget and a 23:00 nightly stop cap the cost."
+      ]
+    }
+  ]
+}

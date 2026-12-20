@@ -2,6 +2,10 @@
 
 One x86 EC2 server in Singapore (`ap-southeast-1`) runs staging and production behind Cloudflare. Terraform builds it, and it exists only while you work: `make cloud-up` builds it from code, `make cloud-down` destroys it and proves nothing billable is left. A session costs about 0.055 USD an hour; parked, the account costs about 0.05 USD a month.
 
+![RoomBook on AWS: request path, releases and recovery](architecture/roombook-architecture.svg)
+
+The interactive version and the diagram's source are in [architecture/](architecture/).
+
 ## Two Terraform stacks
 
 | Stack | Lifetime | What is in it |
