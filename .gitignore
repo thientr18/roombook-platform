@@ -6,3 +6,11 @@ coverage/
 !.env.example
 *.log
 .DS_Store
+
+# Terraform: providers, local state and plans never go to Git (the state lives in S3).
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
