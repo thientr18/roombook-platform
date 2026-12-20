@@ -1,6 +1,6 @@
 # RoomBook: every command you need, in one place. `make` alone lists them.
 # Works in Linux, macOS, WSL and Git Bash on Windows (install make: winget install ezwinports.make).
-# Day 2 adds cloud-up, cloud-down and cost-check.
+# On AWS (Day 2 on): cloud-up, cloud-down, cost-check; the first time, aws-profile and bootstrap.
 
 SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
@@ -20,7 +20,7 @@ export EDGE_PORT
 
 .PHONY: help
 help: ## List the commands
-	@grep -hE '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
+	@grep -hE '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-17s %s\n", $$1, $$2}'
 
 .PHONY: up
 up: ## Build and start the whole stack, wait until it is healthy
@@ -74,3 +74,62 @@ lint: ## Lint the Dockerfiles, shell scripts and the compose file, like CI does
 	@# Files go in on stdin, not as a mounted folder: Git Bash rewrites paths that start with /.
 	for f in $$(git ls-files '*.sh'); do echo "shellcheck $$f"; docker run --rm -i $(SHELLCHECK_IMAGE) - < "$$f"; done
 	$(COMPOSE) config --quiet && echo "compose.yaml is valid"
+
+# --- AWS -------------------------------------------------------------------------------------
+# docs/cloud.md explains the first-time setup. Every command signs in through `aws login`.
+
+TF_DIRS := infra/terraform/foundation infra/terraform/platform
+
+.PHONY: aws-profile
+aws-profile: ## Once: the roombook-tf profile that lets Terraform use your aws login session
+	aws configure set --profile roombook-tf credential_process "aws configure export-credentials --profile roombook --format process"
+	aws configure set --profile roombook-tf region ap-southeast-1
+	AWS_PROFILE=roombook-tf aws sts get-caller-identity
+
+.PHONY: bootstrap
+bootstrap: ## Once per account: state bucket, then plan and apply foundation/
+	scripts/bootstrap.sh
+
+.PHONY: foundation-plan
+foundation-plan: ## Show what would change in foundation/ (kept between sessions)
+	scripts/tf.sh foundation plan
+
+.PHONY: foundation-apply
+foundation-apply: ## Apply foundation/ after showing the plan (asks for yes)
+	scripts/tf.sh foundation apply
+
+.PHONY: cloud-up
+cloud-up: ## Build the server on AWS and wait until it is reachable
+	scripts/cloud-up.sh
+
+.PHONY: cloud-down
+cloud-down: ## Destroy the server and everything that bills by the hour, then cost-check
+	scripts/cloud-down.sh
+
+.PHONY: cost-check
+cost-check: ## Fail if anything that bills by the hour is left in the region
+	scripts/cost-check.sh
+
+.PHONY: session
+session: ## Open a shell on the server through Session Manager (no SSH)
+	@id=$$(scripts/tf.sh platform output -raw instance_id | tr -d '\r'); MSYS_NO_PATHCONV=1 aws ssm start-session --target "$$id"
+
+.PHONY: params
+params: ## Which Parameter Store values are still unset (never shows a value)
+	scripts/params.sh status
+
+.PHONY: params-generate
+params-generate: ## Fill the database and Redis passwords and JWT secrets with random values
+	scripts/params.sh generate
+
+.PHONY: param-set
+param-set: ## Type one value, hidden: make param-set name=/roombook/staging/telegram-bot-token
+	@test -n "$(name)" || { echo "usage: make param-set name=/roombook/..."; exit 1; }
+	scripts/params.sh set "$(name)"
+
+.PHONY: tf-check
+tf-check: ## Format, validate and test both stacks offline; tflint and Trivy too when installed
+	terraform fmt -check -recursive infra/terraform
+	@for d in $(TF_DIRS); do terraform -chdir=$$d init -backend=false -input=false > /dev/null && terraform -chdir=$$d validate && terraform -chdir=$$d test; done
+	@if command -v tflint > /dev/null; then cd infra/terraform && tflint --init > /dev/null && tflint --recursive --config "$$PWD/.tflint.hcl"; else echo "tflint not installed, skipped"; fi
+	@if command -v trivy > /dev/null; then trivy config --exit-code 1 --severity HIGH,CRITICAL infra/terraform; else echo "trivy not installed, skipped"; fi

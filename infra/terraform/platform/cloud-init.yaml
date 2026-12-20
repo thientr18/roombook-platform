@@ -1,0 +1,12 @@
+#cloud-config
+# Day 2: the bare minimum. Day 3 adds ansible-pull, which configures everything else from Git.
+#
+# Ubuntu's AMI already runs the SSM agent (snap amazon-ssm-agent). There is no key pair and the
+# security group has no port 22; the SSH daemon is stopped as well, so nothing listens for it.
+
+hostname: roombook
+timezone: Asia/Ho_Chi_Minh
+
+runcmd:
+  - [systemctl, disable, --now, ssh.socket, ssh.service]
+  - [systemctl, enable, --now, snap.amazon-ssm-agent.amazon-ssm-agent.service]
