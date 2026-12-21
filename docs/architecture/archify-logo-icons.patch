@@ -1,0 +1,27 @@
+diff --git a/archify/renderers/shared/node-card.mjs b/archify/renderers/shared/node-card.mjs
+index b2a30e7..57e454e 100644
+--- a/archify/renderers/shared/node-card.mjs
++++ b/archify/renderers/shared/node-card.mjs
+@@ -1,4 +1,4 @@
+-import { brandMetadataFor, renderBrandMark } from './brand-marks.mjs';
++import { brandMarkFor, brandMetadataFor, renderBrandMark } from './brand-marks.mjs';
+ import {
+   changeNodeAttrs, isChangeMarked, NODE_BADGE_CLEARANCE, nodeChangeBadgePos, renderChangeBadge,
+ } from './change-marks.mjs';
+@@ -22,8 +22,14 @@ export function renderNodeCard(node, layout, {
+     href: node.href, ...brandMetadataFor(node),
+   };
+   const bounds = `x="${x}" y="${y}" width="${width}" height="${height}" rx="${rx}"`;
+-  const brand = renderBrandMark(node, { x: x + width - 22, y: y + Math.min(6, (height - 16) / 2) });
+-  const icon = renderSemanticSigil(node.type, { ...sigil, x: x + sigil.x, y: y + sigil.y });
++  // A node with a brand shows the product's own logo where the type icon would be,
++  // so the reader recognises the tool at a glance. The type still sets the colour and legend.
++  const logo = brandMarkFor(node) && sigil.icon !== 'none';
++  const glyph = 16 * sigil.badgeSize / 24, tile = Math.round(glyph + 8);
++  const brand = logo ? '' : renderBrandMark(node, { x: x + width - 22, y: y + Math.min(6, (height - 16) / 2) });
++  const icon = logo
++    ? renderBrandMark(node, { x: x + sigil.x + glyph / 2 - tile / 2, y: y + sigil.y + glyph / 2 - tile / 2, size: tile })
++    : renderSemanticSigil(node.type, { ...sigil, x: x + sigil.x, y: y + sigil.y });
+   const mark = drilldowns.length ? renderDrilldownMark({ ...node, x: x - drilldownOffset }) : '';
+ 
+   const extraHeight = row => (row.leading || 0) * ((row.parts?.length ?? 1) - 1);

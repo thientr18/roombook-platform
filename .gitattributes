@@ -6,3 +6,7 @@
 *.jpg binary
 *.ico binary
 *.woff2 binary
+
+# Diagrams rendered by archify: left out of GitHub's language statistics and collapsed in diffs.
+docs/architecture/*.html linguist-generated
+docs/architecture/*.svg linguist-generated

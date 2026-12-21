@@ -1,0 +1,390 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "RoomBook app: request path, bookings and notices",
+    "subtitle": "The same containers run on a laptop with make up and in each environment on AWS",
+    "locale": "en",
+    "output": "roombook-app.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "legend": {
+      "entries": {
+        "frontend": {
+          "label": "Front end"
+        },
+        "security": {
+          "label": "Proxy and guards"
+        },
+        "backend": {
+          "label": "App processes"
+        },
+        "database": {
+          "label": "Data stores"
+        },
+        "messagebus": {
+          "label": "Job queue"
+        },
+        "external": {
+          "label": "Outside services"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "browser",
+      "type": "frontend",
+      "label": "React app",
+      "sublabel": "runs in the browser",
+      "icon": "person",
+      "detail": "Login, Schedule, My bookings and Admin rooms pages. Keeps the JWT in localStorage and sends it as Authorization: Bearer on every API call. Reads its settings from /api/settings, so one build works in every environment.",
+      "pos": [
+        40,
+        100
+      ],
+      "size": [
+        190,
+        72
+      ],
+      "brand": "react"
+    },
+    {
+      "id": "caddy",
+      "type": "security",
+      "label": "Caddy",
+      "sublabel": "reverse proxy, request ID",
+      "icon": "gateway",
+      "detail": "Sends /api/* to api and everything else to web, adds the X-Request-Id that api writes into its log, and answers 404 for /metrics so metrics never leave the server. On AWS it also holds the origin certificate and the blue/green switch: see the DevOps part.",
+      "pos": [
+        380,
+        100
+      ],
+      "size": [
+        190,
+        72
+      ],
+      "brand": {
+        "url": "https://raw.githubusercontent.com/caddyserver/website/fef9d0c271efaaac54f69be5e75a360701150ac0/src/resources/images/icon-transparent.png",
+        "sha256": "16d9b4bbb96f34238e4f116a646bcb940f21a2b0f008d969617c84eeb62483e3"
+      }
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "web",
+      "sublabel": "Nginx, built React files",
+      "icon": "server",
+      "detail": "Serves frontend/dist. Hashed files under /assets/ are cached for a year, index.html is never cached, and other paths fall back to index.html for the page routes. /api/ answers 502, because reaching web with an API call means the proxy is misrouted.",
+      "pos": [
+        820,
+        100
+      ],
+      "size": [
+        190,
+        72
+      ],
+      "brand": {
+        "url": "https://raw.githubusercontent.com/nginx/nginx.org/5ad7a8801d9ac5e849106eefda790b075bab1351/binary/favicon.ico",
+        "sha256": "47aaa89c6703eb0dff563584ba86264bfa52c95129aba509d60c44bd200b8d85"
+      }
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "api",
+      "sublabel": "Express, stateless",
+      "icon": "backend",
+      "detail": "Routes /api/auth, /api/rooms and /api/bookings, plus /api/healthz, /api/readyz (PostgreSQL and Redis must answer within 2 s), /api/version and /metrics. Checks the JWT without a session store, so any replica can answer any request: make up runs one, and each environment on AWS runs two per colour.",
+      "pos": [
+        380,
+        380
+      ],
+      "size": [
+        190,
+        72
+      ],
+      "brand": "node-js"
+    },
+    {
+      "id": "migrate",
+      "type": "backend",
+      "label": "migrate",
+      "sublabel": "one-off job before each release",
+      "icon": "tool",
+      "detail": "node dist/migrate-cli.js up applies the SQL files in backend/migrations in order and exits 0 or 1, so a release stops before any new code runs against an old schema.",
+      "pos": [
+        40,
+        660
+      ],
+      "size": [
+        190,
+        72
+      ],
+      "brand": "node-js"
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "PostgreSQL 18",
+      "sublabel": "users, rooms, bookings",
+      "icon": "database",
+      "detail": "The only state that must be backed up. The bookings_no_overlap EXCLUDE constraint (btree_gist) refuses two confirmed bookings of one room whose times overlap. Passwords are stored as scrypt hashes.",
+      "pos": [
+        380,
+        660
+      ],
+      "size": [
+        190,
+        72
+      ],
+      "brand": "postgresql"
+    },
+    {
+      "id": "cache",
+      "type": "database",
+      "label": "Room list cache",
+      "sublabel": "60 s, dropped on admin edits",
+      "icon": "cache",
+      "detail": "Key roombook:cache:rooms:active. A miss reads PostgreSQL; creating or changing a room deletes the key.",
+      "pos": [
+        820,
+        380
+      ],
+      "size": [
+        190,
+        72
+      ],
+      "brand": "redis"
+    },
+    {
+      "id": "limits",
+      "type": "security",
+      "label": "Failed logins",
+      "sublabel": "per IP and e-mail, 5 in 15 min",
+      "icon": "lock",
+      "detail": "Key roombook:login-fail:<ip>:<email>. The sixth try inside the window gets 429 with Retry-After; a good login deletes the key. Kept in Redis so every api replica sees the same count.",
+      "pos": [
+        820,
+        240
+      ],
+      "size": [
+        190,
+        72
+      ],
+      "brand": "redis"
+    },
+    {
+      "id": "queue",
+      "type": "messagebus",
+      "label": "Notification queue",
+      "sublabel": "Redis list, LPUSH and BRPOP",
+      "icon": "queue",
+      "detail": "Key roombook:notifications. api pushes booking.created and booking.cancelled jobs; the worker pushes booking.reminder jobs and retries.",
+      "pos": [
+        820,
+        520
+      ],
+      "size": [
+        190,
+        72
+      ],
+      "brand": "redis"
+    },
+    {
+      "id": "dead",
+      "type": "messagebus",
+      "label": "Dead letters",
+      "sublabel": "jobs that failed 3 times",
+      "icon": "flag",
+      "detail": "Key roombook:notifications:dead, for a human to read with LRANGE. NOTIFY_MAX_ATTEMPTS sets the number of tries (default 3).",
+      "pos": [
+        820,
+        660
+      ],
+      "size": [
+        190,
+        72
+      ],
+      "brand": "redis"
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "worker",
+      "sublabel": "queue loop and reminder loop",
+      "icon": "clock",
+      "detail": "Takes one job at a time with BRPOP and waits 2 s, then 4 s (8 s at most) before each retry of a failed send. Every 60 s it marks the bookings that start within 15 minutes and queues one reminder each. /healthz turns 503 when the queue loop has been stuck for 2 minutes.",
+      "pos": [
+        1220,
+        520
+      ],
+      "size": [
+        190,
+        72
+      ],
+      "brand": "node-js"
+    },
+    {
+      "id": "telegram",
+      "type": "external",
+      "label": "Telegram",
+      "sublabel": "booking notices and reminders",
+      "icon": "bell",
+      "detail": "Used when a bot token and a chat ID are set. Otherwise the worker posts to NOTIFY_WEBHOOK_URL, or only writes the message to its log.",
+      "pos": [
+        1220,
+        380
+      ],
+      "size": [
+        190,
+        72
+      ],
+      "brand": "telegram"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Redis 8",
+      "wraps": [
+        "cache",
+        "limits",
+        "queue",
+        "dead"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "calls",
+      "from": "browser",
+      "to": "caddy",
+      "label": "HTTPS: page and /api calls",
+      "variant": "emphasis"
+    },
+    {
+      "id": "files",
+      "from": "caddy",
+      "to": "web",
+      "label": "page files"
+    },
+    {
+      "id": "route",
+      "from": "caddy",
+      "to": "api",
+      "label": "/api/*",
+      "variant": "emphasis"
+    },
+    {
+      "id": "book",
+      "from": "api",
+      "to": "postgres",
+      "label": "INSERT booking, 409 on overlap",
+      "variant": "emphasis"
+    },
+    {
+      "id": "rooms",
+      "from": "api",
+      "to": "cache",
+      "label": "room list"
+    },
+    {
+      "id": "logins",
+      "from": "api",
+      "to": "limits",
+      "label": "count failed logins",
+      "variant": "security"
+    },
+    {
+      "id": "notice",
+      "from": "api",
+      "to": "queue",
+      "label": "LPUSH booking notice"
+    },
+    {
+      "id": "take",
+      "from": "queue",
+      "to": "worker",
+      "label": "BRPOP one job",
+      "variant": "dashed"
+    },
+    {
+      "id": "scan",
+      "from": "worker",
+      "to": "postgres",
+      "label": "reminder scan, SKIP LOCKED",
+      "fromSide": "bottom",
+      "toSide": "bottom",
+      "via": [
+        [
+          1315,
+          800
+        ],
+        [
+          475,
+          800
+        ]
+      ],
+      "labelSegment": 1
+    },
+    {
+      "id": "requeue",
+      "from": "worker",
+      "to": "queue",
+      "label": "reminders, retries"
+    },
+    {
+      "id": "giveup",
+      "from": "worker",
+      "to": "dead",
+      "label": "after the last try",
+      "variant": "dashed"
+    },
+    {
+      "id": "send",
+      "from": "worker",
+      "to": "telegram",
+      "label": "send notice"
+    },
+    {
+      "id": "schema",
+      "from": "migrate",
+      "to": "postgres",
+      "label": "schema migrations",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "No double booking",
+      "items": [
+        "PostgreSQL refuses overlapping bookings of one room, even from two replicas at once.",
+        "api turns that refusal into 409 Conflict.",
+        "Bookings use 15-minute slots, last 15 minutes to 4 hours, and start up to 60 days ahead."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Any replica can answer",
+      "items": [
+        "The JWT is checked without a session store.",
+        "Failed logins are counted in Redis, so the limit holds across replicas.",
+        "Redis needs no backup: the cache refills, and only unsent notices are lost."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Notices never block a booking",
+      "items": [
+        "The booking is saved before its notice is queued; a Redis error is only logged.",
+        "A failed send is retried with backoff, then kept as a dead letter.",
+        "FOR UPDATE SKIP LOCKED: two workers never send the same reminder."
+      ]
+    }
+  ]
+}
