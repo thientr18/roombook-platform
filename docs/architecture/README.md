@@ -1,53 +1,26 @@
 # Architecture diagrams
 
-One page, [`roombook-architecture.html`](roombook-architecture.html), explains how RoomBook runs on AWS and why. RoomBook serves one office during working hours, so it runs on one small EC2 server that can be destroyed and rebuilt from code at any time. The page starts from the requirements that follow from that, and shows where each one is met in three diagrams. The images below are the same three diagrams for reading on GitHub.
-
-| Section | What it answers |
-| --- | --- |
-| Which requirements drive the design? | Cost that follows use, no data lost with the server, no long-lived credentials, releases without downtime and outages noticed from outside: the decision behind each and how it is checked |
-| [The whole platform](#the-whole-platform) | Where each requirement is met across Cloudflare, GitHub and AWS |
-| [The DevOps part](#the-devops-part) | How the requirements are built: infrastructure, releases, backups and monitoring |
-| [The app part](#the-app-part) | What the platform relies on in the frozen app |
-
-Each box shows the real logo of the product it stands for.
+RoomBook's architecture in three diagrams. [`roombook-architecture.html`](roombook-architecture.html) holds all three on one page, interactive; the images below are the same diagrams for reading on GitHub. They show the target design: Terraform is built, and the server configuration, releases, backups and monitoring are in progress.
 
 ## The whole platform
 
 ![RoomBook on AWS: request path, releases and recovery](roombook-architecture.svg)
 
-One EC2 server in Singapore runs staging and production behind Cloudflare. The diagram follows three paths:
-
-- **A request**: employees reach Caddy through Cloudflare's proxy, and Caddy sends `/api/*` to the live colour of the api, which writes bookings to PostgreSQL.
-- **A release**: a pull request is checked, the merge builds and signs an image, and GitHub asks Systems Manager to run `deploy.sh` on the server. No AWS key is stored anywhere, and nothing connects to the server over SSH.
-- **Recovery**: backups go to S3 and telemetry goes to Grafana Cloud, so both survive the server, which is destroyed when not in use and rebuilt from code.
-
 ## The DevOps part
 
 ![RoomBook DevOps: build, release, watch and recover](roombook-devops.svg)
-
-- **Build**: `infra.yml` comments the Terraform plan on every infrastructure pull request and applies after an engineer approves it. `make cloud-up` and `make cloud-down` build and destroy `platform/` on demand, and cloud-init runs Ansible on the new server.
-- **Release**: `release.yml` builds, scans and signs an image, pushes it to GHCR, and asks Systems Manager to run `deploy.sh`. The script refuses an unsigned image, starts the idle colour, and switches Caddy only after its smoke test passes.
-- **Watch and recover**: Grafana Alloy ships metrics and logs to Grafana Cloud, which probes the site through Cloudflare and alerts to Telegram. pgBackRest keeps the WAL in S3, and `cloud-up` restores each database from it.
-
-The whole platform and the DevOps part show the target design. Terraform is built; the server configuration, signed releases, backups and monitoring follow in the next steps of the project. The app part shows the code as it is.
 
 ## The app part
 
 ![RoomBook app: request path, bookings and notices](roombook-app.svg)
 
-The same containers run on a laptop with `make up` and in each environment on AWS. The diagram follows:
-
-- **A booking**: the React app calls Caddy, Caddy sends `/api/*` to the api, and the api inserts the booking into PostgreSQL. The `bookings_no_overlap` constraint refuses an overlapping booking, and the api answers 409.
-- **Shared state in Redis**: the room list cache, the failed-login counters and the notification queue. Because they live in Redis and the JWT needs no session store, any api replica can answer any request.
-- **Notices**: the worker takes one job at a time with BRPOP and sends it to Telegram, retries a failed send with backoff, and keeps what still fails in a dead-letter list. Every 60 seconds it also queues reminders, using `FOR UPDATE SKIP LOCKED` so two workers never send the same one.
-
 ## Files
 
 | File | What it is |
 | --- | --- |
-| [`roombook-architecture.html`](roombook-architecture.html) | The page: the requirements and the three diagrams. Download it and open it in a browser: step through each path, open a diagram full screen, read each component's details, search, trace the route between two components and export PNG or SVG |
+| [`roombook-architecture.html`](roombook-architecture.html) | The page with the three diagrams. Download it and open it in a browser: open a diagram full screen, read each component's details, search, trace the route between two components and export PNG or SVG |
 | [`roombook-architecture.svg`](roombook-architecture.svg), [`roombook-app.svg`](roombook-app.svg), [`roombook-devops.svg`](roombook-devops.svg) | The images above. They follow your light or dark theme |
-| [`roombook-architecture.archify.md`](roombook-architecture.archify.md) | The page source: the answer, the requirements and the sections with their steps |
+| [`roombook-architecture.archify.md`](roombook-architecture.archify.md) | The page source |
 | [`roombook.architecture.json`](roombook.architecture.json), [`roombook-app.architecture.json`](roombook-app.architecture.json), [`roombook-devops.architecture.json`](roombook-devops.architecture.json) | The diagram sources the page and the images are drawn from |
 | [`archify-logo-icons.patch`](archify-logo-icons.patch) | A small change to archify that draws each product's logo where the box's type icon would be. Stock archify shows the logo only as a small corner badge |
 
