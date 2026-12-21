@@ -1,6 +1,6 @@
 # Architecture diagrams
 
-RoomBook's architecture in three diagrams. [`roombook-architecture.html`](roombook-architecture.html) holds all three on one page, interactive; the images below are the same diagrams for reading on GitHub. They show the target design: Terraform is built, and the server configuration, releases, backups and monitoring are in progress.
+RoomBook's architecture in three diagrams. [`roombook-architecture.html`](roombook-architecture.html) holds all three on one page, interactive; the images below are the same diagrams for reading on GitHub.
 
 ## The whole platform
 
@@ -36,6 +36,8 @@ patch -d <archify> -p2 < archify-logo-icons.patch
 
 # The page
 node $A/archify.mjs finalize explainer roombook-architecture.archify.md roombook-architecture.html --quality showcase
+# archify requires a short answer box at the top; hide it so the page shows only the diagrams
+sed -i '0,/<\/head>/s//<style>#answer{display:none}<\/style><\/head>/' roombook-architecture.html
 
 # The images for GitHub, rendered in a scratch folder so the page is not replaced
 tmp=$(mktemp -d)
