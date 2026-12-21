@@ -1,14 +1,16 @@
 # Architecture diagrams
 
-One page, [`roombook-architecture.html`](roombook-architecture.html), explains the architecture around the four problems that drive it. The server exists only while I work, so it must be built from code, keep nothing that must survive it, need no stored key and take a release without downtime. The page then shows where each problem is solved in three diagrams, and lists the evidence to record for each one. The images below are the same three diagrams for reading on GitHub.
+One page, [`roombook-architecture.html`](roombook-architecture.html), explains how RoomBook runs on AWS and why. RoomBook serves one office during working hours, so it runs on one small EC2 server that can be destroyed and rebuilt from code at any time. The page starts from the requirements that follow from that, shows where each one is met in three diagrams, and ends with the checks that prove they hold. The images below are the same three diagrams for reading on GitHub.
 
 | Section | What it answers |
 | --- | --- |
-| Which problems drive the design? | The four root issues, the decision each one led to and how to prove it |
-| [The whole platform](#the-whole-platform) | Where each problem is solved across Cloudflare, GitHub and AWS |
-| [The DevOps part](#the-devops-part) | How the answers are built: infrastructure, releases, backups and monitoring |
-| [The app part](#the-app-part) | What the platform needs from the frozen app |
-| What evidence goes on the CV? | The checks to record on demo day |
+| Which requirements drive the design? | Cost that follows use, no data lost with the server, no long-lived credentials, releases without downtime and outages noticed from outside: the decision behind each and how it is checked |
+| [The whole platform](#the-whole-platform) | Where each requirement is met across Cloudflare, GitHub and AWS |
+| [The DevOps part](#the-devops-part) | How the requirements are built: infrastructure, releases, backups and monitoring |
+| [The app part](#the-app-part) | What the platform relies on in the frozen app |
+| How do we know the requirements hold? | The checks to run after a platform change and before a release to production |
+
+Each box shows the real logo of the product it stands for.
 
 ## The whole platform
 
@@ -18,13 +20,13 @@ One EC2 server in Singapore runs staging and production behind Cloudflare. The d
 
 - **A request**: employees reach Caddy through Cloudflare's proxy, and Caddy sends `/api/*` to the live colour of the api, which writes bookings to PostgreSQL.
 - **A release**: a pull request is checked, the merge builds and signs an image, and GitHub asks Systems Manager to run `deploy.sh` on the server. No AWS key is stored anywhere, and nothing connects to the server over SSH.
-- **Recovery**: backups go to S3 and telemetry goes to Grafana Cloud, so both survive the server, which is destroyed after every work session and rebuilt from code.
+- **Recovery**: backups go to S3 and telemetry goes to Grafana Cloud, so both survive the server, which is destroyed when not in use and rebuilt from code.
 
 ## The DevOps part
 
 ![RoomBook DevOps: build, release, watch and recover](roombook-devops.svg)
 
-- **Build**: `infra.yml` comments the Terraform plan on every infrastructure pull request and applies after your approval. `make cloud-up` and `make cloud-down` build and destroy `platform/` for each work session, and cloud-init runs Ansible on the new server.
+- **Build**: `infra.yml` comments the Terraform plan on every infrastructure pull request and applies after an engineer approves it. `make cloud-up` and `make cloud-down` build and destroy `platform/` on demand, and cloud-init runs Ansible on the new server.
 - **Release**: `release.yml` builds, scans and signs an image, pushes it to GHCR, and asks Systems Manager to run `deploy.sh`. The script refuses an unsigned image, starts the idle colour, and switches Caddy only after its smoke test passes.
 - **Watch and recover**: Grafana Alloy ships metrics and logs to Grafana Cloud, which probes the site through Cloudflare and alerts to Telegram. pgBackRest keeps the WAL in S3, and `cloud-up` restores each database from it.
 
@@ -44,10 +46,11 @@ The same containers run on a laptop with `make up` and in each environment on AW
 
 | File | What it is |
 | --- | --- |
-| [`roombook-architecture.html`](roombook-architecture.html) | The page: the four root issues, the three diagrams and the evidence checklist. Download it and open it in a browser: step through each path, open a diagram full screen, read each component's details, search, trace the route between two components and export PNG or SVG |
+| [`roombook-architecture.html`](roombook-architecture.html) | The page: the requirements, the three diagrams and the checks. Download it and open it in a browser: step through each path, open a diagram full screen, read each component's details, search, trace the route between two components and export PNG or SVG |
 | [`roombook-architecture.svg`](roombook-architecture.svg), [`roombook-app.svg`](roombook-app.svg), [`roombook-devops.svg`](roombook-devops.svg) | The images above. They follow your light or dark theme |
-| [`roombook-architecture.archify.md`](roombook-architecture.archify.md) | The page source: the answer, the root issues, the sections with their steps and the checklist |
+| [`roombook-architecture.archify.md`](roombook-architecture.archify.md) | The page source: the answer, the requirements, the sections with their steps and the checks |
 | [`roombook.architecture.json`](roombook.architecture.json), [`roombook-app.architecture.json`](roombook-app.architecture.json), [`roombook-devops.architecture.json`](roombook-devops.architecture.json) | The diagram sources the page and the images are drawn from |
+| [`archify-logo-icons.patch`](archify-logo-icons.patch) | A small change to archify that draws each product's logo where the box's type icon would be. Stock archify shows the logo only as a small corner badge |
 
 ## Render them again
 
@@ -55,6 +58,9 @@ The page and the images are drawn with [archify](https://github.com/tt-a1i/archi
 
 ```bash
 A=<archify>/bin   # <archify> is the folder of the installed skill
+
+# Once: draw the logos as the box icons (made against archify 3.4, commit fdca69d)
+patch -d <archify> -p2 < archify-logo-icons.patch
 
 # The page
 node $A/archify.mjs finalize explainer roombook-architecture.archify.md roombook-architecture.html --quality showcase
@@ -69,4 +75,4 @@ for pair in roombook:roombook-architecture roombook-app:roombook-app roombook-de
 done
 ```
 
-`finalize` checks each diagram and its layout; its receipts stay out of Git. Every box has a fixed place set with `pos`, so a new box needs a free spot. On a narrow screen the page says a diagram is too wide to read in place; open the interactive view to see it at full size.
+`finalize` checks each diagram and its layout; its receipts stay out of Git. Logos that archify does not bundle (AWS, Caddy, Nginx, Bash) are fetched from the projects' own GitHub repositories, pinned to a commit and checked against a SHA-256 digest, so rendering needs internet access. Every box has a fixed place set with `pos`, so a new box needs a free spot. On a narrow screen the page says a diagram is too wide to read in place; open the interactive view to see it at full size.

@@ -62,7 +62,8 @@
       "size": [
         180,
         72
-      ]
+      ],
+      "brand": "github-actions"
     },
     {
       "id": "infraflow",
@@ -70,7 +71,7 @@
       "label": "infra.yml",
       "sublabel": "plan on PR, apply on approval",
       "icon": "doc",
-      "detail": "Checks fmt, validate, terraform test with mocked providers, tflint and Trivy. With the gha-plan role it comments the plan of each stack on the pull request; after the merge, apply waits for your approval in the infra environment and uses the gha-apply role.",
+      "detail": "Checks fmt, validate, terraform test with mocked providers, tflint and Trivy. With the gha-plan role it comments the plan of each stack on the pull request; after the merge, apply waits for an engineer's approval in the infra environment and uses the gha-apply role.",
       "pos": [
         330,
         100
@@ -78,7 +79,8 @@
       "size": [
         180,
         72
-      ]
+      ],
+      "brand": "github-actions"
     },
     {
       "id": "release",
@@ -86,7 +88,7 @@
       "label": "release.yml",
       "sublabel": "build, SBOM, sign, deploy",
       "icon": "sync",
-      "detail": "On merge to main: builds linux/amd64 images tagged sha-<commit>, Trivy gate, SBOM, push to GHCR, keyless cosign signature. Deploys to staging, smoke-tests, waits for your approval, then deploys the same digest to production and posts a release note to Telegram.",
+      "detail": "On merge to main: builds linux/amd64 images tagged sha-<commit>, Trivy gate, SBOM, push to GHCR, keyless cosign signature. Deploys to staging, smoke-tests, waits for an engineer's approval, then deploys the same digest to production and posts a release note to Telegram.",
       "pos": [
         330,
         420
@@ -94,7 +96,8 @@
       "size": [
         180,
         72
-      ]
+      ],
+      "brand": "github-actions"
     },
     {
       "id": "ghcr",
@@ -109,15 +112,16 @@
       "size": [
         180,
         72
-      ]
+      ],
+      "brand": "github"
     },
     {
       "id": "terraform",
       "type": "cloud",
       "label": "Terraform",
-      "sublabel": "foundation kept, platform per session",
+      "sublabel": "foundation kept, platform on demand",
       "icon": "tool",
-      "detail": "foundation/ stays between sessions: GitHub OIDC roles, the server's IAM role, backup bucket, Parameter Store names, Cloudflare zone settings, budget. platform/ is built by make cloud-up and destroyed by make cloud-down: VPC, security group, EC2, Cloudflare DNS records, nightly stop. State lives in a versioned S3 bucket with a native lock file.",
+      "detail": "foundation/ is kept when the server is destroyed: GitHub OIDC roles, the server's IAM role, backup bucket, Parameter Store names, Cloudflare zone settings, budget. platform/ is built by make cloud-up and destroyed by make cloud-down: VPC, security group, EC2, Cloudflare DNS records, nightly stop. State lives in a versioned S3 bucket with a native lock file.",
       "pos": [
         910,
         100
@@ -125,7 +129,8 @@
       "size": [
         180,
         72
-      ]
+      ],
+      "brand": "terraform"
     },
     {
       "id": "cloudflare",
@@ -141,7 +146,8 @@
       "size": [
         180,
         72
-      ]
+      ],
+      "brand": "cloudflare"
     },
     {
       "id": "ssm",
@@ -157,7 +163,11 @@
       "size": [
         180,
         72
-      ]
+      ],
+      "brand": {
+        "url": "https://raw.githubusercontent.com/awslabs/aws-icons-for-plantuml/e26e2c05daf8b6bc4c764669fc2be04c314ccb8c/dist/ManagementGovernance/SystemsManager.png",
+        "sha256": "2e278a9e61c5eb3799a8f7981971eff771ce7a13a0ad5fa7c048bc6b044bc8b3"
+      }
     },
     {
       "id": "params",
@@ -165,7 +175,7 @@
       "label": "Parameter Store",
       "sublabel": "secrets, desired release",
       "icon": "lock",
-      "detail": "SecureString parameters for database passwords, JWT_SECRET, the Telegram token and the Cloudflare origin certificate. Terraform creates the names; you set the values, so no secret is in the state. /roombook/<env>/release holds the image digest each environment should run, so a release made while the server is parked goes live on the next cloud-up.",
+      "detail": "SecureString parameters for database passwords, JWT_SECRET, the Telegram token and the Cloudflare origin certificate. Terraform creates the names; an engineer sets the values, so no secret is in the state. /roombook/<env>/release holds the image digest each environment should run, so a release made while the server is parked goes live on the next cloud-up.",
       "pos": [
         620,
         260
@@ -173,7 +183,11 @@
       "size": [
         180,
         72
-      ]
+      ],
+      "brand": {
+        "url": "https://raw.githubusercontent.com/awslabs/aws-icons-for-plantuml/e26e2c05daf8b6bc4c764669fc2be04c314ccb8c/dist/ManagementGovernance/SystemsManagerParameterStore.png",
+        "sha256": "f82c3664f8687c22cd7e36a17ff3121b2790331dd94c6a5ba81ea14cf46dbd50"
+      }
     },
     {
       "id": "s3",
@@ -181,7 +195,7 @@
       "label": "S3 backups",
       "sublabel": "pgBackRest repository",
       "icon": "bucket",
-      "detail": "Private, versioned bucket kept between sessions. pgBackRest repository encryption plus S3 encryption. Two full backups kept, a full one each week and an incremental on every cloud-down.",
+      "detail": "Private, versioned bucket kept when the server is destroyed. pgBackRest repository encryption plus S3 encryption. Two full backups kept, a full one each week and an incremental on every cloud-down.",
       "pos": [
         620,
         700
@@ -189,7 +203,11 @@
       "size": [
         180,
         72
-      ]
+      ],
+      "brand": {
+        "url": "https://raw.githubusercontent.com/awslabs/aws-icons-for-plantuml/e26e2c05daf8b6bc4c764669fc2be04c314ccb8c/dist/Storage/SimpleStorageService.png",
+        "sha256": "6715951abe7d964792afc3d36dec4e2f89e7d27df74d702ba75e575304a80d22"
+      }
     },
     {
       "id": "ansible",
@@ -205,7 +223,8 @@
       "size": [
         180,
         72
-      ]
+      ],
+      "brand": "ansible"
     },
     {
       "id": "deploy",
@@ -221,7 +240,11 @@
       "size": [
         180,
         72
-      ]
+      ],
+      "brand": {
+        "url": "https://raw.githubusercontent.com/odb/official-bash-logo/e44dab9f89aadd410ff04825b2692eab16711211/assets/Logos/Icons/PNG/128x128.png",
+        "sha256": "8dc6ed665eae52b9008a68cc4dfaa940b53fbd5da5cce500e22ee305cd5dcb3b"
+      }
     },
     {
       "id": "caddy",
@@ -237,7 +260,11 @@
       "size": [
         180,
         72
-      ]
+      ],
+      "brand": {
+        "url": "https://raw.githubusercontent.com/caddyserver/website/fef9d0c271efaaac54f69be5e75a360701150ac0/src/resources/images/icon-transparent.png",
+        "sha256": "16d9b4bbb96f34238e4f116a646bcb940f21a2b0f008d969617c84eeb62483e3"
+      }
     },
     {
       "id": "app",
@@ -253,7 +280,8 @@
       "size": [
         180,
         72
-      ]
+      ],
+      "brand": "docker"
     },
     {
       "id": "postgres",
@@ -269,7 +297,8 @@
       "size": [
         180,
         72
-      ]
+      ],
+      "brand": "postgresql"
     },
     {
       "id": "alloy",
@@ -285,7 +314,8 @@
       "size": [
         180,
         72
-      ]
+      ],
+      "brand": "grafana"
     },
     {
       "id": "grafana",
@@ -301,7 +331,8 @@
       "size": [
         180,
         72
-      ]
+      ],
+      "brand": "grafana"
     },
     {
       "id": "telegram",
@@ -316,7 +347,8 @@
       "size": [
         180,
         72
-      ]
+      ],
+      "brand": "telegram"
     }
   ],
   "boundaries": [
@@ -349,7 +381,7 @@
     },
     {
       "kind": "security-group",
-      "label": "EC2 VM · rebuilt every session",
+      "label": "EC2 VM · rebuilt on demand",
       "wraps": [
         "ansible",
         "deploy",
@@ -413,7 +445,7 @@
       "to": "terraform",
       "label": "OIDC plan and apply roles",
       "variant": "security",
-      "detail": "gha-plan is read-only and trusts pull requests and main; gha-apply trusts only the infra environment, so nothing changes in AWS until you approve."
+      "detail": "gha-plan is read-only and trusts pull requests and main; gha-apply trusts only the infra environment, so nothing changes in AWS until an engineer approves."
     },
     {
       "id": "cloudup",
@@ -570,7 +602,7 @@
   "cards": [
     {
       "dot": "cyan",
-      "title": "Every work session",
+      "title": "On-demand environment",
       "items": [
         "make cloud-up builds platform/, restores each database and deploys its desired release.",
         "make cloud-down backs up, destroys platform/ and runs cost-check.",
@@ -582,7 +614,7 @@
       "title": "Releases",
       "items": [
         "One image per commit: scanned, listed in an SBOM and signed.",
-        "Staging gets it on merge; production waits for your approval.",
+        "Staging gets it on merge; production waits for an engineer's approval.",
         "deploy.sh refuses unsigned images and flips back when a smoke test fails."
       ]
     },
@@ -591,7 +623,7 @@
       "title": "No stored keys",
       "items": [
         "GitHub gets short-lived AWS roles through OIDC, pinned to this repository.",
-        "You use aws login with MFA, and Session Manager instead of SSH.",
+        "Engineers use aws login with MFA, and Session Manager instead of SSH.",
         "Secrets stay in Parameter Store and in memory, never in Git or the Terraform state."
       ]
     },

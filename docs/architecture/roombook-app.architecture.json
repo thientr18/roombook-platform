@@ -49,7 +49,8 @@
       "size": [
         190,
         72
-      ]
+      ],
+      "brand": "react"
     },
     {
       "id": "caddy",
@@ -65,7 +66,11 @@
       "size": [
         190,
         72
-      ]
+      ],
+      "brand": {
+        "url": "https://raw.githubusercontent.com/caddyserver/website/fef9d0c271efaaac54f69be5e75a360701150ac0/src/resources/images/icon-transparent.png",
+        "sha256": "16d9b4bbb96f34238e4f116a646bcb940f21a2b0f008d969617c84eeb62483e3"
+      }
     },
     {
       "id": "web",
@@ -81,7 +86,11 @@
       "size": [
         190,
         72
-      ]
+      ],
+      "brand": {
+        "url": "https://raw.githubusercontent.com/nginx/nginx.org/5ad7a8801d9ac5e849106eefda790b075bab1351/binary/favicon.ico",
+        "sha256": "47aaa89c6703eb0dff563584ba86264bfa52c95129aba509d60c44bd200b8d85"
+      }
     },
     {
       "id": "api",
@@ -97,7 +106,8 @@
       "size": [
         190,
         72
-      ]
+      ],
+      "brand": "node-js"
     },
     {
       "id": "migrate",
@@ -113,7 +123,8 @@
       "size": [
         190,
         72
-      ]
+      ],
+      "brand": "node-js"
     },
     {
       "id": "postgres",
@@ -129,7 +140,8 @@
       "size": [
         190,
         72
-      ]
+      ],
+      "brand": "postgresql"
     },
     {
       "id": "cache",
@@ -145,7 +157,8 @@
       "size": [
         190,
         72
-      ]
+      ],
+      "brand": "redis"
     },
     {
       "id": "limits",
@@ -161,7 +174,8 @@
       "size": [
         190,
         72
-      ]
+      ],
+      "brand": "redis"
     },
     {
       "id": "queue",
@@ -177,7 +191,8 @@
       "size": [
         190,
         72
-      ]
+      ],
+      "brand": "redis"
     },
     {
       "id": "dead",
@@ -193,7 +208,8 @@
       "size": [
         190,
         72
-      ]
+      ],
+      "brand": "redis"
     },
     {
       "id": "worker",
@@ -209,7 +225,8 @@
       "size": [
         190,
         72
-      ]
+      ],
+      "brand": "node-js"
     },
     {
       "id": "telegram",
@@ -225,7 +242,8 @@
       "size": [
         190,
         72
-      ]
+      ],
+      "brand": "telegram"
     }
   ],
   "boundaries": [
