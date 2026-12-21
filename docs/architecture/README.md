@@ -1,6 +1,6 @@
 # Architecture diagrams
 
-One page, [`roombook-architecture.html`](roombook-architecture.html), explains how RoomBook runs on AWS and why. RoomBook serves one office during working hours, so it runs on one small EC2 server that can be destroyed and rebuilt from code at any time. The page starts from the requirements that follow from that, shows where each one is met in three diagrams, and ends with the checks that prove they hold. The images below are the same three diagrams for reading on GitHub.
+One page, [`roombook-architecture.html`](roombook-architecture.html), explains how RoomBook runs on AWS and why. RoomBook serves one office during working hours, so it runs on one small EC2 server that can be destroyed and rebuilt from code at any time. The page starts from the requirements that follow from that, and shows where each one is met in three diagrams. The images below are the same three diagrams for reading on GitHub.
 
 | Section | What it answers |
 | --- | --- |
@@ -8,7 +8,6 @@ One page, [`roombook-architecture.html`](roombook-architecture.html), explains h
 | [The whole platform](#the-whole-platform) | Where each requirement is met across Cloudflare, GitHub and AWS |
 | [The DevOps part](#the-devops-part) | How the requirements are built: infrastructure, releases, backups and monitoring |
 | [The app part](#the-app-part) | What the platform relies on in the frozen app |
-| How do we know the requirements hold? | The checks to run after a platform change and before a release to production |
 
 Each box shows the real logo of the product it stands for.
 
@@ -46,9 +45,9 @@ The same containers run on a laptop with `make up` and in each environment on AW
 
 | File | What it is |
 | --- | --- |
-| [`roombook-architecture.html`](roombook-architecture.html) | The page: the requirements, the three diagrams and the checks. Download it and open it in a browser: step through each path, open a diagram full screen, read each component's details, search, trace the route between two components and export PNG or SVG |
+| [`roombook-architecture.html`](roombook-architecture.html) | The page: the requirements and the three diagrams. Download it and open it in a browser: step through each path, open a diagram full screen, read each component's details, search, trace the route between two components and export PNG or SVG |
 | [`roombook-architecture.svg`](roombook-architecture.svg), [`roombook-app.svg`](roombook-app.svg), [`roombook-devops.svg`](roombook-devops.svg) | The images above. They follow your light or dark theme |
-| [`roombook-architecture.archify.md`](roombook-architecture.archify.md) | The page source: the answer, the requirements, the sections with their steps and the checks |
+| [`roombook-architecture.archify.md`](roombook-architecture.archify.md) | The page source: the answer, the requirements and the sections with their steps |
 | [`roombook.architecture.json`](roombook.architecture.json), [`roombook-app.architecture.json`](roombook-app.architecture.json), [`roombook-devops.architecture.json`](roombook-devops.architecture.json) | The diagram sources the page and the images are drawn from |
 | [`archify-logo-icons.patch`](archify-logo-icons.patch) | A small change to archify that draws each product's logo where the box's type icon would be. Stock archify shows the logo only as a small corner badge |
 

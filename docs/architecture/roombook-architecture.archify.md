@@ -58,17 +58,3 @@ The application code is frozen at `app-v1.1.0`. The platform relies on the prope
 | app-migrate | migrate | A one-off job before the switch. Both colours share one database, so a migration must keep the old colour working. | app-part | migrate |
 | app-data | PostgreSQL 18 | The only data that must be backed up. Redis holds data the app can lose: a cache, login counters and pending notices. | app-part | postgres |
 | app-worker | worker | Notices run apart from the api, so a Telegram outage never blocks a booking. | app-part | worker |
-
-## How do we know the requirements hold? {#checks-section}
-
-Run these checks after a platform change and before a release to production.
-
-- [ ] After `make cloud-down`, `cost-check` reports nothing billable left.
-- [ ] After `make cloud-up`, the restored row counts match what `cloud-down` recorded.
-- [ ] During a release, a load test sees no failed request while Caddy switches colour.
-- [ ] `deploy.sh` refuses an image without a valid cosign signature.
-- [ ] Stopping the api raises a Telegram alert from the Grafana Cloud probe.
-- [ ] GitHub holds no AWS secret, and the security group admits only 443 from Cloudflare.
-
-@callout level=note title="What is built today"
-| Terraform for both stacks is built and tested. The server configuration, signed releases, backups and monitoring are in progress. |
