@@ -22,6 +22,7 @@ RoomBook's architecture in three diagrams. [`roombook-architecture.html`](roombo
 | [`roombook-architecture.svg`](roombook-architecture.svg), [`roombook-app.svg`](roombook-app.svg), [`roombook-devops.svg`](roombook-devops.svg) | The images above. They follow your light or dark theme |
 | [`roombook-architecture.archify.md`](roombook-architecture.archify.md) | The page source |
 | [`roombook.architecture.json`](roombook.architecture.json), [`roombook-app.architecture.json`](roombook-app.architecture.json), [`roombook-devops.architecture.json`](roombook-devops.architecture.json) | The diagram sources the page and the images are drawn from |
+| [`hide-page-extras.py`](hide-page-extras.py) | Hides archify's answer box, Ask buttons, follow-up list and footer, so the page shows only the diagrams |
 | [`archify-logo-icons.patch`](archify-logo-icons.patch) | A small change to archify that draws each product's logo where the box's type icon would be. Stock archify shows the logo only as a small corner badge |
 
 ## Render them again
@@ -36,8 +37,7 @@ patch -d <archify> -p2 < archify-logo-icons.patch
 
 # The page
 node $A/archify.mjs finalize explainer roombook-architecture.archify.md roombook-architecture.html --quality showcase
-# archify requires a short answer box at the top; hide it so the page shows only the diagrams
-sed -i '0,/<\/head>/s//<style>#answer{display:none}<\/style><\/head>/' roombook-architecture.html
+python3 hide-page-extras.py roombook-architecture.html   # show only the diagrams
 
 # The images for GitHub, rendered in a scratch folder so the page is not replaced
 tmp=$(mktemp -d)
