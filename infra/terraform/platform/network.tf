@@ -1,7 +1,7 @@
 # A VPC with two public subnets and an internet gateway. No NAT gateway (about 45 USD a month):
 # the server has its own public address, and the security group lets in only Cloudflare.
 # The second subnet costs nothing and is where a second server or a load balancer would go
-# (step 3 of the scale path).
+# (step 3 in docs/scaling.md).
 
 data "aws_availability_zones" "available" {
   state = "available"
