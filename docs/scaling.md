@@ -100,17 +100,19 @@ In the order that growth reaches them:
 Availability does not depend on load. The single server is a single point of failure: a host
 failure costs minutes, and an availability-zone outage costs hours. Over about 239 office hours a
 month, the 99.5% SLO allows about 72 minutes of total outage. One rebuild within the 30-minute RTO
-uses almost half of that.
+uses almost half of that. The self-healing step below makes that rebuild automatic; step 3 removes
+the single point of failure.
 
 ## When to move, and to what
 
 | Step | Move when | Change | Total a month, 24/7 |
 |---|---|---|---|
 | 1, now | | One t3a.medium: instance 34.46 USD, public IPv4 3.65 USD, 30 GB gp3 2.88 USD, S3 backups | about 41 USD |
+| 1, self-healing | A recovery had to wait for a person: the server failed its instance status check, or its availability zone went down. EC2's default recovery covers only a failed host, in the same zone | An Auto Scaling group of exactly one server across both subnets. It replaces a server that fails its EC2 status checks or loses its zone, through the same path as `make cloud-up`: restore from S3, then deploy. The new server attaches an Elastic IP at boot (its role may call `ec2:AssociateAddress` on that address only), so the DNS records stay right. A replacement loses up to 5 minutes of bookings and takes as long as a cloud-up | about 41 USD: the Elastic IP replaces the public IPv4 at the same price |
 | 1, resized | Available memory under 15% at peak; peak traffic above half the measured capacity; or the CPU credit balance (`CPUCreditBalance` in CloudWatch) falls through office hours on 5 working days in a row | t3a.large (2 vCPU, 8 GB), then t3a.xlarge (4 vCPU, 16 GB). A stop and start of a few minutes, in a maintenance window | about 75 USD, then about 144 USD |
 | Notifications | A message in the dead-letter list after an HTTP 429 from Telegram (`roombook_notifications_total{result="dead"}`) | App change: the worker paces messages to Telegram's limits and honours `retry_after`, or sends one reminder per time slot instead of one per booking | no extra cost |
 | 2 | Database care takes more than an hour a month, or the RPO must be near zero | Production's PostgreSQL moves to RDS: db.t4g.micro, Single-AZ, 20 GB gp3, in the VPC's two subnets. `DATABASE_SSL_CA` already verifies its certificate | about 62 USD |
-| 3 | An office-hours outage costs more than this step (about 120 USD a month), or server faults spend the error budget twice in a quarter | Two servers in two availability zones behind an ALB. RDS Multi-AZ. Redis moves to ElastiCache (Valkey, primary and replica), because the queue and the login limit must be shared. At `DB_POOL_MAX` 10 the two servers would open about 90 connections, near a micro instance's limit, so it drops to 5 | about 180 USD |
+| 3 | An office-hours outage costs more than this step (about 120 USD a month), or server faults spend the error budget twice in a quarter | The Auto Scaling group grows to two servers, one per availability zone, behind an ALB, whose health checks also catch an app that stops answering. RDS Multi-AZ. Redis moves to ElastiCache (Valkey, primary and replica), because the queue and the login limit must be shared. At `DB_POOL_MAX` 10 the two servers would open about 90 connections, near a micro instance's limit, so it drops to 5 | about 180 USD |
 | 4 | Several teams or services, or load that changes by the hour | Containers on ECS or EKS | about 240 USD and up |
 
 Step 3 adds the second server (41 USD), the ALB with its two public addresses (about 29 USD), RDS
@@ -118,8 +120,10 @@ Multi-AZ (22 USD) and ElastiCache (28 USD).
 
 ## Not planned
 
-- **Autoscaling.** The load is flat and known (office hours), so an Auto Scaling group would add
-  parts without saving money.
+- **Scaling out on load.** The load is flat and known (office hours), and peak traffic is about
+  250 times below what one server served in the local test, so scaling policies would never fire.
+  Scaling out also needs the database and Redis off the server first (steps 2 and 3). The Auto
+  Scaling group exists only to replace a failed server.
 - **A second region.** A regional outage is accepted; the backups live in the same region.
 - **Kubernetes** before step 4.
 
