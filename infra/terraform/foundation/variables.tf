@@ -26,7 +26,7 @@ variable "domain" {
 }
 
 variable "environments" {
-  description = "App environments that run on the server. Each gets its own Parameter Store folder."
+  description = "App environments that run on the servers. Each gets its own Parameter Store folder."
   type        = set(string)
   default     = ["staging", "production"]
 }
@@ -42,9 +42,9 @@ variable "alert_email" {
 }
 
 variable "monthly_budget_usd" {
-  description = "Monthly AWS budget. E-mails at 40% and 100% of actual cost and 100% of forecast."
+  description = "Monthly AWS budget. E-mails at 40% and 100% of actual cost and 100% of forecast. 15 USD is about 55 hours of the two-zone environment."
   type        = number
-  default     = 5
+  default     = 15
 }
 
 variable "existing_anomaly_monitor_arn" {

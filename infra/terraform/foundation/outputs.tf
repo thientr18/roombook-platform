@@ -3,13 +3,8 @@ output "state_bucket" {
   value       = aws_s3_bucket.state.bucket
 }
 
-output "backup_bucket" {
-  description = "S3 bucket for the database backups."
-  value       = aws_s3_bucket.backups.bucket
-}
-
 output "server_instance_profile" {
-  description = "Instance profile that platform/ gives the server."
+  description = "Instance profile that platform/ gives the servers."
   value       = aws_iam_instance_profile.server.name
 }
 

@@ -1,6 +1,6 @@
-# The server's IAM role. It lives here, not in platform/, because it must outlive the server:
-# a bucket or key policy that names a role stores the role's unique ID, so a role re-created
-# every session would no longer match it.
+# The servers' IAM role. It lives here, not in platform/, so it already exists when the first
+# server of a session launches: IAM is eventually consistent, and an instance profile created
+# seconds earlier can make a launch fail.
 
 data "aws_iam_policy_document" "ec2_assume" {
   statement {
@@ -14,7 +14,7 @@ data "aws_iam_policy_document" "ec2_assume" {
 
 resource "aws_iam_role" "server" {
   name                 = "${var.project}-server"
-  description          = "RoomBook EC2 server: Systems Manager, its own secrets, the backup bucket"
+  description          = "RoomBook EC2 servers: Systems Manager and their own parameters"
   assume_role_policy   = data.aws_iam_policy_document.ec2_assume.json
   max_session_duration = 3600
 }
@@ -34,31 +34,17 @@ data "aws_iam_policy_document" "server" {
   statement {
     sid     = "ReadOwnParameters"
     actions = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"]
-    # Not /roombook/operator/*: the server never sees the Cloudflare token.
-    resources = concat(
-      [for env in var.environments : "${local.param_arn}/${env}/*"],
-      ["${local.param_arn}/shared/*"],
-    )
+    # Not /roombook/operator/*: the servers never see the Cloudflare token.
+    resources = [for env in var.environments : "${local.param_arn}/${env}/*"]
   }
 
   # SecureString values are encrypted with the AWS managed key aws/ssm. Its key policy already
   # lets any role in the account decrypt through Parameter Store, so no kms:Decrypt is needed.
-
-  statement {
-    sid       = "ListBackupBucket"
-    actions   = ["s3:ListBucket", "s3:GetBucketLocation"]
-    resources = [aws_s3_bucket.backups.arn]
-  }
-
-  statement {
-    sid       = "ReadWriteBackups"
-    actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
-    resources = ["${aws_s3_bucket.backups.arn}/*"]
-  }
+  # Backups need no permission here either: RDS takes them itself.
 }
 
 resource "aws_iam_role_policy" "server" {
-  name   = "parameters-and-backups"
+  name   = "own-parameters"
   role   = aws_iam_role.server.id
   policy = data.aws_iam_policy_document.server.json
 }

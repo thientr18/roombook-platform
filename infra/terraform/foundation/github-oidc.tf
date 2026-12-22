@@ -4,7 +4,7 @@
 #
 #   roombook-gha-plan    pull requests and main: read-only, for terraform plan (infra.yml)
 #   roombook-gha-apply   the infra environment only, after your approval: terraform apply
-#   roombook-gha-deploy  the staging and production environments: Run Command on the server (Day 4)
+#   roombook-gha-deploy  the staging and production environments: Run Command on the servers
 
 locals {
   oidc_host = "token.actions.githubusercontent.com"
@@ -73,19 +73,14 @@ data "aws_iam_policy_document" "plan" {
   }
 
   # ReadOnlyAccess can read every parameter. A pull request runs code from its branch, so the
-  # app secrets and the origin key are explicitly out of reach of this role.
+  # app secrets are explicitly out of reach of this role. A plan never needs them: platform/
+  # generates the Valkey tokens itself. The database admin password is in Secrets Manager, and
+  # ReadOnlyAccess can list secrets but has no secretsmanager:GetSecretValue.
   statement {
     sid       = "NoAppSecrets"
     effect    = "Deny"
     actions   = ["ssm:GetParameter*"]
-    resources = concat([for env in var.environments : "${local.param_arn}/${env}/*"], ["${local.param_arn}/shared/*"])
-  }
-
-  statement {
-    sid       = "NoBackups"
-    effect    = "Deny"
-    actions   = ["s3:GetObject"]
-    resources = ["${aws_s3_bucket.backups.arn}/*"]
+    resources = [for env in var.environments : "${local.param_arn}/${env}/*"]
   }
 }
 
@@ -131,7 +126,7 @@ resource "aws_iam_role_policy" "apply" {
   policy = data.aws_iam_policy_document.apply.json
 }
 
-# --- deploy: run deploy.sh on the RoomBook server, nothing else -----------------------------
+# --- deploy: run deploy.sh on the RoomBook servers, nothing else ----------------------------
 
 data "aws_iam_policy_document" "deploy" {
   statement {
@@ -141,7 +136,7 @@ data "aws_iam_policy_document" "deploy" {
   }
 
   statement {
-    sid       = "OnTheRoomBookServerOnly"
+    sid       = "OnRoomBookServersOnly"
     actions   = ["ssm:SendCommand"]
     resources = ["arn:${local.partition}:ec2:${var.region}:${local.account_id}:instance/*"]
     condition {

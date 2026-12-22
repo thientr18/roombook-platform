@@ -99,11 +99,11 @@ foundation-apply: ## Apply foundation/ after showing the plan (asks for yes)
 	scripts/tf.sh foundation apply
 
 .PHONY: cloud-up
-cloud-up: ## Build the server on AWS and wait until it is reachable
+cloud-up: ## Build the environment on AWS (database from the last snapshot) and wait for the servers
 	scripts/cloud-up.sh
 
 .PHONY: cloud-down
-cloud-down: ## Destroy the server and everything that bills by the hour, then cost-check
+cloud-down: ## Destroy everything that bills by the hour (the database leaves a final snapshot), then cost-check
 	scripts/cloud-down.sh
 
 .PHONY: cost-check
@@ -111,15 +111,15 @@ cost-check: ## Fail if anything that bills by the hour is left in the region
 	scripts/cost-check.sh
 
 .PHONY: session
-session: ## Open a shell on the server through Session Manager (no SSH)
-	@id=$$(scripts/tf.sh platform output -raw instance_id | tr -d '\r'); MSYS_NO_PATHCONV=1 aws ssm start-session --target "$$id"
+session: ## Open a shell on a server through Session Manager (no SSH): make session [id=i-...]
+	scripts/session.sh $(id)
 
 .PHONY: params
 params: ## Which Parameter Store values are still unset (never shows a value)
 	scripts/params.sh status
 
 .PHONY: params-generate
-params-generate: ## Fill the database and Redis passwords and JWT secrets with random values
+params-generate: ## Fill the database passwords, admin passwords and JWT secrets with random values
 	scripts/params.sh generate
 
 .PHONY: param-set

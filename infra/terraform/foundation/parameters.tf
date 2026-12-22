@@ -5,18 +5,19 @@
 # value_wo is write-only: Terraform sends the placeholder once and never stores or reads the
 # value, so the state file holds no secret, and changing a value with put-parameter is not drift.
 #
-#   /roombook/<env>/...       the app secrets of staging and production; the server reads them
-#   /roombook/shared/...      the Cloudflare origin certificate (Day 3); the server reads them
-#   /roombook/<env>/release   the image digest each environment should run (Day 4)
-#   /roombook/operator/...    for you and CI only, never the server: Cloudflare token, alert
+#   /roombook/<env>/...       the app secrets of staging and production; the servers read them
+#   /roombook/<env>/release   the image digest each environment should run (release.yml)
+#   /roombook/operator/...    for you and CI only, never the servers: Cloudflare token, alert
 #                             e-mail. Created by hand before the first apply (docs/cloud.md).
+#
+# platform/ adds, every session, what the servers need to reach the data services:
+# /roombook/<env>/database-host, valkey-host and valkey-auth-token (platform/parameters.tf).
 
 locals {
   placeholder = "unset"
 
   app_secrets = {
-    "postgres-password"  = "PostgreSQL password of the roombook user"
-    "redis-password"     = "Redis password"
+    "postgres-password"  = "Password of this environment's own PostgreSQL role on RDS"
     "jwt-secret"         = "JWT signing secret, 32 characters or more"
     "admin-password"     = "Password of the first admin, used by seed"
     "telegram-bot-token" = "Bot token for booking notifications (optional)"
@@ -29,20 +30,15 @@ locals {
       "/${var.project}/${env}/${name}" => "${env}: ${description}"
     }
   ]...)
-
-  shared_secrets = {
-    "/${var.project}/shared/origin-certificate" = "Cloudflare origin certificate (PEM), for both host names"
-    "/${var.project}/shared/origin-private-key" = "Private key of the Cloudflare origin certificate (PEM)"
-  }
 }
 
 resource "aws_ssm_parameter" "secret" {
-  for_each = merge(local.env_secrets, local.shared_secrets)
+  for_each = local.env_secrets
 
   name        = each.key
   description = each.value
   type        = "SecureString" # encrypted with the AWS managed key aws/ssm
-  tier        = "Standard"     # free; 4 KB is enough for a PEM certificate or an EC key
+  tier        = "Standard"     # free, up to 4 KB a value
 
   value_wo         = local.placeholder
   value_wo_version = 1
@@ -52,7 +48,7 @@ resource "aws_ssm_parameter" "release" {
   for_each = var.environments
 
   name        = "/${var.project}/${each.key}/release"
-  description = "${each.key}: image digest to run. Written by release.yml, read by cloud-up"
+  description = "${each.key}: image digest to run. Written by release.yml, read by every server at boot"
   type        = "String"
   tier        = "Standard"
 

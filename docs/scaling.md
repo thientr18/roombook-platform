@@ -1,8 +1,8 @@
 # Capacity and scaling
 
 RoomBook serves one company during office hours, so its load is small and predictable. This page
-answers three questions: how much one server can carry, what runs out first, and which measured
-signal moves RoomBook to the next step, at what price.
+answers four questions: how much each server must carry, what runs out first, what keeps RoomBook
+up when a part fails, and which measured signal moves it to the next step, at what price.
 
 Prices are on-demand in ap-southeast-1 for running 24/7 (730 hours a month), from the AWS Price
 List of December 2026.
@@ -13,7 +13,7 @@ List of December 2026.
 |---|---|---|
 | Employees | 250 | Reads: schedule views, "my bookings", logins |
 | Rooms | 6 meeting rooms and a phone booth | Writes and messages: bookings, cancellations, reminders |
-| Cost of an outage | SLO: 99.5% of `/api/*` requests succeed over 30 days | The case for a second server |
+| Cost of an outage | SLO: 99.5% of `/api/*` requests succeed over 30 days | A second copy of every part, in another availability zone |
 | Teams and services | One team, one app | Releases and services to run |
 
 More employees mostly add reads. Writes and Telegram messages are capped by rooms and time slots,
@@ -33,17 +33,18 @@ the app never polls.
 | Bookings | 30 to 60 a day | at most about 390: 7 rooms × 56 quarter-hours of the schedule (07:00 to 21:00) |
 | Data | 7,500 to 15,000 bookings a year | the database stays well under 1 GB for years, so backup and restore times do not grow |
 
-## What one server must carry
+## What each server must carry
 
-One server must serve **20 API requests a second for 15 minutes**, with 95% of them within
-300 ms and fewer than 0.5% failing. It must do this with both environments and both colours
-running, and the CPU at its baseline with no burst credits. That is 20 times today's estimated
-peak.
+Each of the two servers must carry the whole load alone: when a server or a zone is lost, the other
+one serves everybody until the group has replaced it. So one server must serve **20 API requests a
+second for 15 minutes**, with 95% of them within 300 ms and fewer than 0.5% failing. It must do this
+with both environments and both colours running, and the CPU at its baseline. That is 20 times
+today's estimated peak.
 
 Indicative numbers, from a development machine with the api limited to 0.3 CPU and PostgreSQL to
-0.1 (together about the server's baseline), Node.js 22. The mix was the four reads a visit makes
+0.1 (together about a server's baseline), Node.js 22. The mix was the four reads a visit makes
 most: rooms, a day's bookings, "my bookings" and me. p97.5 is stricter than the SLO's p95. The load
-test on the server replaces these numbers.
+test on one server replaces these numbers.
 
 | Load | p50 | p97.5 | Errors |
 |---|---|---|---|
@@ -55,7 +56,7 @@ test on the server replaces these numbers.
 So throughput is not the limit. Even if these estimates are wrong by a factor of 10, one server
 carries several thousand employees.
 
-| Measured on the server | Release | Highest rate within the SLO | p95 at that rate | First resource to saturate |
+| Measured on one server | Release | Highest rate within the SLO | p95 at that rate | First resource to saturate |
 |---|---|---|---|---|
 | not run yet | | | | |
 
@@ -70,68 +71,93 @@ In the order that growth reaches them:
    tolerates only in short bursts. A refused message is retried after 2 and 4 seconds and then
    moved to the dead-letter list, so a burst over the limit loses reminders. The limit is reached at
    about 20 rooms.
-2. **Memory.** The server runs 16 app processes: 2 environments × 2 colours × (2 api, 1 worker,
-   1 web), plus PostgreSQL and Redis for each environment, Caddy, Alloy and the OS. Expected use is
-   about 2 GB of 4 GB:
+2. **Memory.** Each server runs 16 app processes: 2 environments × 2 colours × (2 api, 1 worker,
+   1 web), plus Caddy, Alloy and the OS. PostgreSQL and Valkey run on RDS and ElastiCache. Expected
+   use is about 1.8 GB of 4 GB:
 
-   | Process | Measured | On the server |
+   | Process | Measured | On each server |
    |---|---|---|
    | api | 72 MB idle, 87 MB at 250 requests/s, 190 MB at 1,800 requests/s with no CPU limit | 8 |
    | worker | 72 MB | 4 |
    | web (Nginx) | about 10 MB (estimate) | 4 |
-   | PostgreSQL | 60 to 90 MB with a small database | 2 |
-   | Redis | 7 MB | 2 |
    | Caddy, Alloy, OS, Docker, SSM agent | about 750 MB (estimate) | 1 each |
 
    Memory grows with replicas, colours and environments, not with employees. Stopping staging's
    idle colour after a release frees about 0.25 GB.
-3. **CPU.** t3a.medium sustains 20% of each vCPU and banks up to 576 credits for bursts such as
-   releases, migrations and the logins before 09:00. Logins are the most expensive request (one
-   scrypt hash each). The baseline handles about 6 a second; peak need is under 1. A login flood is
-   a security problem for the edge, not a reason to scale: Cloudflare's free plan includes one
-   rate-limiting rule, enough for `/api/auth/login`. In standard credit mode, a rebuilt server starts
-   with no credits.
-4. **Database connections.** Each environment opens up to 44 of PostgreSQL's 100: 2 colours × 2 api
-   × `DB_POOL_MAX` 10, plus 2 per worker. This matters only at step 3.
-5. **Disk.** 30 GB holds the OS, two colours of images (about 300 MB backend and 90 MB web each),
-   rotated logs, the database and its WAL. Growing a gp3 volume is done online and costs 0.096 USD
-   per GB-month.
+3. **CPU.** t3a.medium sustains 20% of each vCPU. The servers run in unlimited credit mode, so a
+   burst such as a release, a migration or the logins before 09:00 is never throttled, and a new
+   server does not start with an empty credit balance. CPU above the baseline over 24 hours costs
+   0.05 USD per vCPU-hour (`CPUSurplusCreditsCharged` in CloudWatch). Logins are the most expensive
+   request (one scrypt hash each). The baseline handles about 6 a second; peak need is under 1. A
+   login flood is a security problem for the edge, not a reason to scale: Cloudflare's free plan
+   includes one rate-limiting rule, enough for `/api/auth/login`.
+4. **Database connections.** Both environments share one RDS instance, and db.t4g.micro allows
+   about 80 connections. The pools can open at most 72: on each server, 2 colours × 2 api ×
+   `DB_POOL_MAX` (5 for production, 2 for staging), plus 2 per worker. A connection closes after 30
+   idle seconds, so an idle colour holds almost none.
+5. **Database memory and storage.** db.t4g.micro has 1 GB of memory, and the database stays well
+   under 1 GB for years. Storage starts at 20 GB of gp3 and grows by itself up to 100 GB.
 
-Availability does not depend on load. The single server is a single point of failure: a host
-failure costs minutes, and an availability-zone outage costs hours. Over about 239 office hours a
-month, the 99.5% SLO allows about 72 minutes of total outage. One rebuild within the 30-minute RTO
-uses almost half of that. The self-healing step below makes that rebuild automatic; step 3 removes
-the single point of failure.
+Valkey and the servers' disks are not on the list: RoomBook's keys take a few MB of
+cache.t4g.micro's 0.5 GB, and 30 GB holds the OS, two colours of images (about 300 MB backend and
+90 MB web each) and rotated logs.
+
+## What keeps it up
+
+Availability does not depend on load. Over about 239 office hours a month, the 99.5% SLO allows
+about 72 minutes of failed requests, so no single failure may need a person. Every part on the
+request path has a second copy in the other availability zone and takes over by itself:
+
+| What fails | What takes over | Interruption | Data lost |
+|---|---|---|---|
+| A server, or its web stack | The load balancer stops sending to it after 3 failed checks, 10 seconds apart. The group replaces a server that fails its EC2 status checks | about 30 seconds, for the requests that server held | none |
+| The database's host or storage | RDS promotes the standby, which confirmed every write, under the same endpoint | 1 to 2 minutes of failed database calls | none |
+| Valkey's primary | ElastiCache promotes the replica under the same endpoint | a few seconds | notices queued in the last moment: replication is asynchronous |
+| An availability zone | All three above at once: the other zone's server, database standby and Valkey replica | up to 2 minutes | as above |
+| A bad release | Caddy switches colour only after the new one passes its smoke test, and staging gets every release first | none | none |
+| A data mistake, such as a bad migration | Point-in-time restore to a new instance, to the second before the mistake, then the servers switch to it | about 30 minutes | the changes after that second |
+
+Staging shares the servers and the database instance, but its Valkey is a single node: staging has
+no SLO. Not covered: the loss of the whole region (see Not planned) and of Cloudflare.
 
 ## When to move, and to what
 
 | Step | Move when | Change | Total a month, 24/7 |
 |---|---|---|---|
-| 1, now | | One t3a.medium: instance 34.46 USD, public IPv4 3.65 USD, 30 GB gp3 2.88 USD, S3 backups | about 41 USD |
-| 1, self-healing | A recovery had to wait for a person: the server failed its instance status check, or its availability zone went down. EC2's default recovery covers only a failed host, in the same zone | An Auto Scaling group of exactly one server across both subnets. It replaces a server that fails its EC2 status checks or loses its zone, through the same path as `make cloud-up`: restore from S3, then deploy. The new server attaches an Elastic IP at boot (its role may call `ec2:AssociateAddress` on that address only), so the DNS records stay right. A replacement loses up to 5 minutes of bookings and takes as long as a cloud-up | about 41 USD: the Elastic IP replaces the public IPv4 at the same price |
-| 1, resized | Available memory under 15% at peak; peak traffic above half the measured capacity; or the CPU credit balance (`CPUCreditBalance` in CloudWatch) falls through office hours on 5 working days in a row | t3a.large (2 vCPU, 8 GB), then t3a.xlarge (4 vCPU, 16 GB). A stop and start of a few minutes, in a maintenance window | about 75 USD, then about 144 USD |
+| Now | | Two t3a.medium servers, one per zone (68.91 USD, their public IPv4 7.30, 30 GB gp3 each 5.76). The ALB with its two public addresses (about 26). RDS PostgreSQL db.t4g.micro Multi-AZ with 20 GB gp3 (42.75). ElastiCache Valkey cache.t4g.micro: production's primary and replica, staging's single node (42.05) | about 194 USD |
 | Notifications | A message in the dead-letter list after an HTTP 429 from Telegram (`roombook_notifications_total{result="dead"}`) | App change: the worker paces messages to Telegram's limits and honours `retry_after`, or sends one reminder per time slot instead of one per booking | no extra cost |
-| 2 | Database care takes more than an hour a month, or the RPO must be near zero | Production's PostgreSQL moves to RDS: db.t4g.micro, Single-AZ, 20 GB gp3, in the VPC's two subnets. `DATABASE_SSL_CA` already verifies its certificate | about 62 USD |
-| 3 | An office-hours outage costs more than this step (about 120 USD a month), or server faults spend the error budget twice in a quarter | The Auto Scaling group grows to two servers, one per availability zone, behind an ALB, whose health checks also catch an app that stops answering. RDS Multi-AZ. Redis moves to ElastiCache (Valkey, primary and replica), because the queue and the login limit must be shared. At `DB_POOL_MAX` 10 the two servers would open about 90 connections, near a micro instance's limit, so it drops to 5 | about 180 USD |
-| 4 | Several teams or services, or load that changes by the hour | Containers on ECS or EKS | about 240 USD and up |
+| Bigger servers | Available memory under 15% at peak; peak traffic above half of what one server carries; or surplus CPU credits charged (`CPUSurplusCreditsCharged`) on 5 working days in a row | t3a.large (2 vCPU, 8 GB), then t3a.xlarge (4 vCPU, 16 GB): a new launch template version, which the group rolls through one server at a time with no downtime | about 263 USD, then about 401 USD |
+| Bigger database | At peak, connections above 80% of the limit, CPU above 60%, or freeable memory under 100 MB (RDS metrics in CloudWatch) | db.t4g.small (2 GB, about twice the connections). Multi-AZ changes the standby first and then fails over to it: 1 to 2 minutes of failed database calls, in a maintenance window | about 231 USD |
+| Containers | Several teams or services, or load that changes by the hour | ECS or EKS. The EKS control plane alone is 73 USD a month | about 270 USD and up |
 
-Step 3 adds the second server (41 USD), the ALB with its two public addresses (about 29 USD), RDS
-Multi-AZ (22 USD) and ElastiCache (28 USD).
+The step back is one server with PostgreSQL and Redis in containers and backups in S3, for about
+41 USD a month. It survives the loss of its host only through a rebuild, and that of its zone only
+through a restore from S3: about 30 minutes each, close to half of a month's error budget.
 
 ## Not planned
 
 - **Scaling out on load.** The load is flat and known (office hours), and peak traffic is about
   250 times below what one server served in the local test, so scaling policies would never fire.
-  Scaling out also needs the database and Redis off the server first (steps 2 and 3). The Auto
-  Scaling group exists only to replace a failed server.
-- **A second region.** A regional outage is accepted; the backups live in the same region.
-- **Kubernetes** before step 4.
+  The Auto Scaling group keeps two servers in two zones and replaces a failed one; it does not
+  follow load.
+- **Servers in private subnets.** Their outbound calls (the image registry, Parameter Store,
+  Grafana Cloud, Telegram) would need a NAT gateway in each zone, about 86 USD a month. They keep
+  public addresses instead, with no inbound rule except port 80 from the load balancer.
+- **A second region.** A regional outage is accepted; the database snapshots live in the same
+  region. Copying them to a second region is the first step if that changes.
+- **Kubernetes** before the containers step.
 
 ## How it is checked
 
-- The load test runs against staging outside office hours, with production running. It records the
-  highest rate within the SLO, p95 at that rate, the first resource to saturate, and memory per
-  container, in the table above.
+- The load test runs against staging outside office hours, with production running and only one
+  server in the target group, because one server must carry the whole load. It records the highest
+  rate within the SLO, p95 at that rate, the first resource to saturate, and memory per container,
+  in the table above.
+- The failure drills of the table in What keeps it up are run on purpose: a server terminated, a
+  forced RDS failover (`aws rds reboot-db-instance --force-failover`) and an ElastiCache test
+  failover (`aws elasticache test-failover`), each while a load test runs, to measure the
+  interruption.
 - Each trigger comes from a signal in the monitoring: request rate and latency
   (`roombook_http_request_duration_seconds`), host memory and disk, dead letters
-  (`roombook_notifications_total`), and the CPU credit balance in CloudWatch.
+  (`roombook_notifications_total`), and in CloudWatch the CPU credits of the servers and the
+  connections, CPU and freeable memory of the database.

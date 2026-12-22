@@ -61,11 +61,11 @@ Every pull request runs [`ci.yml`](.github/workflows/ci.yml): lint, unit and int
 
 ## Run it on your laptop without Docker
 
-You need Node.js 22.12 or newer, and PostgreSQL and Redis. The fastest way to get the last two is Docker:
+You need Node.js 22.12 or newer, PostgreSQL, and Valkey (or Redis). The fastest way to get the last two is Docker:
 
 ```bash
 docker run -d --name rb-postgres -e POSTGRES_USER=roombook -e POSTGRES_PASSWORD=roombook -p 5432:5432 postgres:18-alpine
-docker run -d --name rb-redis -p 6379:6379 redis:8-alpine
+docker run -d --name rb-valkey -p 6379:6379 valkey/valkey:9.2-alpine
 
 cd backend
 cp .env.example .env
@@ -98,7 +98,7 @@ Log in as `an.nguyen@roombook.local` / `Demo12345!` (employee) or with `ADMIN_EM
 | --- | --- |
 | [docs/architecture.md](docs/architecture.md) | Understand the parts, how a request flows, the data model and what is stateful |
 | [docs/architecture/](docs/architecture/) | See the architecture on AWS in three diagrams: the whole platform, the DevOps part and the app part |
-| [docs/scaling.md](docs/scaling.md) | See how much one server carries, what runs out first, and when RoomBook moves to the next step |
+| [docs/scaling.md](docs/scaling.md) | See how much each server carries, what runs out first, what keeps RoomBook up when a part fails, and when it moves to the next step |
 | [docs/configuration.md](docs/configuration.md) | See every environment variable of every program |
 | [docs/api.md](docs/api.md) | See every HTTP endpoint, including health checks and metrics |
 | [docs/local-development.md](docs/local-development.md) | Run and test everything on your laptop |

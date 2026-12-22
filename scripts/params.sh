@@ -29,11 +29,11 @@ case ${1:-status} in
     ;;
   generate)
     for env in staging production; do
-      for name in postgres-password redis-password jwt-secret admin-password; do
+      for name in postgres-password jwt-secret admin-password; do
         p=/$PROJECT/$env/$name
         current=$(parameter "$p") || die "$p does not exist yet; apply foundation/ first (make bootstrap)"
         if [[ $current == unset ]]; then
-          # Hex only: safe inside a postgres:// or redis:// URL without encoding.
+          # Hex only: safe inside a postgres:// URL without encoding.
           put "$p" "$(openssl rand -hex 24)"
           echo "generated $p"
         else

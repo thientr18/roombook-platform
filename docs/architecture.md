@@ -60,7 +60,7 @@ All times are stored as `timestamptz` (UTC inside PostgreSQL). The company time 
 
 ## Scaling notes
 
-Limits of one server, the triggers and the priced scale path: [scaling.md](scaling.md).
+What each server carries, what keeps RoomBook up when a part fails, the triggers and the priced scale path: [scaling.md](scaling.md).
 
 - api and worker can run as several replicas. Worker replicas are safe: a Redis `BRPOP` hands each job to one worker, and the reminder query uses `FOR UPDATE SKIP LOCKED`.
 - Each api replica opens up to `DB_POOL_MAX` (10) PostgreSQL connections, each worker 2. PostgreSQL allows 100 by default.

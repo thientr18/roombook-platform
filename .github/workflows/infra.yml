@@ -7,7 +7,7 @@ name: infra
 #                 comment, with the read-only role roombook-gha-plan
 #   merge to main apply foundation/ in the infra environment (required reviewer: you), with
 #                 roombook-gha-apply; platform/ only while it is up, because make cloud-up and
-#                 make cloud-down decide when the server exists
+#                 make cloud-down decide when the environment exists
 #
 # AWS credentials come from GitHub OIDC; no key is stored. The roles are created by foundation/
 # itself, so the first apply happens from your laptop (make bootstrap, docs/cloud.md).

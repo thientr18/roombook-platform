@@ -56,8 +56,8 @@ run "parameters" {
   command = plan
 
   assert {
-    condition     = length(aws_ssm_parameter.secret) == 14
-    error_message = "Six secrets for each of two environments, plus the origin certificate and key."
+    condition     = length(aws_ssm_parameter.secret) == 10
+    error_message = "Five secrets for each of two environments; platform/ writes the Valkey tokens itself."
   }
   assert {
     condition     = alltrue([for p in aws_ssm_parameter.secret : p.type == "SecureString" && p.tier == "Standard"])
@@ -74,7 +74,7 @@ run "server_cannot_read_operator_parameters" {
 
   assert {
     condition     = !anytrue([for r in data.aws_iam_policy_document.server.statement[0].resources : strcontains(r, "/operator")])
-    error_message = "The server must not read the Cloudflare token."
+    error_message = "The servers must not read the Cloudflare token."
   }
 }
 

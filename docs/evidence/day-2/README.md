@@ -1,23 +1,27 @@
 # Day 2: Terraform builds the AWS side
 
-Goal: `make cloud-up` builds the environment from an empty account, `make cloud-down` leaves nothing that bills by the hour, and every infrastructure pull request shows its plan.
+Goal: `make cloud-up` builds the two-zone environment from an empty account and restores the database from the last final snapshot, `make cloud-down` leaves nothing that bills by the hour, and every infrastructure pull request shows its plan.
 
 ## Measured
 
 `make cloud-up` and `make cloud-down` print one row each; paste them here.
 
-| Date | Command | Terraform | Boot to Systems Manager | Total |
+| Date | Command | Terraform | Servers to Systems Manager | Total |
 | --- | --- | --- | --- | --- |
 | _fill in_ | cloud-up | | | |
 | _fill in_ | cloud-down | | | |
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Direct connection to the server's address | `curl -m 10 -k https://<public_ip>` | _fill in (expected: timeout)_ |
-| Ports from outside | `nmap -Pn -p 22,80,443 <public_ip>` | _fill in (expected: all filtered)_ |
-| The domain answers through Cloudflare | `curl -sI https://rooms-staging.tran-thien.id.vn` | _fill in (expected: Cloudflare 521 until Day 3)_ |
-| Nothing listens for SSH on the server | `sudo ss -ltnp` in `make session` | _fill in_ |
-| IMDSv2 only | `aws ec2 describe-instances --query 'Reservations[].Instances[].MetadataOptions'` | _fill in_ |
+| Direct connection to the load balancer | `curl -m 10 https://<load_balancer>` | _fill in (expected: timeout)_ |
+| A server's ports from outside | `nmap -Pn -p 22,80,443 <server public IP>` | _fill in (expected: all filtered)_ |
+| The domain answers through Cloudflare and the load balancer | `curl -sI https://rooms-staging.tran-thien.id.vn` | _fill in (expected: 502 until Caddy runs)_ |
+| Two servers, two zones | `aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names roombook --query 'AutoScalingGroups[0].Instances[].[AvailabilityZone,LifecycleState]'` | _fill in (expected: two InService, two zones)_ |
+| Nothing listens for SSH on a server | `sudo ss -ltnp` in `make session` | _fill in_ |
+| IMDSv2 only, hop limit 1 | `aws ec2 describe-instances --query 'Reservations[].Instances[].MetadataOptions'` | _fill in_ |
+| The database is Multi-AZ and private | `aws rds describe-db-instances --db-instance-identifier roombook --query 'DBInstances[0].[MultiAZ,SecondaryAvailabilityZone,PubliclyAccessible]'` | _fill in (expected: True, a zone, False)_ |
+| Production's Valkey can fail over | `aws elasticache describe-replication-groups --replication-group-id roombook-production --query 'ReplicationGroups[0].[AutomaticFailover,MultiAZ,TransitEncryptionEnabled]'` | _fill in (expected: enabled, enabled, True)_ |
+| The second cloud-up restored the first one's final snapshot | `aws rds describe-events --source-type db-instance --source-identifier roombook --duration 120` | _fill in (expected: "Restored from snapshot roombook-final-...")_ |
 | Nothing billable after cloud-down | `make cost-check` | _fill in_ |
 | Your session in CloudTrail | `aws cloudtrail lookup-events ... StartSession` | _fill in_ |
 
@@ -27,10 +31,11 @@ Goal: `make cloud-up` builds the environment from an empty account, `make cloud-
 | --- | --- |
 | `terraform validate`, both stacks, Terraform 1.17.3, AWS provider 6.75.0, Cloudflare provider 5.30.0 | valid |
 | `terraform fmt -check -recursive` | clean |
-| `terraform test`, offline with mocked providers: closed security group, IMDSv2, encrypted gp3, proxied DNS, nightly stop, CI trust policies pinned to this repository, no operator secret readable by the server | 9 runs passed; a mutation (IMDSv2 optional) fails the test |
+| `terraform test`, offline with mocked providers. platform/: the load balancer admits only Cloudflare and only RoomBook's host names; servers closed and hardened (port 80 from the load balancer only, IMDSv2 with hop limit 1, unlimited credits, encrypted gp3, two zones); database and Valkey private and redundant (Multi-AZ, failover, TLS, final snapshot, 7 days of point-in-time restore); restore from a snapshot; input validation; DNS to the load balancer; nightly stop. foundation/: CI trust policies pinned to this repository, no operator secret readable by the servers, the budget | 14 runs passed; mutations (hop limit 2, Multi-AZ off) fail the tests |
 | tflint 0.66.0 with the AWS ruleset 0.50.0, `preset = "all"` | 0 issues |
-| Trivy 0.77.0 config scan | 0 findings; 5 accepted with a reason written next to the code (`trivy:ignore`) |
+| Trivy 0.77.0 config scan, every severity | 0 findings; 9 accepted with a reason written next to the code (`trivy:ignore`) |
 | shellcheck 0.11.0 on `scripts/` | clean |
+| `cloud-up`, `cloud-down`, `cost-check` and `session` against a stubbed AWS CLI | the newest available final snapshot is restored, older ones pruned to three, a stopped database started first, a group with no server in service stops the script |
 | actionlint 1.7.12 on `infra.yml` | clean |
 
 Not checked here: a real `plan` or `apply`, which need your AWS account and the Cloudflare token. The first `make bootstrap` is the first real test.
@@ -39,10 +44,15 @@ Not checked here: a real `plan` or `apply`, which need your AWS account and the 
 
 | Trivy check | Where | Why it is accepted |
 | --- | --- | --- |
-| AVD-AWS-0089 bucket access logging | state and backup buckets | A log bucket for a one-person project costs more attention than it gives; CloudTrail records who changed the buckets |
-| AVD-AWS-0132 customer managed KMS key | state and backup buckets | SSE-S3, plus pgBackRest's own encryption for backups (Day 5); the state holds no secret values |
-| AVD-AWS-0178 VPC flow logs | VPC | The only way in is 443 from Cloudflare and Caddy logs every request; flow logs would cost more than the server |
-| AVD-AWS-0104 egress to 0.0.0.0/0 | security group, ports 80 and 443 only | AWS, GitHub, Ubuntu and Telegram addresses change; pinning them needs a NAT or proxy (about 45 USD a month) |
+| AVD-AWS-0089 bucket access logging | state bucket | A log bucket for a one-person project costs more attention than it gives; CloudTrail records who changed the bucket |
+| AVD-AWS-0132 customer managed KMS key | state bucket | SSE-S3; the state holds no secret values |
+| AVD-AWS-0053 internet-facing load balancer | ALB | It is the way in; its security group admits only Cloudflare's addresses, and a host name other than RoomBook's gets a 404 |
+| AVD-AWS-0178 VPC flow logs | VPC | The only ways in are 443 from Cloudflare to the load balancer and 80 from it to the servers, and Caddy logs every request; flow logs would add cost and little |
+| AVD-AWS-0104 egress to 0.0.0.0/0 | servers' security group, ports 80 and 443 only | AWS, GitHub, Ubuntu and Telegram addresses change; pinning them needs a NAT gateway per zone or a proxy (about 86 USD a month) |
+| AVD-AWS-0177 no deletion protection | RDS | `make cloud-down` deletes the database every session on purpose; the final snapshot protects the data |
+| AVD-AWS-0176 no IAM database authentication | RDS | The app signs in with a password per environment; IAM tokens would need app code, which is frozen |
+| AVD-AWS-0133 no Performance Insights | RDS | Slow statements are logged (`log_min_duration_statement` 300 ms), and the database is watched from Grafana Cloud |
+| AVD-AWS-0050 no snapshots | ElastiCache | Valkey holds a cache, login counters and a queue, none of which needs a backup ([architecture.md](../../architecture.md)) |
 
 ## Found while building it
 
@@ -51,14 +61,21 @@ Not checked here: a real `plan` or `apply`, which need your AWS account and the 
 | Terraform cannot use `aws login` credentials | Noted in the plan on Day 0 | Profile `roombook-tf` with `credential_process = aws configure export-credentials --profile roombook --format process` (`make aws-profile`) |
 | A Parameter Store value set by hand would sit in the state file in plain text | `aws_ssm_parameter.value` is read back on every refresh | Write-only `value_wo`: Terraform creates the name with a placeholder and never reads the value |
 | The state bucket must exist before the stack that manages it | `terraform init` needs the bucket | `scripts/bootstrap.sh` creates it with the AWS CLI, then an `import` block in `state.tf` adopts it |
-| `ReadOnlyAccess` can read every SecureString | The plan role runs code from any pull request branch | Explicit deny on `/roombook/<env>/*`, `/roombook/shared/*` and the backup objects for `roombook-gha-plan` |
+| `ReadOnlyAccess` can read every SecureString | The plan role runs code from any pull request branch | Explicit deny on `/roombook/<env>/*` for `roombook-gha-plan`. It cannot read the database admin password either: `ReadOnlyAccess` has no `secretsmanager:GetSecretValue` |
 | Only one AWS services anomaly monitor per account | Many accounts already have the default one | `scripts/tf.sh` looks it up and passes its ARN; Terraform creates one only when there is none |
 | Git Bash rewrites `/roombook/...` into a Windows path | Known from Day 0 | `MSYS_NO_PATHCONV=1` in `scripts/lib.sh`; Terraform gets relative paths only |
+| ElastiCache Serverless needs a cluster-mode client | Its documentation: cluster mode enabled only. The app's node-redis `createClient` is not a cluster client | Node-based replication groups with cluster mode disabled: two nodes for production, one for staging |
+| A Valkey AUTH token would sit in the state file | `auth_token` is stored like any other attribute | An ephemeral `random_password` feeds the write-only `auth_token_wo` and the parameter's `value_wo` in the same apply. The token never reaches the state, a plan or the plan role |
+| Default tags do not reach servers that the Auto Scaling group launches | AWS provider documentation | The launch template's `tag_specifications` merge `aws_default_tags` for the servers and their volumes |
+| A restore can fail right after it succeeded | The provider sends `engine_version` to ModifyDBInstance after a restore, an "upgrade" to the version the instance already runs | No engine version on a restore, and `ignore_changes` on it: minor versions come from `auto_minor_version_upgrade` |
+| A CI plan would replace the database | CI does not know which snapshot the last `cloud-up` restored | `ignore_changes = [snapshot_identifier]` |
+| Mocked values fail the provider's own validation | `terraform test` errors on an ARN or a launch template ID | Mock defaults that look like real ARNs and IDs |
 
 ## Screenshots to add
 
 - [ ] A pull request with the two plan comments (foundation and platform)
 - [ ] The `infra` environment waiting for your approval
 - [ ] `make cloud-up` and `make cost-check` output
-- [ ] The EC2 console: no key pair, IMDSv2 required, the four tags
+- [ ] The Auto Scaling group: two servers in two zones, no key pair, IMDSv2 required, the four tags
+- [ ] RDS: Multi-AZ with its secondary zone, and the final snapshot after `make cloud-down`
 - [ ] The Session Manager session in CloudTrail
