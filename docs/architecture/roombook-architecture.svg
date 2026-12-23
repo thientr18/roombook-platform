@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg viewBox="0 0 1431 2347" role="img" lang="en" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-node-ui="" data-reader-fit="intrinsic-height" data-reader-min-text="10" data-reader-primary-text="14" style="--flow-cycle: 15.109s; width: 1431px; height: 2347px; min-width: 0px;" width="1431" height="2347" xmlns="http://www.w3.org/2000/svg"><style>
+<svg viewBox="0 0 1431 2622" role="img" lang="en" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-node-ui="" data-reader-fit="intrinsic-height" data-reader-min-text="10" data-reader-primary-text="14" style="--flow-cycle: 15.109s; width: 1431px; height: 2622px; min-width: 0px;" width="1431" height="2622" xmlns="http://www.w3.org/2000/svg"><style>
 /*
 JetBrains Mono variable WOFF2 subsets from Google Fonts service revision v24.
 These fixed bytes are shared by the viewer and its SVG/raster exports.
@@ -653,198 +653,220 @@ svg[data-preset="editorial"] { --flow-halo-peak: 0.07; --flow-glow-peak: 0.28; -
 }
 @keyframes archify-relay-comet-8 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
+  1.011% { opacity: var(--flow-peak, 0.9); }
+  5.054% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
+  6.979%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
+}
+@keyframes archify-relay-wake-8 { 
+  0%, 1.516% { opacity: 0; }
+  5.054% { opacity: var(--flow-peak, 0.3); }
+  15.884%, 100% { stroke-dashoffset: 0px; opacity: 0; }
+}
+@keyframes archify-relay-comet-9 { 
+  0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
+  1.011% { opacity: var(--flow-peak, 0.9); }
+  5.054% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
+  6.979%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
+}
+@keyframes archify-relay-wake-9 { 
+  0%, 1.516% { opacity: 0; }
+  5.054% { opacity: var(--flow-peak, 0.3); }
+  15.884%, 100% { stroke-dashoffset: 0px; opacity: 0; }
+}
+@keyframes archify-relay-comet-10 { 
+  0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   1.444% { opacity: var(--flow-peak, 0.9); }
   8.532% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
   10.457%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
-@keyframes archify-relay-wake-8 { 
+@keyframes archify-relay-wake-10 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   8.532% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
   19.362%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
-@keyframes archify-relay-comet-9 { 
+@keyframes archify-relay-comet-11 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   1.444% { opacity: var(--flow-peak, 0.9); }
   18.05% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
   19.975%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
-@keyframes archify-relay-wake-9 { 
+@keyframes archify-relay-wake-11 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   18.05% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
   28.88%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
-@keyframes archify-relay-comet-10 { 
+@keyframes archify-relay-comet-12 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   1.444% { opacity: var(--flow-peak, 0.9); }
   15.48% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
   17.406%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
-@keyframes archify-relay-wake-10 { 
+@keyframes archify-relay-wake-12 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   15.48% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
   26.31%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
-@keyframes archify-relay-comet-11 { 
+@keyframes archify-relay-comet-13 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   1.011% { opacity: var(--flow-peak, 0.9); }
   5.054% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
   6.979%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
-@keyframes archify-relay-wake-11 { 
+@keyframes archify-relay-wake-13 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   5.054% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
   15.884%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
-@keyframes archify-relay-comet-12 { 
+@keyframes archify-relay-comet-14 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   1.028% { opacity: var(--flow-peak, 0.9); }
   5.14% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
   7.065%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
-@keyframes archify-relay-wake-12 { 
+@keyframes archify-relay-wake-14 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   5.14% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
   15.97%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
-@keyframes archify-relay-comet-13 { 
+@keyframes archify-relay-comet-15 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   1.135% { opacity: var(--flow-peak, 0.9); }
   5.673% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
   7.598%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
-@keyframes archify-relay-wake-13 { 
+@keyframes archify-relay-wake-15 { 
   0%, 1.702% { opacity: 0; }
   5.673% { opacity: var(--flow-peak, 0.3); }
   16.503%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
-@keyframes archify-relay-comet-14 { 
+@keyframes archify-relay-comet-16 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   1.011% { opacity: var(--flow-peak, 0.9); }
   5.054% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
   6.979%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
-@keyframes archify-relay-wake-14 { 
+@keyframes archify-relay-wake-16 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   5.054% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
   15.884%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
-@keyframes archify-relay-comet-15 { 
+@keyframes archify-relay-comet-17 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   1.444% { opacity: var(--flow-peak, 0.9); }
   18.05% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
   19.975%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
-@keyframes archify-relay-wake-15 { 
+@keyframes archify-relay-wake-17 { 
   0%, 5.415% { opacity: 0; }
   18.05% { opacity: var(--flow-peak, 0.3); }
   28.88%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
-@keyframes archify-relay-comet-16 { 
+@keyframes archify-relay-comet-18 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   1.319% { opacity: var(--flow-peak, 0.9); }
   6.596% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
   8.521%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
-@keyframes archify-relay-wake-16 { 
+@keyframes archify-relay-wake-18 { 
   0%, 1.979% { opacity: 0; }
   6.596% { opacity: var(--flow-peak, 0.3); }
   17.426%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
-@keyframes archify-relay-comet-17 { 
+@keyframes archify-relay-comet-19 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   1.011% { opacity: var(--flow-peak, 0.9); }
   5.054% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
   6.979%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
-@keyframes archify-relay-wake-17 { 
+@keyframes archify-relay-wake-19 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   5.054% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
   15.884%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
-@keyframes archify-relay-comet-18 { 
+@keyframes archify-relay-comet-20 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   1.444% { opacity: var(--flow-peak, 0.9); }
   12.291% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
   14.217%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
-@keyframes archify-relay-wake-18 { 
+@keyframes archify-relay-wake-20 { 
   0%, 3.687% { opacity: 0; }
   12.291% { opacity: var(--flow-peak, 0.3); }
   23.121%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
-@keyframes archify-relay-comet-19 { 
+@keyframes archify-relay-comet-21 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   1.444% { opacity: var(--flow-peak, 0.9); }
   15.997% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
   17.922%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
-@keyframes archify-relay-wake-19 { 
+@keyframes archify-relay-wake-21 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   15.997% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
   26.827%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
-@keyframes archify-relay-comet-20 { 
+@keyframes archify-relay-comet-22 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   1.444% { opacity: var(--flow-peak, 0.9); }
   17.906% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
   19.831%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
-@keyframes archify-relay-wake-20 { 
+@keyframes archify-relay-wake-22 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   17.906% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
   28.736%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
-@keyframes archify-relay-comet-21 { 
+@keyframes archify-relay-comet-23 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   1.444% { opacity: var(--flow-peak, 0.9); }
   7.319% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
   9.245%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
-@keyframes archify-relay-wake-21 { 
+@keyframes archify-relay-wake-23 { 
   0%, 2.196% { opacity: 0; }
   7.319% { opacity: var(--flow-peak, 0.3); }
   18.149%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
-@keyframes archify-relay-comet-22 { 
+@keyframes archify-relay-comet-24 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   1.444% { opacity: var(--flow-peak, 0.9); }
-  18.038% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
-  19.963%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
+  17.737% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
+  19.662%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
-@keyframes archify-relay-wake-22 { 
-  0%, 5.411% { opacity: 0; }
-  18.038% { opacity: var(--flow-peak, 0.3); }
-  28.868%, 100% { stroke-dashoffset: 0px; opacity: 0; }
+@keyframes archify-relay-wake-24 { 
+  0%, 5.321% { opacity: 0; }
+  17.737% { opacity: var(--flow-peak, 0.3); }
+  28.567%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
-@keyframes archify-relay-comet-23 { 
+@keyframes archify-relay-comet-25 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   1.444% { opacity: var(--flow-peak, 0.9); }
   18.05% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
   19.975%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
-@keyframes archify-relay-wake-23 { 
+@keyframes archify-relay-wake-25 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   18.05% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
   28.88%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
-@keyframes archify-relay-comet-24 { 
+@keyframes archify-relay-comet-26 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   1.444% { opacity: var(--flow-peak, 0.9); }
   18.05% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
   19.975%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
-@keyframes archify-relay-wake-24 { 
+@keyframes archify-relay-wake-26 { 
   0%, 5.415% { opacity: 0; }
   18.05% { opacity: var(--flow-peak, 0.3); }
   28.88%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
-@keyframes archify-relay-comet-25 { 
+@keyframes archify-relay-comet-27 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   1.011% { opacity: var(--flow-peak, 0.9); }
   5.054% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
   6.979%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
-@keyframes archify-relay-wake-25 { 
+@keyframes archify-relay-wake-27 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   5.054% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
   15.884%, 100% { stroke-dashoffset: 0px; opacity: 0; }
@@ -971,11 +993,23 @@ svg[data-preset="editorial"] { --flow-halo-peak: 0.07; --flow-glow-peak: 0.28; -
 }
 @keyframes archify-relay-node-20 { 
   0%, 100% { filter: var(--ambient-node-base-filter, none); }
+  43.578% { filter: var(--ambient-node-base-filter, none); }
+  45.022%, 48.632% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
+  58.018% { filter: var(--ambient-node-base-filter, none); }
+}
+@keyframes archify-relay-node-21 { 
+  0%, 100% { filter: var(--ambient-node-base-filter, none); }
   45.843% { filter: var(--ambient-node-base-filter, none); }
   47.287%, 50.897% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
   60.283% { filter: var(--ambient-node-base-filter, none); }
 }
-@keyframes archify-relay-node-21 { 
+@keyframes archify-relay-node-22 { 
+  0%, 100% { filter: var(--ambient-node-base-filter, none); }
+  53.07% { filter: var(--ambient-node-base-filter, none); }
+  54.514%, 58.124% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
+  67.51% { filter: var(--ambient-node-base-filter, none); }
+}
+@keyframes archify-relay-node-23 { 
   0%, 100% { filter: var(--ambient-node-base-filter, none); }
   53.07% { filter: var(--ambient-node-base-filter, none); }
   54.514%, 58.124% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
@@ -1007,7 +1041,7 @@ svg[data-node-ui] [data-legend] &gt; text { font-size: 12px; }
 svg[data-theme="light"] { --bg: #f4f5f7; --grid: #e9edf2; --canvas-dot: #e2e7ec; --text: #111827; --text-muted: #5b6474; --text-dim: #9aa3b2; --text-faint: #6b7280; --text-heading: color-mix(in srgb, #5b6474 70%, #111827); --panel: #ffffff; --panel-border: #e5e7eb; --lane-fill: rgba(248, 250, 252, 0.65); --lane-stroke: #cbd5e1; --arrow: #64748b; --arrow-emphasis: #059669; --arrow-security: #b43b57; --arrow-dashed: #6d4fc2; --edge-label: #5b6474; --mask: #ffffff; --sigil-fill-mix: 11%; --sigil-stroke-mix: 88%; --frontend-fill: rgba(34, 211, 238, 0.15); --frontend-stroke: #0891b2; --backend-fill: rgba(52, 211, 153, 0.18); --backend-stroke: #059669; --database-fill: rgba(167, 139, 250, 0.2); --database-stroke: #7c3aed; --cloud-fill: rgba(251, 191, 36, 0.18); --cloud-stroke: #d97706; --security-fill: rgba(251, 113, 133, 0.15); --security-stroke: #e11d48; --messagebus-fill: rgba(251, 146, 60, 0.15); --messagebus-stroke: #ea580c; --external-fill: rgba(148, 163, 184, 0.18); --external-stroke: #64748b; --frontend-card-fill: color-mix(in srgb, #0891b2 6%, #ffffff); --backend-card-fill: color-mix(in srgb, #059669 6%, #ffffff); --database-card-fill: color-mix(in srgb, #7c3aed 5%, #ffffff); --cloud-card-fill: color-mix(in srgb, #d97706 5%, #ffffff); --security-card-fill: color-mix(in srgb, #e11d48 5%, #ffffff); --messagebus-card-fill: color-mix(in srgb, #ea580c 6%, #ffffff); --external-card-fill: color-mix(in srgb, #64748b 6%, #ffffff); --toolbar-bg: rgba(255, 255, 255, 0.92); --toolbar-border: #cbd5e1; --toolbar-text: #334155; --toolbar-hover: #ffffff; --toolbar-menu-bg: #ffffff; --reader-accent: #077f9c; --sketch-region-fill: ; --sketch-region-stroke: ; --sketch-sg-fill: ; --sketch-sg-stroke: ; --sketch-hachure-opacity: ; --sketch-hachure-fill-opacity: ; --sketch-hachure-extra-display: ; --sketch-hachure-extra-fill-opacity: ; --sketch-edge-width: ; --sketch-soft-shadow-color: ; --sketch-soft-shadow-opacity: ; --sketch-shadow: ; --sketch-ink: ; --archify-active-label-clip: ; --archify-read-pill: ; --flow-cycle: ; --flow-halo-peak: ; --flow-glow-peak: ; --flow-tail-peak: ; --flow-head-peak: ; --flow-wake-peak: ; --flow-ripple-peak: ; --flow-peak: ; }
 svg[data-theme="dark"] { --bg: #020617; --grid: #1e293b; --canvas-dot: rgba(148, 163, 184, 0.16); --text: #ffffff; --text-muted: #94a3b8; --text-dim: #475569; --text-faint: #7d8da1; --text-heading: color-mix(in srgb, #94a3b8 70%, #ffffff); --panel: rgba(15, 23, 42, 0.5); --panel-border: #1e293b; --lane-fill: rgba(15, 23, 42, 0.22); --lane-stroke: #334155; --arrow: #94a3b8; --arrow-emphasis: #34d399; --arrow-security: #e28295; --arrow-dashed: #9d8df1; --edge-label: #94a3b8; --mask: #0f172a; --sigil-fill-mix: 25%; --sigil-stroke-mix: 95%; --frontend-fill: rgba(8, 51, 68, 0.4); --frontend-stroke: #22d3ee; --backend-fill: rgba(6, 78, 59, 0.4); --backend-stroke: #34d399; --database-fill: rgba(76, 29, 149, 0.4); --database-stroke: #a78bfa; --cloud-fill: rgba(120, 53, 15, 0.3); --cloud-stroke: #fbbf24; --security-fill: rgba(136, 19, 55, 0.4); --security-stroke: #fb7185; --messagebus-fill: rgba(251, 146, 60, 0.3); --messagebus-stroke: #fb923c; --external-fill: rgba(30, 41, 59, 0.5); --external-stroke: #94a3b8; --frontend-card-fill: rgba(8, 51, 68, 0.4); --backend-card-fill: rgba(6, 78, 59, 0.4); --database-card-fill: rgba(76, 29, 149, 0.4); --cloud-card-fill: rgba(120, 53, 15, 0.3); --security-card-fill: rgba(136, 19, 55, 0.4); --messagebus-card-fill: rgba(251, 146, 60, 0.3); --external-card-fill: rgba(30, 41, 59, 0.5); --toolbar-bg: rgba(15, 23, 42, 0.8); --toolbar-border: #334155; --toolbar-text: #e2e8f0; --toolbar-hover: rgba(15, 23, 42, 0.95); --toolbar-menu-bg: #0f172a; --reader-accent: #077f9c; --sketch-region-fill: ; --sketch-region-stroke: ; --sketch-sg-fill: ; --sketch-sg-stroke: ; --sketch-hachure-opacity: ; --sketch-hachure-fill-opacity: ; --sketch-hachure-extra-display: ; --sketch-hachure-extra-fill-opacity: ; --sketch-edge-width: ; --sketch-soft-shadow-color: ; --sketch-soft-shadow-opacity: ; --sketch-shadow: ; --sketch-ink: ; --archify-active-label-clip: ; --archify-read-pill: ; --flow-cycle: ; --flow-halo-peak: ; --flow-glow-peak: ; --flow-tail-peak: ; --flow-head-peak: ; --flow-wake-peak: ; --flow-ripple-peak: ; --flow-peak: ; }
 rect.c-bg-rect { fill: var(--bg); }
-</style><rect x="0" y="0" width="1431" height="2347" class="c-bg-rect"/><metadata id="archify-software-notices">NOTICE
+</style><rect x="0" y="0" width="1431" height="2622" class="c-bg-rect"/><metadata id="archify-software-notices">NOTICE
 Archify
 Copyright (c) 2026 tt-a1i (Archify)
 Copyright (c) 2025 Cocoon AI
@@ -1397,17 +1431,21 @@ ssm · Systems Manager — GitHub never connects to a server: release.yml asks R
 params · Parameter Store — SecureString parameters for each environment's database password, JWT secret, admin password and Telegram values. platform/ adds the database and Valkey hosts and the Valkey AUTH tokens. Read by the servers' IAM role at deploy time and held in memory only.
 alb · Load balancer — Application Load Balancer in both public subnets. Its security group admits 443 only from Cloudflare's address ranges; a public ACM certificate covers both names. Only rooms and rooms-staging are forwarded, any other host name gets a 404. Health checks on /healthz every 10 seconds take a failed server out after 30 seconds.
 deploy · deploy.sh — deploy.sh &lt;env&gt; &lt;tag&gt;, on each server in turn: pull the image, refuse it unless release.yml on main signed it, read secrets into memory, migrate once, start the idle colour, wait for readiness and the right commit, smoke-test it, switch Caddy, smoke-test the public URL, flip back on failure.
-ansible · cloud-init + Ansible — At first boot of every server cloud-init runs ansible-pull from the repository: roles base, docker, caddy, roombook and alloy. A replacement server configures itself the same way. server-config.yml re-runs it through Run Command when ansible/ changes.
-alloy · Grafana Alloy — On every server: scrapes api, worker, Caddy, host and containers, and ships Docker logs with e-mail addresses masked. RDS and ElastiCache metrics come from CloudWatch.
-caddy · Caddy — Listens on port 80 for the load balancer only. Trusts X-Forwarded-For from the load balancer and CF-Connecting-IP from Cloudflare, adds HSTS and security headers, blocks /metrics, routes /api/* to the live api colour and the rest to web. /healthz answers the load balancer's health check.
+ansible · cloud-init + Ansible — cloud-init installs Ansible and runs ansible-pull from the repository at every boot: roles base, docker, caddy, roombook and alloy, so a replacement server configures itself. server-config.yml re-runs it on every server, one at a time, through Run Command when ansible/ changes.
+alloy · Grafana Alloy — On every server: scrapes api, worker, Caddy, host and containers, and ships Docker logs with e-mail addresses masked.
+caddy · Caddy — Listens on port 80 for the load balancer only. Trusts X-Forwarded-For from the load balancer and CF-Connecting-IP from Cloudflare, adds HSTS and security headers, blocks /metrics, routes /api/* to the live api colour and the rest to web. /healthz goes to the live production api: liveness only, so a database failover does not empty the target group.
 api · api — Two replicas per colour in each environment, on each server. TRUST_PROXY=1, so the login rate limit sees the real client IP. DB_POOL_MAX 5 in production and 2 in staging keep both servers under the database's connection limit.
 worker · worker — Runs on both servers: BRPOP hands each job to one worker and the reminder query uses FOR UPDATE SKIP LOCKED, so two workers never send the same notice.
-backups · RDS backups — Automated backups give point-in-time restore to any second of the last 7 days. make cloud-down deletes the database with a final snapshot and keeps the newest three; make cloud-up restores the newest.
-postgres · RDS PostgreSQL 18 — db.t4g.micro, Multi-AZ: a standby in the other zone confirms every write, and RDS fails over to it in 1 to 2 minutes under the same endpoint. Staging and production are separate databases with separate roles. TLS only. Bookings carry an exclusion constraint that makes a double booking impossible.
-valkey · ElastiCache Valkey — One replication group per environment: production a primary and a replica in two zones with automatic failover, staging a single node. TLS in transit and an AUTH token that only Parameter Store holds. Room cache, login counters and the notification queue; nothing in it needs a backup.
-grafana · Grafana Cloud — Free tier. Lives outside AWS, so it still alerts when a zone or the whole environment fails. Synthetic checks probe /api/readyz for both environments and are paused while the environment is parked.
+backups · RDS backups — Automated backups allow a point-in-time restore to any moment of the last 7 days, up to about 5 minutes ago. make cloud-down deletes the database with a final snapshot and keeps the newest three; make cloud-up restores the newest.
+postgres · RDS PostgreSQL 18 — db.t4g.micro, Multi-AZ. One instance holds a staging and a production database with separate roles, TLS only. Bookings carry an exclusion constraint that makes a double booking impossible. RDS keeps the master password in Secrets Manager.
+valkey · ElastiCache Valkey — One replication group per environment: production this primary and a replica in zone b with automatic failover, staging a single node. TLS in transit and an AUTH token per environment, kept in Parameter Store and never in the Terraform state. Room cache, login counters and the notification queue; nothing in it needs a backup.
+standby · RDS standby — Confirms every write before it commits. If the primary or its zone fails, RDS promotes the standby in 1 to 2 minutes under the same endpoint, so no confirmed booking is lost. It takes no reads.
+replica · Valkey replica — If the primary or its zone fails, ElastiCache promotes the replica within seconds. Replication is asynchronous, so a notice queued at that moment can be lost; bookings live in PostgreSQL.
+grafana · Grafana Cloud — Free tier. Lives outside AWS, so it still alerts when a zone or the whole environment fails. Reads the load balancer, RDS and ElastiCache metrics from CloudWatch through a read-only role. Synthetic checks probe /api/readyz for both environments and are paused while the environment is parked.
 edge · cloudflare → alb · HTTPS, Cloudflare IPs only — The load balancer's security group admits 443 only from Cloudflare's published address ranges.
 origin · alb → caddy · HTTP to healthy servers — Port 80 on each server admits only the load balancer's security group. A server that fails 3 health checks in a row gets no traffic.
+sync · postgres → standby · synchronous copy — Multi-AZ replication: a write commits only once the standby in zone b has it too.
+repl · valkey → replica · async copy — Asynchronous replication inside the production replication group.
 runcommand · release → ssm · OIDC role, Run Command — The gha-deploy role trusts only this repository's staging and production environments and may run commands only on instances tagged Project=roombook. No AWS key is stored anywhere.
 restore · backups → postgres · restore on cloud-up — make cloud-up restores the newest final snapshot. A data mistake is undone with a point-in-time restore to a new instance.</desc>
         <!-- Definitions -->
@@ -1469,11 +1507,11 @@ restore · backups → postgres · restore on cloud-up — make cloud-up restore
         <!-- Boundaries (behind everything) -->
         <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="0" data-composition-frame-label="GitHub" x="222" y="160" width="880" height="122" rx="12" class="c-region" stroke-width="1"/>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="1" data-composition-frame-label="AWS ap-southeast-1" x="18" y="364" width="1237.31" height="640" rx="12" class="c-region" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="1" data-composition-frame-label="AWS ap-southeast-1" x="18" y="364" width="1237.31" height="756" rx="12" class="c-region" stroke-width="1"/>
 
         <rect data-graph-role="structural-frame" data-composition-frame-kind="security-group" data-composition-frame-id="2" data-composition-frame-label="Auto Scaling group · 2 servers in 2 zones · 80 from the ALB" x="246.31" y="506" width="1009" height="358" rx="8" class="c-security-group" stroke-width="1"/>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="security-group" data-composition-frame-id="3" data-composition-frame-label="Private subnets · from the servers only" x="490.30999999999995" y="894" width="537" height="110" rx="8" class="c-security-group" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="security-group" data-composition-frame-id="3" data-composition-frame-label="Private subnets in zone a and zone b · from the servers only" x="490.30999999999995" y="894" width="537" height="226" rx="8" class="c-security-group" stroke-width="1"/>
 
         <!-- Connection paths (before components for correct z-order) -->
         <g data-graph-role="automatic-crossover" style="--step:0">
@@ -1505,80 +1543,88 @@ restore · backups → postgres · restore on cloud-up — make cloud-up restore
           <path data-edge-from="api" data-edge-to="valkey" data-edge-label="cache, limits, jobs" data-edge-key="6" data-edge-id="cache" data-composition-points="622.81,844;622.81,882;890.31,882;890.31,924" data-composition-crossover="halo" data-composition-independent="true" d="M 622.81 844 L 622.81 870 Q 622.81 882 634.81 882 L 878.31 882 Q 890.31 882 890.31 894 L 890.31 924" class="a-default" data-animate="edge" style="--step: 6;" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:7">
-          <path data-graph-role="automatic-crossover-underlay" d="M 904.31 924 L 904.31 844" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="valkey" data-edge-to="worker" data-edge-label="BRPOP job" data-edge-key="7" data-edge-id="jobs" data-composition-points="904.31,924;904.31,844" data-composition-crossover="halo" data-composition-independent="true" d="M 904.31 924 L 904.31 844" class="a-dashed" data-animate="edge" style="--step: 7;" stroke-width="1.5" marker-start="url(#edge-port-dashed)" marker-end="url(#arrowhead-dashed)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 635.31 984 L 635.31 1040" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="postgres" data-edge-to="standby" data-edge-label="synchronous copy" data-edge-key="7" data-edge-detail="Multi-AZ replication: a write commits only once the standby in zone b has it too." data-edge-id="sync" data-composition-points="635.31,984;635.31,1040" data-composition-crossover="halo" data-composition-independent="true" d="M 635.31 984 L 635.31 1040" class="a-dashed" data-animate="edge" style="--step: 7;" stroke-width="1.5" marker-start="url(#edge-port-dashed)" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:8">
-          <path data-graph-role="automatic-crossover-underlay" d="M 797.31 808 L 778.81 808 Q 766.81 808 766.81 820 L 766.81 943.5 Q 766.81 954 756.31 954 L 736.31 954" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="worker" data-edge-to="postgres" data-edge-label="reminder scan" data-edge-key="8" data-edge-id="reminders" data-composition-points="797.31,808;766.81,808;766.81,954;736.31,954" data-composition-crossover="halo" data-composition-independent="true" d="M 797.31 808 L 778.81 808 Q 766.81 808 766.81 820 L 766.81 943.5 Q 766.81 954 756.31 954 L 736.31 954" class="a-default" data-animate="edge" style="--step: 8;" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 897.31 984 L 897.31 1040" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="valkey" data-edge-to="replica" data-edge-label="async copy" data-edge-key="8" data-edge-detail="Asynchronous replication inside the production replication group." data-edge-id="repl" data-composition-points="897.31,984;897.31,1040" data-composition-crossover="halo" data-composition-independent="true" d="M 897.31 984 L 897.31 1040" class="a-dashed" data-animate="edge" style="--step: 8;" stroke-width="1.5" marker-start="url(#edge-port-dashed)" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:9">
-          <path data-graph-role="automatic-crossover-underlay" d="M 988.31 808 L 1039.31 808 Q 1051.31 808 1051.31 820 L 1051.31 1220 Q 1051.31 1232 1039.31 1232 L 807.56 1232" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="worker" data-edge-to="telegram" data-edge-label="booking notices" data-edge-key="9" data-edge-id="notices" data-composition-points="988.31,808;1051.31,808;1051.31,1232;807.56,1232" data-composition-crossover="halo" data-composition-independent="true" d="M 988.31 808 L 1039.31 808 Q 1051.31 808 1051.31 820 L 1051.31 1220 Q 1051.31 1232 1039.31 1232 L 807.56 1232" class="a-default" data-animate="edge" style="--step: 9;" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 904.31 924 L 904.31 844" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="valkey" data-edge-to="worker" data-edge-label="BRPOP job" data-edge-key="9" data-edge-id="jobs" data-composition-points="904.31,924;904.31,844" data-composition-crossover="halo" data-composition-independent="true" d="M 904.31 924 L 904.31 844" class="a-dashed" data-animate="edge" style="--step: 9;" stroke-width="1.5" marker-start="url(#edge-port-dashed)" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:10">
-          <path data-graph-role="automatic-crossover-underlay" d="M 714.25 108 L 714.25 140 Q 714.25 152 702.25 152 L 445 152 Q 433 152 433 164 L 433 196" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="engineer" data-edge-to="ci" data-edge-label="pull request" data-edge-key="10" data-edge-id="pr" data-composition-points="714.25,108;714.25,152;433,152;433,196" data-composition-crossover="halo" data-composition-independent="true" d="M 714.25 108 L 714.25 140 Q 714.25 152 702.25 152 L 445 152 Q 433 152 433 164 L 433 196" class="a-default" data-animate="edge" style="--step: 10;" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 797.31 808 L 778.81 808 Q 766.81 808 766.81 820 L 766.81 943.5 Q 766.81 954 756.31 954 L 736.31 954" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="worker" data-edge-to="postgres" data-edge-label="reminder scan" data-edge-key="10" data-edge-id="reminders" data-composition-points="797.31,808;766.81,808;766.81,954;736.31,954" data-composition-crossover="halo" data-composition-independent="true" d="M 797.31 808 L 778.81 808 Q 766.81 808 766.81 820 L 766.81 943.5 Q 766.81 954 756.31 954 L 736.31 954" class="a-default" data-animate="edge" style="--step: 10;" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:11">
-          <path data-graph-role="automatic-crossover-underlay" d="M 449 233 L 549.4 233" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="ci" data-edge-to="release" data-edge-label="merge to main" data-edge-key="11" data-edge-id="merge" data-composition-points="449,233;549.4,233" data-composition-crossover="halo" data-composition-independent="true" d="M 449 233 L 549.4 233" class="a-default" data-animate="edge" style="--step: 11;" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 988.31 808 L 1039.31 808 Q 1051.31 808 1051.31 820 L 1051.31 1330 Q 1051.31 1342 1039.31 1342 L 807.56 1342" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="worker" data-edge-to="telegram" data-edge-label="booking notices" data-edge-key="11" data-edge-id="notices" data-composition-points="988.31,808;1051.31,808;1051.31,1342;807.56,1342" data-composition-crossover="halo" data-composition-independent="true" d="M 988.31 808 L 1039.31 808 Q 1051.31 808 1051.31 820 L 1051.31 1330 Q 1051.31 1342 1039.31 1342 L 807.56 1342" class="a-default" data-animate="edge" style="--step: 11;" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:12">
-          <path data-graph-role="automatic-crossover-underlay" d="M 773.4 219 L 893 219" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="release" data-edge-to="ghcr" data-edge-label="push signed image" data-edge-key="12" data-edge-id="push" data-composition-points="773.4,219;893,219" data-composition-crossover="halo" data-composition-independent="true" d="M 773.4 219 L 893 219" class="a-default" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 714.25 108 L 714.25 140 Q 714.25 152 702.25 152 L 445 152 Q 433 152 433 164 L 433 196" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="engineer" data-edge-to="ci" data-edge-label="pull request" data-edge-key="12" data-edge-id="pr" data-composition-points="714.25,108;714.25,152;433,152;433,196" data-composition-crossover="halo" data-composition-independent="true" d="M 714.25 108 L 714.25 140 Q 714.25 152 702.25 152 L 445 152 Q 433 152 433 164 L 433 196" class="a-default" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:13">
-          <path data-graph-role="automatic-crossover-underlay" d="M 661.4 262 L 661.4 394" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="release" data-edge-to="ssm" data-edge-label="OIDC role, Run Command" data-edge-key="13" data-edge-detail="The gha-deploy role trusts only this repository's staging and production environments and may run commands only on instances tagged Project=roombook. No AWS key is stored anywhere." data-edge-id="runcommand" data-composition-points="661.4,262;661.4,394" data-composition-crossover="halo" data-composition-independent="true" d="M 661.4 262 L 661.4 394" class="a-security" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-security)" marker-end="url(#arrowhead-security)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 449 233 L 549.4 233" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="ci" data-edge-to="release" data-edge-label="merge to main" data-edge-key="13" data-edge-id="merge" data-composition-points="449,233;549.4,233" data-composition-crossover="halo" data-composition-independent="true" d="M 449 233 L 549.4 233" class="a-default" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:14">
-          <path data-graph-role="automatic-crossover-underlay" d="M 623.56 454 L 623.56 536" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="ssm" data-edge-to="deploy" data-edge-label="deploy.sh, server by server" data-edge-key="14" data-edge-id="rundeploy" data-composition-points="623.56,454;623.56,536" data-composition-crossover="halo" data-composition-independent="true" d="M 623.56 454 L 623.56 536" class="a-default" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 773.4 219 L 893 219" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="release" data-edge-to="ghcr" data-edge-label="push signed image" data-edge-key="14" data-edge-id="push" data-composition-points="773.4,219;893,219" data-composition-crossover="halo" data-composition-independent="true" d="M 773.4 219 L 893 219" class="a-default" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:15">
-          <path data-graph-role="automatic-crossover-underlay" d="M 701.31 536 L 701.31 527.68 Q 701.31 520 708.9899999999999 520 L 897 520 Q 909 520 909 508 L 909 256" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="deploy" data-edge-to="ghcr" data-edge-label="pull, verify cosign" data-edge-key="15" data-edge-id="pull" data-composition-points="701.31,536;701.31,520;909,520;909,256" data-composition-crossover="halo" data-composition-independent="true" d="M 701.31 536 L 701.31 527.68 Q 701.31 520 708.9899999999999 520 L 897 520 Q 909 520 909 508 L 909 256" class="a-security" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-security)" marker-end="url(#arrowhead-security)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 661.4 262 L 661.4 394" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="release" data-edge-to="ssm" data-edge-label="OIDC role, Run Command" data-edge-key="15" data-edge-detail="The gha-deploy role trusts only this repository's staging and production environments and may run commands only on instances tagged Project=roombook. No AWS key is stored anywhere." data-edge-id="runcommand" data-composition-points="661.4,262;661.4,394" data-composition-crossover="halo" data-composition-independent="true" d="M 661.4 262 L 661.4 394" class="a-security" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-security)" marker-end="url(#arrowhead-security)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:16">
-          <path data-graph-role="automatic-crossover-underlay" d="M 520.31 552 L 438.31 552 Q 426.31 552 426.31 540 L 426.31 488" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="deploy" data-edge-to="params" data-edge-label="secrets into memory" data-edge-key="16" data-edge-id="secrets" data-composition-points="520.31,552;426.31,552;426.31,488" data-composition-crossover="halo" data-composition-independent="true" d="M 520.31 552 L 438.31 552 Q 426.31 552 426.31 540 L 426.31 488" class="a-security" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-security)" marker-end="url(#arrowhead-security)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 623.56 454 L 623.56 536" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="ssm" data-edge-to="deploy" data-edge-label="deploy.sh, server by server" data-edge-key="16" data-edge-id="rundeploy" data-composition-points="623.56,454;623.56,536" data-composition-crossover="halo" data-composition-independent="true" d="M 623.56 454 L 623.56 536" class="a-default" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:17">
-          <path data-graph-role="automatic-crossover-underlay" d="M 618.81 608 L 618.81 660" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="deploy" data-edge-to="caddy" data-edge-label="switch colour" data-edge-key="17" data-edge-id="switch" data-composition-points="618.81,608;618.81,660" data-composition-crossover="halo" data-composition-independent="true" d="M 618.81 608 L 618.81 660" class="a-default" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 701.31 536 L 701.31 527.68 Q 701.31 520 708.9899999999999 520 L 897 520 Q 909 520 909 508 L 909 256" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="deploy" data-edge-to="ghcr" data-edge-label="pull, verify cosign" data-edge-key="17" data-edge-id="pull" data-composition-points="701.31,536;701.31,520;909,520;909,256" data-composition-crossover="halo" data-composition-independent="true" d="M 701.31 536 L 701.31 527.68 Q 701.31 520 708.9899999999999 520 L 897 520 Q 909 520 909 508 L 909 256" class="a-security" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-security)" marker-end="url(#arrowhead-security)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:18">
-          <path data-graph-role="automatic-crossover-underlay" d="M 790.25 108 L 790.25 394" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="engineer" data-edge-to="ssm" data-edge-label="shell, no SSH" data-edge-key="18" data-edge-id="shell" data-composition-points="790.25,108;790.25,394" data-composition-crossover="halo" data-composition-independent="true" d="M 790.25 108 L 790.25 394" class="a-security" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-security)" marker-end="url(#arrowhead-security)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 520.31 552 L 438.31 552 Q 426.31 552 426.31 540 L 426.31 488" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="deploy" data-edge-to="params" data-edge-label="secrets into memory" data-edge-key="18" data-edge-id="secrets" data-composition-points="520.31,552;426.31,552;426.31,488" data-composition-crossover="halo" data-composition-independent="true" d="M 520.31 552 L 438.31 552 Q 426.31 552 426.31 540 L 426.31 488" class="a-security" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-security)" marker-end="url(#arrowhead-security)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:19">
-          <path data-graph-role="automatic-crossover-underlay" d="M 882.25 92 L 1139 92 Q 1151 92 1151 104 L 1151 200" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="engineer" data-edge-to="terraform" data-edge-label="make cloud-up / down" data-edge-key="19" data-edge-id="cloudup" data-composition-points="882.25,92;1151,92;1151,200" data-composition-crossover="halo" data-composition-independent="true" d="M 882.25 92 L 1139 92 Q 1151 92 1151 104 L 1151 200" class="a-default" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 618.81 608 L 618.81 660" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="deploy" data-edge-to="caddy" data-edge-label="switch colour" data-edge-key="19" data-edge-id="switch" data-composition-points="618.81,608;618.81,660" data-composition-crossover="halo" data-composition-independent="true" d="M 618.81 608 L 618.81 660" class="a-default" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:20">
-          <path data-graph-role="automatic-crossover-underlay" d="M 1151 272 L 1151 392 Q 1151 404 1139 404 L 1001.31 404 Q 989.31 404 989.31 416 L 989.31 536" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="terraform" data-edge-to="ansible" data-edge-label="launch servers, cloud-init" data-edge-key="20" data-edge-id="boot" data-composition-points="1151,272;1151,404;989.31,404;989.31,536" data-composition-crossover="halo" data-composition-independent="true" d="M 1151 272 L 1151 392 Q 1151 404 1139 404 L 1001.31 404 Q 989.31 404 989.31 416 L 989.31 536" class="a-default" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 790.25 108 L 790.25 394" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="engineer" data-edge-to="ssm" data-edge-label="shell, no SSH" data-edge-key="20" data-edge-id="shell" data-composition-points="790.25,108;790.25,394" data-composition-crossover="halo" data-composition-independent="true" d="M 790.25 108 L 790.25 394" class="a-security" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-security)" marker-end="url(#arrowhead-security)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:21">
-          <path data-graph-role="automatic-crossover-underlay" d="M 520.31 954 L 350 954" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="postgres" data-edge-to="backups" data-edge-label="backups, final snapshot" data-edge-key="21" data-edge-id="backup" data-composition-points="520.31,954;350,954" data-composition-crossover="halo" data-composition-independent="true" d="M 520.31 954 L 350 954" class="a-security" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-security)" marker-end="url(#arrowhead-security)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 882.25 92 L 1139 92 Q 1151 92 1151 104 L 1151 200" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="engineer" data-edge-to="terraform" data-edge-label="make cloud-up / down" data-edge-key="21" data-edge-id="cloudup" data-composition-points="882.25,92;1151,92;1151,200" data-composition-crossover="halo" data-composition-independent="true" d="M 882.25 92 L 1139 92 Q 1151 92 1151 104 L 1151 200" class="a-default" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:22">
-          <path data-graph-role="automatic-crossover-underlay" d="M 250 984 L 250 996.48 Q 250 1008 261.52 1008 L 622.31 1008 Q 628.31 1008 628.31 1002 L 628.31 984" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="backups" data-edge-to="postgres" data-edge-label="restore on cloud-up" data-edge-key="22" data-edge-detail="make cloud-up restores the newest final snapshot. A data mistake is undone with a point-in-time restore to a new instance." data-edge-id="restore" data-composition-points="250,984;250,1008;628.31,1008;628.31,984" data-composition-crossover="halo" data-composition-independent="true" d="M 250 984 L 250 996.48 Q 250 1008 261.52 1008 L 622.31 1008 Q 628.31 1008 628.31 1002 L 628.31 984" class="a-dashed" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-dashed)" marker-end="url(#arrowhead-dashed)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 1151 272 L 1151 392 Q 1151 404 1139 404 L 1001.31 404 Q 989.31 404 989.31 416 L 989.31 536" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="terraform" data-edge-to="ansible" data-edge-label="launch servers, cloud-init" data-edge-key="22" data-edge-id="boot" data-composition-points="1151,272;1151,404;989.31,404;989.31,536" data-composition-crossover="halo" data-composition-independent="true" d="M 1151 272 L 1151 392 Q 1151 404 1139 404 L 1001.31 404 Q 989.31 404 989.31 416 L 989.31 536" class="a-default" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:23">
-          <path data-graph-role="automatic-crossover-underlay" d="M 1145.31 596 L 1145.31 1108 Q 1145.31 1120 1133.31 1120 L 807.56 1120" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="alloy" data-edge-to="grafana" data-edge-label="metrics, logs" data-edge-key="23" data-edge-id="telemetry" data-composition-points="1145.31,596;1145.31,1120;807.56,1120" data-composition-crossover="halo" data-composition-independent="true" d="M 1145.31 596 L 1145.31 1108 Q 1145.31 1120 1133.31 1120 L 807.56 1120" class="a-default" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 520.31 954 L 350 954" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="postgres" data-edge-to="backups" data-edge-label="backups, final snapshot" data-edge-key="23" data-edge-id="backup" data-composition-points="520.31,954;350,954" data-composition-crossover="halo" data-composition-independent="true" d="M 520.31 954 L 350 954" class="a-security" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-security)" marker-end="url(#arrowhead-security)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:24">
-          <path data-graph-role="automatic-crossover-underlay" d="M 607.56 1120 L 18 1120 Q 6 1120 6 1108 L 6 248 Q 6 236 18 236 L 48 236" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="grafana" data-edge-to="cloudflare" data-edge-label="probe /api/readyz" data-edge-key="24" data-edge-id="probe" data-composition-points="607.56,1120;6,1120;6,236;48,236" data-composition-crossover="halo" data-composition-independent="true" d="M 607.56 1120 L 18 1120 Q 6 1120 6 1108 L 6 248 Q 6 236 18 236 L 48 236" class="a-dashed" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-dashed)" marker-end="url(#arrowhead-dashed)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 250 984 L 250 996.48 Q 250 1008 261.52 1008 L 615.31 1008 Q 621.31 1008 621.31 1002 L 621.31 984" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="backups" data-edge-to="postgres" data-edge-label="restore on cloud-up" data-edge-key="24" data-edge-detail="make cloud-up restores the newest final snapshot. A data mistake is undone with a point-in-time restore to a new instance." data-edge-id="restore" data-composition-points="250,984;250,1008;621.31,1008;621.31,984" data-composition-crossover="halo" data-composition-independent="true" d="M 250 984 L 250 996.48 Q 250 1008 261.52 1008 L 615.31 1008 Q 621.31 1008 621.31 1002 L 621.31 984" class="a-dashed" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-dashed)" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:25">
-          <path data-graph-role="automatic-crossover-underlay" d="M 700.56 1150 L 700.56 1202" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="grafana" data-edge-to="telegram" data-edge-label="alerts, recovery" data-edge-key="25" data-edge-id="alerts" data-composition-points="700.56,1150;700.56,1202" data-composition-crossover="halo" data-composition-independent="true" d="M 700.56 1150 L 700.56 1202" class="a-default" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 1145.31 596 L 1145.31 1218 Q 1145.31 1230 1133.31 1230 L 807.56 1230" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="alloy" data-edge-to="grafana" data-edge-label="metrics, logs" data-edge-key="25" data-edge-id="telemetry" data-composition-points="1145.31,596;1145.31,1230;807.56,1230" data-composition-crossover="halo" data-composition-independent="true" d="M 1145.31 596 L 1145.31 1218 Q 1145.31 1230 1133.31 1230 L 807.56 1230" class="a-default" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:26">
+          <path data-graph-role="automatic-crossover-underlay" d="M 607.56 1230 L 18 1230 Q 6 1230 6 1218 L 6 248 Q 6 236 18 236 L 48 236" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="grafana" data-edge-to="cloudflare" data-edge-label="probe /api/readyz" data-edge-key="26" data-edge-id="probe" data-composition-points="607.56,1230;6,1230;6,236;48,236" data-composition-crossover="halo" data-composition-independent="true" d="M 607.56 1230 L 18 1230 Q 6 1230 6 1218 L 6 248 Q 6 236 18 236 L 48 236" class="a-dashed" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-dashed)" marker-end="url(#arrowhead-dashed)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:27">
+          <path data-graph-role="automatic-crossover-underlay" d="M 700.56 1260 L 700.56 1312" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="grafana" data-edge-to="telegram" data-edge-label="alerts, recovery" data-edge-key="27" data-edge-id="alerts" data-composition-points="700.56,1260;700.56,1312" data-composition-crossover="halo" data-composition-independent="true" d="M 700.56 1260 L 700.56 1312" class="a-default" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-start="url(#edge-port-default)" marker-end="url(#arrowhead)"/>
         </g>
 
         <!-- Components -->
@@ -1596,7 +1642,7 @@ restore · backups → postgres · restore on cloud-up — make cloud-up restore
         <g id="node-engineer" data-node-id="engineer" data-node-detail="Signs in with aws login (IAM user with MFA, short-lived credentials, no access keys on disk). Opens pull requests, approves production releases and runs make cloud-up and make cloud-down." data-node-label="DevOps engineer" tabindex="0" role="button" aria-label="Focus DevOps engineer, laptop, aws login with MFA, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="laptop, aws login with MFA" data-node-context="Architecture component" data-node-card="" aria-description="Signs in with aws login (IAM user with MFA, short-lived credentials, no access keys on disk). Opens pull requests, approves production releases and runs make cloud-up and make cloud-down.">
           <title>DevOps engineer · laptop, aws login with MFA · Architecture component</title>
           <rect x="698.25" y="48" width="184" height="60" rx="8" class="c-mask"/>
-          <rect x="698.25" y="48" width="184" height="60" rx="8" class="c-external" data-animate="node" style="--step: 10; --flow-node-name: archify-relay-node-1;" stroke-width="1.5"/>
+          <rect x="698.25" y="48" width="184" height="60" rx="8" class="c-external" data-animate="node" style="--step: 12; --flow-node-name: archify-relay-node-1;" stroke-width="1.5"/>
           <g data-sigil-anchor=""><g aria-hidden="true" data-semantic-sigil="person" class="semantic-sigil s-external" transform="translate(707.25 63.5) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
             <circle cx="8" cy="4.5" r="2.5"/><path d="M3 14v-2a5 5 0 0 1 10 0v2"/>
           </g></g>
@@ -1620,7 +1666,7 @@ restore · backups → postgres · restore on cloud-up — make cloud-up restore
         <g id="node-ci" data-node-id="ci" data-node-detail="Every pull request: lint, types, unit and integration tests against PostgreSQL 18 and Valkey 9.2, frontend build, image build with Trivy and hadolint, ShellCheck, actionlint, gitleaks. app-freeze.yml blocks changes to the frozen app code." data-node-label="PR checks" tabindex="0" role="button" aria-label="Focus PR checks, ci.yml: tests, Trivy, gitleaks, GitHub, GitHub Actions" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="ci.yml: tests, Trivy, gitleaks" data-node-context="GitHub" data-node-brand="GitHub Actions" data-node-brand-id="github-actions" data-node-brand-status="preset" data-node-brand-source="https://github.com/features/actions" data-node-card="" aria-description="Every pull request: lint, types, unit and integration tests against PostgreSQL 18 and Valkey 9.2, frontend build, image build with Trivy and hadolint, ShellCheck, actionlint, gitleaks. app-freeze.yml blocks changes to the frozen app code.">
           <title>PR checks · ci.yml: tests, Trivy, gitleaks · GitHub · GitHub Actions</title>
           <rect x="252" y="196" width="197" height="60" rx="8" class="c-mask"/>
-          <rect x="252" y="196" width="197" height="60" rx="8" class="c-cloud" data-animate="node" style="--step: 11; --flow-node-name: archify-relay-node-4;" stroke-width="1.5"/>
+          <rect x="252" y="196" width="197" height="60" rx="8" class="c-cloud" data-animate="node" style="--step: 12; --flow-node-name: archify-relay-node-4;" stroke-width="1.5"/>
           <g data-sigil-anchor=""><g aria-hidden="true" data-brand-mark="github-actions" data-brand-title="GitHub Actions" data-brand-status="preset" data-brand-source="https://github.com/features/actions" class="brand-mark" transform="translate(257 201)">
             <rect width="20" height="20" rx="4" class="brand-mark-badge"/>
             <path d="M10.984 13.836a.5.5 0 0 1-.353-.146l-.745-.743a.5.5 0 1 1 .706-.708l.392.391 1.181-1.18a.5.5 0 0 1 .708.707l-1.535 1.533a.504.504 0 0 1-.354.146zm9.353-.147l1.534-1.532a.5.5 0 0 0-.707-.707l-1.181 1.18-.392-.391a.5.5 0 1 0-.706.708l.746.743a.497.497 0 0 0 .706-.001zM4.527 7.452l2.557-1.585A1 1 0 0 0 7.09 4.17L4.533 2.56A1 1 0 0 0 3 3.406v3.196a1.001 1.001 0 0 0 1.527.85zm2.03-2.436L4 6.602V3.406l2.557 1.61zM24 12.5c0 1.93-1.57 3.5-3.5 3.5a3.503 3.503 0 0 1-3.46-3h-2.08a3.503 3.503 0 0 1-3.46 3 3.502 3.502 0 0 1-3.46-3h-.558c-.972 0-1.85-.399-2.482-1.042V17c0 1.654 1.346 3 3 3h.04c.244-1.693 1.7-3 3.46-3 1.93 0 3.5 1.57 3.5 3.5S13.43 24 11.5 24a3.502 3.502 0 0 1-3.46-3H8c-2.206 0-4-1.794-4-4V9.899A5.008 5.008 0 0 1 0 5c0-2.757 2.243-5 5-5s5 2.243 5 5a5.005 5.005 0 0 1-4.952 4.998A2.482 2.482 0 0 0 7.482 12h.558c.244-1.693 1.7-3 3.46-3a3.502 3.502 0 0 1 3.46 3h2.08a3.503 3.503 0 0 1 3.46-3c1.93 0 3.5 1.57 3.5 3.5zm-15 8c0 1.378 1.122 2.5 2.5 2.5s2.5-1.122 2.5-2.5-1.122-2.5-2.5-2.5S9 19.122 9 20.5zM5 9c2.206 0 4-1.794 4-4S7.206 1 5 1 1 2.794 1 5s1.794 4 4 4zm9 3.5c0-1.378-1.122-2.5-2.5-2.5S9 11.122 9 12.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5zm9 0c0-1.378-1.122-2.5-2.5-2.5S18 11.122 18 12.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5zm-13 8a.5.5 0 1 0 1 0 .5.5 0 0 0-1 0zm2 0a.5.5 0 1 0 1 0 .5.5 0 0 0-1 0zm12 0c0 1.93-1.57 3.5-3.5 3.5a3.503 3.503 0 0 1-3.46-3.002c-.007.001-.013.005-.021.005l-.506.017h-.017a.5.5 0 0 1-.016-.999l.506-.017c.018-.002.035.006.052.007A3.503 3.503 0 0 1 20.5 17c1.93 0 3.5 1.57 3.5 3.5zm-1 0c0-1.378-1.122-2.5-2.5-2.5S18 19.122 18 20.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5z" transform="translate(3 3) scale(0.5833333333333334)" fill="#2088FF"/>
@@ -1721,7 +1767,7 @@ restore · backups → postgres · restore on cloud-up — make cloud-up restore
           <text x="526.31" y="584" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="185"><tspan x="526.31" dy="-6.5">verify, migrate, </tspan><tspan x="526.31" dy="13">switch colour</tspan></text>
         </g>
 
-        <g id="node-ansible" data-node-id="ansible" data-node-detail="At first boot of every server cloud-init runs ansible-pull from the repository: roles base, docker, caddy, roombook and alloy. A replacement server configures itself the same way. server-config.yml re-runs it through Run Command when ansible/ changes." data-node-label="cloud-init + Ansible" tabindex="0" role="button" aria-label="Focus cloud-init + Ansible, ansible-pull configures each server, AWS ap-southeast-1 › Auto Scaling group · 2 servers in 2 zones · 80 from the ALB, Ansible" aria-pressed="false" data-node-kind="backend" data-node-sublabel="ansible-pull configures each server" data-node-context="AWS ap-southeast-1 › Auto Scaling group · 2 servers in 2 zones · 80 from the ALB" data-node-brand="Ansible" data-node-brand-id="ansible" data-node-brand-status="preset" data-node-brand-source="https://www.ansible.com/logos" data-node-card="" aria-description="At first boot of every server cloud-init runs ansible-pull from the repository: roles base, docker, caddy, roombook and alloy. A replacement server configures itself the same way. server-config.yml re-runs it through Run Command when ansible/ changes.">
+        <g id="node-ansible" data-node-id="ansible" data-node-detail="cloud-init installs Ansible and runs ansible-pull from the repository at every boot: roles base, docker, caddy, roombook and alloy, so a replacement server configures itself. server-config.yml re-runs it on every server, one at a time, through Run Command when ansible/ changes." data-node-label="cloud-init + Ansible" tabindex="0" role="button" aria-label="Focus cloud-init + Ansible, ansible-pull configures each server, AWS ap-southeast-1 › Auto Scaling group · 2 servers in 2 zones · 80 from the ALB, Ansible" aria-pressed="false" data-node-kind="backend" data-node-sublabel="ansible-pull configures each server" data-node-context="AWS ap-southeast-1 › Auto Scaling group · 2 servers in 2 zones · 80 from the ALB" data-node-brand="Ansible" data-node-brand-id="ansible" data-node-brand-status="preset" data-node-brand-source="https://www.ansible.com/logos" data-node-card="" aria-description="cloud-init installs Ansible and runs ansible-pull from the repository at every boot: roles base, docker, caddy, roombook and alloy, so a replacement server configures itself. server-config.yml re-runs it on every server, one at a time, through Run Command when ansible/ changes.">
           <title>cloud-init + Ansible · ansible-pull configures each server · AWS ap-southeast-1 › Auto Scaling group · 2 servers in 2 zones · 80 from the ALB · Ansible</title>
           <rect x="797.31" y="536" width="208" height="60" rx="8" class="c-mask"/>
           <rect x="797.31" y="536" width="208" height="60" rx="8" class="c-backend" data-animate="node" style="--step: 12; --flow-node-name: archify-relay-node-10;" stroke-width="1.5"/>
@@ -1734,7 +1780,7 @@ restore · backups → postgres · restore on cloud-up — make cloud-up restore
           <text x="803.31" y="578" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="196"><tspan x="803.31" dy="-6.5">ansible-pull </tspan><tspan x="803.31" dy="13">configures each server</tspan></text>
         </g>
 
-        <g id="node-alloy" data-node-id="alloy" data-node-detail="On every server: scrapes api, worker, Caddy, host and containers, and ships Docker logs with e-mail addresses masked. RDS and ElastiCache metrics come from CloudWatch." data-node-label="Grafana Alloy" tabindex="0" role="button" aria-label="Focus Grafana Alloy, metrics and logs agent, AWS ap-southeast-1 › Auto Scaling group · 2 servers in 2 zones · 80 from the ALB, Grafana" aria-pressed="false" data-node-kind="backend" data-node-sublabel="metrics and logs agent" data-node-context="AWS ap-southeast-1 › Auto Scaling group · 2 servers in 2 zones · 80 from the ALB" data-node-brand="Grafana" data-node-brand-id="grafana" data-node-brand-status="preset" data-node-brand-source="https://grafana.com" data-node-card="" aria-description="On every server: scrapes api, worker, Caddy, host and containers, and ships Docker logs with e-mail addresses masked. RDS and ElastiCache metrics come from CloudWatch.">
+        <g id="node-alloy" data-node-id="alloy" data-node-detail="On every server: scrapes api, worker, Caddy, host and containers, and ships Docker logs with e-mail addresses masked." data-node-label="Grafana Alloy" tabindex="0" role="button" aria-label="Focus Grafana Alloy, metrics and logs agent, AWS ap-southeast-1 › Auto Scaling group · 2 servers in 2 zones · 80 from the ALB, Grafana" aria-pressed="false" data-node-kind="backend" data-node-sublabel="metrics and logs agent" data-node-context="AWS ap-southeast-1 › Auto Scaling group · 2 servers in 2 zones · 80 from the ALB" data-node-brand="Grafana" data-node-brand-id="grafana" data-node-brand-status="preset" data-node-brand-source="https://grafana.com" data-node-card="" aria-description="On every server: scrapes api, worker, Caddy, host and containers, and ships Docker logs with e-mail addresses masked.">
           <title>Grafana Alloy · metrics and logs agent · AWS ap-southeast-1 › Auto Scaling group · 2 servers in 2 zones · 80 from the ALB · Grafana</title>
           <rect x="1065.31" y="536" width="160" height="60" rx="8" class="c-mask"/>
           <rect x="1065.31" y="536" width="160" height="60" rx="8" class="c-backend" data-animate="node" style="--step: 12; --flow-node-name: archify-relay-node-2;" stroke-width="1.5"/>
@@ -1747,7 +1793,7 @@ restore · backups → postgres · restore on cloud-up — make cloud-up restore
           <text x="1071.31" y="578" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="148">metrics and logs agent</text>
         </g>
 
-        <g id="node-caddy" data-node-id="caddy" data-node-detail="Listens on port 80 for the load balancer only. Trusts X-Forwarded-For from the load balancer and CF-Connecting-IP from Cloudflare, adds HSTS and security headers, blocks /metrics, routes /api/* to the live api colour and the rest to web. /healthz answers the load balancer's health check." data-node-label="Caddy" tabindex="0" role="button" aria-label="Focus Caddy, HTTP from the ALB, blue/green, AWS ap-southeast-1 › Auto Scaling group · 2 servers in 2 zones · 80 from the ALB, raw.githubusercontent.com" aria-pressed="false" data-node-kind="security" data-node-sublabel="HTTP from the ALB, blue/green" data-node-context="AWS ap-southeast-1 › Auto Scaling group · 2 servers in 2 zones · 80 from the ALB" data-node-brand="raw.githubusercontent.com" data-node-brand-id="raw.githubusercontent.com" data-node-brand-status="captured" data-node-brand-source="https://raw.githubusercontent.com/caddyserver/website/fef9d0c271efaaac54f69be5e75a360701150ac0/src/resources/images/icon-transparent.png" data-node-card="" aria-description="Listens on port 80 for the load balancer only. Trusts X-Forwarded-For from the load balancer and CF-Connecting-IP from Cloudflare, adds HSTS and security headers, blocks /metrics, routes /api/* to the live api colour and the rest to web. /healthz answers the load balancer's health check.">
+        <g id="node-caddy" data-node-id="caddy" data-node-detail="Listens on port 80 for the load balancer only. Trusts X-Forwarded-For from the load balancer and CF-Connecting-IP from Cloudflare, adds HSTS and security headers, blocks /metrics, routes /api/* to the live api colour and the rest to web. /healthz goes to the live production api: liveness only, so a database failover does not empty the target group." data-node-label="Caddy" tabindex="0" role="button" aria-label="Focus Caddy, HTTP from the ALB, blue/green, AWS ap-southeast-1 › Auto Scaling group · 2 servers in 2 zones · 80 from the ALB, raw.githubusercontent.com" aria-pressed="false" data-node-kind="security" data-node-sublabel="HTTP from the ALB, blue/green" data-node-context="AWS ap-southeast-1 › Auto Scaling group · 2 servers in 2 zones · 80 from the ALB" data-node-brand="raw.githubusercontent.com" data-node-brand-id="raw.githubusercontent.com" data-node-brand-status="captured" data-node-brand-source="https://raw.githubusercontent.com/caddyserver/website/fef9d0c271efaaac54f69be5e75a360701150ac0/src/resources/images/icon-transparent.png" data-node-card="" aria-description="Listens on port 80 for the load balancer only. Trusts X-Forwarded-For from the load balancer and CF-Connecting-IP from Cloudflare, adds HSTS and security headers, blocks /metrics, routes /api/* to the live api colour and the rest to web. /healthz goes to the live production api: liveness only, so a database failover does not empty the target group.">
           <title>Caddy · HTTP from the ALB, blue/green · AWS ap-southeast-1 › Auto Scaling group · 2 servers in 2 zones · 80 from the ALB · raw.githubusercontent.com</title>
           <rect x="520.31" y="660" width="197" height="60" rx="8" class="c-mask"/>
           <rect x="520.31" y="660" width="197" height="60" rx="8" class="c-security" data-animate="node" style="--step: 3; --flow-node-name: archify-relay-node-15;" stroke-width="1.5"/>
@@ -1789,7 +1835,7 @@ restore · backups → postgres · restore on cloud-up — make cloud-up restore
         <g id="node-worker" data-node-id="worker" data-node-detail="Runs on both servers: BRPOP hands each job to one worker and the reminder query uses FOR UPDATE SKIP LOCKED, so two workers never send the same notice." data-node-label="worker" tabindex="0" role="button" aria-label="Focus worker, reminders and booking notices, AWS ap-southeast-1 › Auto Scaling group · 2 servers in 2 zones · 80 from the ALB, Node.js" aria-pressed="false" data-node-kind="backend" data-node-sublabel="reminders and booking notices" data-node-context="AWS ap-southeast-1 › Auto Scaling group · 2 servers in 2 zones · 80 from the ALB" data-node-brand="Node.js" data-node-brand-id="node-js" data-node-brand-status="preset" data-node-brand-source="https://nodejs.org/en/about/branding" data-node-card="" aria-description="Runs on both servers: BRPOP hands each job to one worker and the reminder query uses FOR UPDATE SKIP LOCKED, so two workers never send the same notice.">
           <title>worker · reminders and booking notices · AWS ap-southeast-1 › Auto Scaling group · 2 servers in 2 zones · 80 from the ALB · Node.js</title>
           <rect x="797.31" y="772" width="191" height="72" rx="8" class="c-mask"/>
-          <rect x="797.31" y="772" width="191" height="72" rx="8" class="c-backend" data-animate="node" style="--step: 8; --flow-node-name: archify-relay-node-21;" stroke-width="1.5"/>
+          <rect x="797.31" y="772" width="191" height="72" rx="8" class="c-backend" data-animate="node" style="--step: 10; --flow-node-name: archify-relay-node-23;" stroke-width="1.5"/>
           <g data-sigil-anchor=""><g aria-hidden="true" data-brand-mark="node-js" data-brand-title="Node.js" data-brand-status="preset" data-brand-source="https://nodejs.org/en/about/branding" class="brand-mark" transform="translate(802.31 783)">
             <rect width="20" height="20" rx="4" class="brand-mark-badge"/>
             <path d="M11.998,24c-0.321,0-0.641-0.084-0.922-0.247l-2.936-1.737c-0.438-0.245-0.224-0.332-0.08-0.383 c0.585-0.203,0.703-0.25,1.328-0.604c0.065-0.037,0.151-0.023,0.218,0.017l2.256,1.339c0.082,0.045,0.197,0.045,0.272,0l8.795-5.076 c0.082-0.047,0.134-0.141,0.134-0.238V6.921c0-0.099-0.053-0.192-0.137-0.242l-8.791-5.072c-0.081-0.047-0.189-0.047-0.271,0 L3.075,6.68C2.99,6.729,2.936,6.825,2.936,6.921v10.15c0,0.097,0.054,0.189,0.139,0.235l2.409,1.392 c1.307,0.654,2.108-0.116,2.108-0.89V7.787c0-0.142,0.114-0.253,0.256-0.253h1.115c0.139,0,0.255,0.112,0.255,0.253v10.021 c0,1.745-0.95,2.745-2.604,2.745c-0.508,0-0.909,0-2.026-0.551L2.28,18.675c-0.57-0.329-0.922-0.945-0.922-1.604V6.921 c0-0.659,0.353-1.275,0.922-1.603l8.795-5.082c0.557-0.315,1.296-0.315,1.848,0l8.794,5.082c0.57,0.329,0.924,0.944,0.924,1.603 v10.15c0,0.659-0.354,1.273-0.924,1.604l-8.794,5.078C12.643,23.916,12.324,24,11.998,24z M19.099,13.993 c0-1.9-1.284-2.406-3.987-2.763c-2.731-0.361-3.009-0.548-3.009-1.187c0-0.528,0.235-1.233,2.258-1.233 c1.807,0,2.473,0.389,2.747,1.607c0.024,0.115,0.129,0.199,0.247,0.199h1.141c0.071,0,0.138-0.031,0.186-0.081 c0.048-0.054,0.074-0.123,0.067-0.196c-0.177-2.098-1.571-3.076-4.388-3.076c-2.508,0-4.004,1.058-4.004,2.833 c0,1.925,1.488,2.457,3.895,2.695c2.88,0.282,3.103,0.703,3.103,1.269c0,0.983-0.789,1.402-2.642,1.402 c-2.327,0-2.839-0.584-3.011-1.742c-0.02-0.124-0.126-0.215-0.253-0.215h-1.137c-0.141,0-0.254,0.112-0.254,0.253 c0,1.482,0.806,3.248,4.655,3.248C17.501,17.007,19.099,15.91,19.099,13.993z" transform="translate(3 3) scale(0.5833333333333334)" fill="#5FA04E"/>
@@ -1799,10 +1845,10 @@ restore · backups → postgres · restore on cloud-up — make cloud-up restore
           <text x="803.31" y="820" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="179"><tspan x="803.31" dy="-6.5">reminders and </tspan><tspan x="803.31" dy="13">booking notices</tspan></text>
         </g>
 
-        <g id="node-backups" data-node-id="backups" data-node-detail="Automated backups give point-in-time restore to any second of the last 7 days. make cloud-down deletes the database with a final snapshot and keeps the newest three; make cloud-up restores the newest." data-node-label="RDS backups" tabindex="0" role="button" aria-label="Focus RDS backups, 7 days PITR, final snapshot, AWS ap-southeast-1" aria-pressed="false" data-node-kind="database" data-node-sublabel="7 days PITR, final snapshot" data-node-context="AWS ap-southeast-1" data-node-card="" aria-description="Automated backups give point-in-time restore to any second of the last 7 days. make cloud-down deletes the database with a final snapshot and keeps the newest three; make cloud-up restores the newest.">
+        <g id="node-backups" data-node-id="backups" data-node-detail="Automated backups allow a point-in-time restore to any moment of the last 7 days, up to about 5 minutes ago. make cloud-down deletes the database with a final snapshot and keeps the newest three; make cloud-up restores the newest." data-node-label="RDS backups" tabindex="0" role="button" aria-label="Focus RDS backups, 7 days PITR, final snapshot, AWS ap-southeast-1" aria-pressed="false" data-node-kind="database" data-node-sublabel="7 days PITR, final snapshot" data-node-context="AWS ap-southeast-1" data-node-card="" aria-description="Automated backups allow a point-in-time restore to any moment of the last 7 days, up to about 5 minutes ago. make cloud-down deletes the database with a final snapshot and keeps the newest three; make cloud-up restores the newest.">
           <title>RDS backups · 7 days PITR, final snapshot · AWS ap-southeast-1</title>
           <rect x="150" y="924" width="200" height="60" rx="8" class="c-mask"/>
-          <rect x="150" y="924" width="200" height="60" rx="8" class="c-database" data-animate="node" style="--step: 12; --flow-node-name: archify-relay-node-20;" stroke-width="1.5"/>
+          <rect x="150" y="924" width="200" height="60" rx="8" class="c-database" data-animate="node" style="--step: 12; --flow-node-name: archify-relay-node-21;" stroke-width="1.5"/>
           <g data-sigil-anchor=""><g aria-hidden="true" data-semantic-sigil="bucket" class="semantic-sigil s-database" transform="translate(159 939.5) scale(0.75)"><rect class="sigil-badge" x="-4" y="-4" width="24" height="24" rx="6.5"/>
             <path d="M1.5 5h13l-1.7 8a1.5 1.5 0 0 1-1.5 1.2H4.7A1.5 1.5 0 0 1 3.2 13ZM4 5a4 3.5 0 0 1 8 0M6 8.5h4"/>
           </g></g>
@@ -1810,8 +1856,8 @@ restore · backups → postgres · restore on cloud-up — make cloud-up restore
           <text x="156" y="966" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="188">7 days PITR, final snapshot</text>
         </g>
 
-        <g id="node-postgres" data-node-id="postgres" data-node-detail="db.t4g.micro, Multi-AZ: a standby in the other zone confirms every write, and RDS fails over to it in 1 to 2 minutes under the same endpoint. Staging and production are separate databases with separate roles. TLS only. Bookings carry an exclusion constraint that makes a double booking impossible." data-node-label="RDS PostgreSQL 18" tabindex="0" role="button" aria-label="Focus RDS PostgreSQL 18, Multi-AZ, a database per env, AWS ap-southeast-1 › Private subnets · from the servers only, raw.githubusercontent.com" aria-pressed="false" data-node-kind="database" data-node-sublabel="Multi-AZ, a database per env" data-node-context="AWS ap-southeast-1 › Private subnets · from the servers only" data-node-brand="raw.githubusercontent.com" data-node-brand-id="raw.githubusercontent.com" data-node-brand-status="captured" data-node-brand-source="https://raw.githubusercontent.com/awslabs/aws-icons-for-plantuml/e26e2c05daf8b6bc4c764669fc2be04c314ccb8c/dist/Database/RDS.png" data-node-card="" aria-description="db.t4g.micro, Multi-AZ: a standby in the other zone confirms every write, and RDS fails over to it in 1 to 2 minutes under the same endpoint. Staging and production are separate databases with separate roles. TLS only. Bookings carry an exclusion constraint that makes a double booking impossible.">
-          <title>RDS PostgreSQL 18 · Multi-AZ, a database per env · AWS ap-southeast-1 › Private subnets · from the servers only · raw.githubusercontent.com</title>
+        <g id="node-postgres" data-node-id="postgres" data-node-detail="db.t4g.micro, Multi-AZ. One instance holds a staging and a production database with separate roles, TLS only. Bookings carry an exclusion constraint that makes a double booking impossible. RDS keeps the master password in Secrets Manager." data-node-label="RDS PostgreSQL 18" tabindex="0" role="button" aria-label="Focus RDS PostgreSQL 18, primary in zone a, AWS ap-southeast-1 › Private subnets in zone a and zone b · from the servers only, raw.githubusercontent.com" aria-pressed="false" data-node-kind="database" data-node-sublabel="primary in zone a" data-node-context="AWS ap-southeast-1 › Private subnets in zone a and zone b · from the servers only" data-node-brand="raw.githubusercontent.com" data-node-brand-id="raw.githubusercontent.com" data-node-brand-status="captured" data-node-brand-source="https://raw.githubusercontent.com/awslabs/aws-icons-for-plantuml/e26e2c05daf8b6bc4c764669fc2be04c314ccb8c/dist/Database/RDS.png" data-node-card="" aria-description="db.t4g.micro, Multi-AZ. One instance holds a staging and a production database with separate roles, TLS only. Bookings carry an exclusion constraint that makes a double booking impossible. RDS keeps the master password in Secrets Manager.">
+          <title>RDS PostgreSQL 18 · primary in zone a · AWS ap-southeast-1 › Private subnets in zone a and zone b · from the servers only · raw.githubusercontent.com</title>
           <rect x="520.31" y="924" width="216" height="60" rx="8" class="c-mask"/>
           <rect x="520.31" y="924" width="216" height="60" rx="8" class="c-database" data-animate="node" style="--step: 6; --flow-node-name: archify-relay-node-18;" stroke-width="1.5"/>
           <g aria-hidden="true" data-brand-mark="raw.githubusercontent.com" data-brand-title="raw.githubusercontent.com" data-brand-status="captured" data-brand-source="https://raw.githubusercontent.com/awslabs/aws-icons-for-plantuml/e26e2c05daf8b6bc4c764669fc2be04c314ccb8c/dist/Database/RDS.png" data-brand-sha256="aca87b56f1a06382e52a010e5db040ca4338ce8d484f72c2f0f6e0a4c3e0c2be" class="brand-mark" transform="translate(525.31 944)">
@@ -1820,11 +1866,11 @@ restore · backups → postgres · restore on cloud-up — make cloud-up restore
             <rect width="20" height="20" rx="4" class="brand-mark-frame"/>
           </g>
           <text data-node-label="" x="549.31" y="949.5" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="161">RDS PostgreSQL 18</text>
-          <text x="549.31" y="966" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="181">Multi-AZ, a database per env</text>
+          <text x="549.31" y="966" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="181">primary in zone a</text>
         </g>
 
-        <g id="node-valkey" data-node-id="valkey" data-node-detail="One replication group per environment: production a primary and a replica in two zones with automatic failover, staging a single node. TLS in transit and an AUTH token that only Parameter Store holds. Room cache, login counters and the notification queue; nothing in it needs a backup." data-node-label="ElastiCache Valkey" tabindex="0" role="button" aria-label="Focus ElastiCache Valkey, primary + replica, TLS, AWS ap-southeast-1 › Private subnets · from the servers only, raw.githubusercontent.com" aria-pressed="false" data-node-kind="database" data-node-sublabel="primary + replica, TLS" data-node-context="AWS ap-southeast-1 › Private subnets · from the servers only" data-node-brand="raw.githubusercontent.com" data-node-brand-id="raw.githubusercontent.com" data-node-brand-status="captured" data-node-brand-source="https://raw.githubusercontent.com/awslabs/aws-icons-for-plantuml/e26e2c05daf8b6bc4c764669fc2be04c314ccb8c/dist/Database/ElastiCacheElastiCacheforValkey.png" data-node-card="" aria-description="One replication group per environment: production a primary and a replica in two zones with automatic failover, staging a single node. TLS in transit and an AUTH token that only Parameter Store holds. Room cache, login counters and the notification queue; nothing in it needs a backup.">
-          <title>ElastiCache Valkey · primary + replica, TLS · AWS ap-southeast-1 › Private subnets · from the servers only · raw.githubusercontent.com</title>
+        <g id="node-valkey" data-node-id="valkey" data-node-detail="One replication group per environment: production this primary and a replica in zone b with automatic failover, staging a single node. TLS in transit and an AUTH token per environment, kept in Parameter Store and never in the Terraform state. Room cache, login counters and the notification queue; nothing in it needs a backup." data-node-label="ElastiCache Valkey" tabindex="0" role="button" aria-label="Focus ElastiCache Valkey, primary in zone a, TLS, AWS ap-southeast-1 › Private subnets in zone a and zone b · from the servers only, raw.githubusercontent.com" aria-pressed="false" data-node-kind="database" data-node-sublabel="primary in zone a, TLS" data-node-context="AWS ap-southeast-1 › Private subnets in zone a and zone b · from the servers only" data-node-brand="raw.githubusercontent.com" data-node-brand-id="raw.githubusercontent.com" data-node-brand-status="captured" data-node-brand-source="https://raw.githubusercontent.com/awslabs/aws-icons-for-plantuml/e26e2c05daf8b6bc4c764669fc2be04c314ccb8c/dist/Database/ElastiCacheElastiCacheforValkey.png" data-node-card="" aria-description="One replication group per environment: production this primary and a replica in zone b with automatic failover, staging a single node. TLS in transit and an AUTH token per environment, kept in Parameter Store and never in the Terraform state. Room cache, login counters and the notification queue; nothing in it needs a backup.">
+          <title>ElastiCache Valkey · primary in zone a, TLS · AWS ap-southeast-1 › Private subnets in zone a and zone b · from the servers only · raw.githubusercontent.com</title>
           <rect x="797.31" y="924" width="200" height="60" rx="8" class="c-mask"/>
           <rect x="797.31" y="924" width="200" height="60" rx="8" class="c-database" data-animate="node" style="--step: 7; --flow-node-name: archify-relay-node-19;" stroke-width="1.5"/>
           <g aria-hidden="true" data-brand-mark="raw.githubusercontent.com" data-brand-title="raw.githubusercontent.com" data-brand-status="captured" data-brand-source="https://raw.githubusercontent.com/awslabs/aws-icons-for-plantuml/e26e2c05daf8b6bc4c764669fc2be04c314ccb8c/dist/Database/ElastiCacheElastiCacheforValkey.png" data-brand-sha256="14ecd5fcc6424d478fedcb48fe6109099c8a3bfddcde994ea466aa6cae41a5e2" class="brand-mark" transform="translate(802.31 944)">
@@ -1833,33 +1879,59 @@ restore · backups → postgres · restore on cloud-up — make cloud-up restore
             <rect width="20" height="20" rx="4" class="brand-mark-frame"/>
           </g>
           <text data-node-label="" x="826.31" y="949.5" class="t-primary" font-size="13.2" font-weight="600" text-anchor="start" data-card-width="145">ElastiCache Valkey</text>
-          <text x="826.31" y="966" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="165">primary + replica, TLS</text>
+          <text x="826.31" y="966" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="165">primary in zone a, TLS</text>
         </g>
 
-        <g id="node-grafana" data-node-id="grafana" data-node-detail="Free tier. Lives outside AWS, so it still alerts when a zone or the whole environment fails. Synthetic checks probe /api/readyz for both environments and are paused while the environment is parked." data-node-label="Grafana Cloud" tabindex="0" role="button" aria-label="Focus Grafana Cloud, dashboards, probes, alerts, Architecture component, Grafana" aria-pressed="false" data-node-kind="external" data-node-sublabel="dashboards, probes, alerts" data-node-context="Architecture component" data-node-brand="Grafana" data-node-brand-id="grafana" data-node-brand-status="preset" data-node-brand-source="https://grafana.com" data-node-card="" aria-description="Free tier. Lives outside AWS, so it still alerts when a zone or the whole environment fails. Synthetic checks probe /api/readyz for both environments and are paused while the environment is parked.">
+        <g id="node-standby" data-node-id="standby" data-node-detail="Confirms every write before it commits. If the primary or its zone fails, RDS promotes the standby in 1 to 2 minutes under the same endpoint, so no confirmed booking is lost. It takes no reads." data-node-label="RDS standby" tabindex="0" role="button" aria-label="Focus RDS standby, in zone b, Multi-AZ, AWS ap-southeast-1 › Private subnets in zone a and zone b · from the servers only, raw.githubusercontent.com" aria-pressed="false" data-node-kind="database" data-node-sublabel="in zone b, Multi-AZ" data-node-context="AWS ap-southeast-1 › Private subnets in zone a and zone b · from the servers only" data-node-brand="raw.githubusercontent.com" data-node-brand-id="raw.githubusercontent.com" data-node-brand-status="captured" data-node-brand-source="https://raw.githubusercontent.com/awslabs/aws-icons-for-plantuml/e26e2c05daf8b6bc4c764669fc2be04c314ccb8c/dist/Database/RDS.png" data-node-card="" aria-description="Confirms every write before it commits. If the primary or its zone fails, RDS promotes the standby in 1 to 2 minutes under the same endpoint, so no confirmed booking is lost. It takes no reads.">
+          <title>RDS standby · in zone b, Multi-AZ · AWS ap-southeast-1 › Private subnets in zone a and zone b · from the servers only · raw.githubusercontent.com</title>
+          <rect x="520.31" y="1040" width="216" height="60" rx="8" class="c-mask"/>
+          <rect x="520.31" y="1040" width="216" height="60" rx="8" class="c-database" data-animate="node" style="--step: 8; --flow-node-name: archify-relay-node-20;" stroke-width="1.5"/>
+          <g aria-hidden="true" data-brand-mark="raw.githubusercontent.com" data-brand-title="raw.githubusercontent.com" data-brand-status="captured" data-brand-source="https://raw.githubusercontent.com/awslabs/aws-icons-for-plantuml/e26e2c05daf8b6bc4c764669fc2be04c314ccb8c/dist/Database/RDS.png" data-brand-sha256="aca87b56f1a06382e52a010e5db040ca4338ce8d484f72c2f0f6e0a4c3e0c2be" class="brand-mark" transform="translate(525.31 1060)">
+            <rect width="20" height="20" rx="4" class="brand-mark-badge"/>
+            <image href="data:image/png;base64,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" x="3" y="3" width="14" height="14" preserveAspectRatio="xMidYMid meet"/>
+            <rect width="20" height="20" rx="4" class="brand-mark-frame"/>
+          </g>
+          <text data-node-label="" x="549.31" y="1065.5" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="161">RDS standby</text>
+          <text x="549.31" y="1082" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="181">in zone b, Multi-AZ</text>
+        </g>
+
+        <g id="node-replica" data-node-id="replica" data-node-detail="If the primary or its zone fails, ElastiCache promotes the replica within seconds. Replication is asynchronous, so a notice queued at that moment can be lost; bookings live in PostgreSQL." data-node-label="Valkey replica" tabindex="0" role="button" aria-label="Focus Valkey replica, in zone b, production only, AWS ap-southeast-1 › Private subnets in zone a and zone b · from the servers only, raw.githubusercontent.com" aria-pressed="false" data-node-kind="database" data-node-sublabel="in zone b, production only" data-node-context="AWS ap-southeast-1 › Private subnets in zone a and zone b · from the servers only" data-node-brand="raw.githubusercontent.com" data-node-brand-id="raw.githubusercontent.com" data-node-brand-status="captured" data-node-brand-source="https://raw.githubusercontent.com/awslabs/aws-icons-for-plantuml/e26e2c05daf8b6bc4c764669fc2be04c314ccb8c/dist/Database/ElastiCacheElastiCacheforValkey.png" data-node-card="" aria-description="If the primary or its zone fails, ElastiCache promotes the replica within seconds. Replication is asynchronous, so a notice queued at that moment can be lost; bookings live in PostgreSQL.">
+          <title>Valkey replica · in zone b, production only · AWS ap-southeast-1 › Private subnets in zone a and zone b · from the servers only · raw.githubusercontent.com</title>
+          <rect x="797.31" y="1040" width="200" height="60" rx="8" class="c-mask"/>
+          <rect x="797.31" y="1040" width="200" height="60" rx="8" class="c-database" data-animate="node" style="--step: 9; --flow-node-name: archify-relay-node-22;" stroke-width="1.5"/>
+          <g data-sigil-anchor=""><g aria-hidden="true" data-brand-mark="raw.githubusercontent.com" data-brand-title="raw.githubusercontent.com" data-brand-status="captured" data-brand-source="https://raw.githubusercontent.com/awslabs/aws-icons-for-plantuml/e26e2c05daf8b6bc4c764669fc2be04c314ccb8c/dist/Database/ElastiCacheElastiCacheforValkey.png" data-brand-sha256="14ecd5fcc6424d478fedcb48fe6109099c8a3bfddcde994ea466aa6cae41a5e2" class="brand-mark" transform="translate(802.31 1051.5)">
+            <rect width="20" height="20" rx="4" class="brand-mark-badge"/>
+            <image href="data:image/png;base64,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" x="3" y="3" width="14" height="14" preserveAspectRatio="xMidYMid meet"/>
+            <rect width="20" height="20" rx="4" class="brand-mark-frame"/>
+          </g></g>
+          <text data-node-label="" x="826.31" y="1065.5" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="145">Valkey replica</text>
+          <text x="803.31" y="1082" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="188">in zone b, production only</text>
+        </g>
+
+        <g id="node-grafana" data-node-id="grafana" data-node-detail="Free tier. Lives outside AWS, so it still alerts when a zone or the whole environment fails. Reads the load balancer, RDS and ElastiCache metrics from CloudWatch through a read-only role. Synthetic checks probe /api/readyz for both environments and are paused while the environment is parked." data-node-label="Grafana Cloud" tabindex="0" role="button" aria-label="Focus Grafana Cloud, dashboards, probes, alerts, Architecture component, Grafana" aria-pressed="false" data-node-kind="external" data-node-sublabel="dashboards, probes, alerts" data-node-context="Architecture component" data-node-brand="Grafana" data-node-brand-id="grafana" data-node-brand-status="preset" data-node-brand-source="https://grafana.com" data-node-card="" aria-description="Free tier. Lives outside AWS, so it still alerts when a zone or the whole environment fails. Reads the load balancer, RDS and ElastiCache metrics from CloudWatch through a read-only role. Synthetic checks probe /api/readyz for both environments and are paused while the environment is parked.">
           <title>Grafana Cloud · dashboards, probes, alerts · Architecture component · Grafana</title>
-          <rect x="607.56" y="1090" width="200" height="60" rx="8" class="c-mask"/>
-          <rect x="607.56" y="1090" width="200" height="60" rx="8" class="c-external" data-animate="node" style="--step: 12; --flow-node-name: archify-relay-node-7;" stroke-width="1.5"/>
-          <g data-sigil-anchor=""><g aria-hidden="true" data-brand-mark="grafana" data-brand-title="Grafana" data-brand-status="preset" data-brand-source="https://grafana.com" class="brand-mark" transform="translate(612.56 1101.5)">
+          <rect x="607.56" y="1200" width="200" height="60" rx="8" class="c-mask"/>
+          <rect x="607.56" y="1200" width="200" height="60" rx="8" class="c-external" data-animate="node" style="--step: 12; --flow-node-name: archify-relay-node-7;" stroke-width="1.5"/>
+          <g data-sigil-anchor=""><g aria-hidden="true" data-brand-mark="grafana" data-brand-title="Grafana" data-brand-status="preset" data-brand-source="https://grafana.com" class="brand-mark" transform="translate(612.56 1211.5)">
             <rect width="20" height="20" rx="4" class="brand-mark-badge"/>
             <path d="M23.02 10.59a8.578 8.578 0 0 0-.862-3.034 8.911 8.911 0 0 0-1.789-2.445c.337-1.342-.413-2.505-.413-2.505-1.292-.08-2.113.4-2.416.62-.052-.02-.102-.044-.154-.064-.22-.089-.446-.172-.677-.247-.231-.073-.47-.14-.711-.197a9.867 9.867 0 0 0-.875-.161C14.557.753 12.94 0 12.94 0c-1.804 1.145-2.147 2.744-2.147 2.744l-.018.093c-.098.029-.2.057-.298.088-.138.042-.275.094-.413.143-.138.055-.275.107-.41.166a8.869 8.869 0 0 0-1.557.87l-.063-.029c-2.497-.955-4.716.195-4.716.195-.203 2.658.996 4.33 1.235 4.636a11.608 11.608 0 0 0-.607 2.635C1.636 12.677.953 15.014.953 15.014c1.926 2.214 4.171 2.351 4.171 2.351.003-.002.006-.002.006-.005.285.509.615.994.986 1.446.156.19.32.371.488.548-.704 2.009.099 3.68.099 3.68 2.144.08 3.553-.937 3.849-1.173a9.784 9.784 0 0 0 3.164.501h.08l.055-.003.107-.002.103-.005.003.002c1.01 1.44 2.788 1.646 2.788 1.646 1.264-1.332 1.337-2.653 1.337-2.94v-.058c0-.02-.003-.039-.003-.06.265-.187.52-.387.758-.6a7.875 7.875 0 0 0 1.415-1.7c1.43.083 2.437-.885 2.437-.885-.236-1.49-1.085-2.216-1.264-2.354l-.018-.013-.016-.013a.217.217 0 0 1-.031-.02c.008-.092.016-.18.02-.27.011-.162.016-.323.016-.48v-.253l-.005-.098-.008-.135a1.891 1.891 0 0 0-.01-.13c-.003-.042-.008-.083-.013-.125l-.016-.124-.018-.122a6.215 6.215 0 0 0-2.032-3.73 6.015 6.015 0 0 0-3.222-1.46 6.292 6.292 0 0 0-.85-.048l-.107.002h-.063l-.044.003-.104.008a4.777 4.777 0 0 0-3.335 1.695c-.332.4-.592.84-.768 1.297a4.594 4.594 0 0 0-.312 1.817l.003.091c.005.055.007.11.013.164a3.615 3.615 0 0 0 .698 1.82 3.53 3.53 0 0 0 1.827 1.282c.33.098.66.14.971.137.039 0 .078 0 .114-.002l.063-.003c.02 0 .041-.003.062-.003.034-.002.065-.007.099-.01.007 0 .018-.003.028-.003l.031-.005.06-.008a1.18 1.18 0 0 0 .112-.02c.036-.008.072-.013.109-.024a2.634 2.634 0 0 0 .914-.415c.028-.02.056-.041.085-.065a.248.248 0 0 0 .039-.35.244.244 0 0 0-.309-.06l-.078.042c-.09.044-.184.083-.283.116a2.476 2.476 0 0 1-.475.096c-.028.003-.054.006-.083.006l-.083.002c-.026 0-.054 0-.08-.002l-.102-.006h-.012l-.024.006c-.016-.003-.031-.003-.044-.006-.031-.002-.06-.007-.091-.01a2.59 2.59 0 0 1-.724-.213 2.557 2.557 0 0 1-.667-.438 2.52 2.52 0 0 1-.805-1.475 2.306 2.306 0 0 1-.029-.444l.006-.122v-.023l.002-.031c.003-.021.003-.04.005-.06a3.163 3.163 0 0 1 1.352-2.29 3.12 3.12 0 0 1 .937-.43 2.946 2.946 0 0 1 .776-.101h.06l.07.002.045.003h.026l.07.005a4.041 4.041 0 0 1 1.635.49 3.94 3.94 0 0 1 1.602 1.662 3.77 3.77 0 0 1 .397 1.414l.005.076.003.075c.002.026.002.05.002.075 0 .024.003.052 0 .07v.065l-.002.073-.008.174a6.195 6.195 0 0 1-.08.639 5.1 5.1 0 0 1-.267.927 5.31 5.31 0 0 1-.624 1.13 5.052 5.052 0 0 1-3.237 2.014 4.82 4.82 0 0 1-.649.066l-.039.003h-.287a6.607 6.607 0 0 1-1.716-.265 6.776 6.776 0 0 1-3.4-2.274 6.75 6.75 0 0 1-.746-1.15 6.616 6.616 0 0 1-.714-2.596l-.005-.083-.002-.02v-.056l-.003-.073v-.096l-.003-.104v-.07l.003-.163c.008-.22.026-.45.054-.678a8.707 8.707 0 0 1 .28-1.355c.128-.444.286-.872.473-1.277a7.04 7.04 0 0 1 1.456-2.1 5.925 5.925 0 0 1 .953-.763c.169-.111.343-.213.524-.306.089-.05.182-.091.273-.135.047-.02.093-.042.138-.062a7.177 7.177 0 0 1 .714-.267l.145-.045c.049-.015.098-.026.148-.041.098-.029.197-.052.296-.076.049-.013.1-.02.15-.033l.15-.032.151-.028.076-.013.075-.01.153-.024c.057-.01.114-.013.171-.023l.169-.021c.036-.003.073-.008.106-.01l.073-.008.036-.003.042-.002c.057-.003.114-.008.171-.01l.086-.006h.023l.037-.003.145-.007a7.999 7.999 0 0 1 1.708.125 7.917 7.917 0 0 1 2.048.68 8.253 8.253 0 0 1 1.672 1.09l.09.077.089.078c.06.052.114.107.171.159.057.052.112.106.166.16.052.055.107.107.159.164a8.671 8.671 0 0 1 1.41 1.978c.012.026.028.052.04.078l.04.078.075.156c.023.051.05.1.07.153l.065.15a8.848 8.848 0 0 1 .45 1.34.19.19 0 0 0 .201.142.186.186 0 0 0 .172-.184c.01-.246.002-.532-.024-.856z" transform="translate(3 3) scale(0.5833333333333334)" fill="#F46800"/>
             <rect width="20" height="20" rx="4" class="brand-mark-frame"/>
           </g></g>
-          <text data-node-label="" x="636.56" y="1115.5" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="145">Grafana Cloud</text>
-          <text x="613.56" y="1132" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="188">dashboards, probes, alerts</text>
+          <text data-node-label="" x="636.56" y="1225.5" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="145">Grafana Cloud</text>
+          <text x="613.56" y="1242" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="188">dashboards, probes, alerts</text>
         </g>
 
         <g id="node-telegram" data-node-id="telegram" data-node-label="Telegram" tabindex="0" role="button" aria-label="Focus Telegram, alerts and booking notices, Architecture component, Telegram" aria-pressed="false" data-node-kind="external" data-node-sublabel="alerts and booking notices" data-node-context="Architecture component" data-node-brand="Telegram" data-node-brand-id="telegram" data-node-brand-status="preset" data-node-brand-source="https://telegram.org/tour/screenshots" data-node-card="">
           <title>Telegram · alerts and booking notices · Architecture component · Telegram</title>
-          <rect x="607.56" y="1202" width="200" height="60" rx="8" class="c-mask"/>
-          <rect x="607.56" y="1202" width="200" height="60" rx="8" class="c-external" data-animate="node" style="--step: 10; --flow-node-name: archify-relay-node-12;" stroke-width="1.5"/>
-          <g data-sigil-anchor=""><g aria-hidden="true" data-brand-mark="telegram" data-brand-title="Telegram" data-brand-status="preset" data-brand-source="https://telegram.org/tour/screenshots" class="brand-mark" transform="translate(612.56 1213.5)">
+          <rect x="607.56" y="1312" width="200" height="60" rx="8" class="c-mask"/>
+          <rect x="607.56" y="1312" width="200" height="60" rx="8" class="c-external" data-animate="node" style="--step: 12; --flow-node-name: archify-relay-node-12;" stroke-width="1.5"/>
+          <g data-sigil-anchor=""><g aria-hidden="true" data-brand-mark="telegram" data-brand-title="Telegram" data-brand-status="preset" data-brand-source="https://telegram.org/tour/screenshots" class="brand-mark" transform="translate(612.56 1323.5)">
             <rect width="20" height="20" rx="4" class="brand-mark-badge"/>
             <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z" transform="translate(3 3) scale(0.5833333333333334)" fill="#26A5E4"/>
             <rect width="20" height="20" rx="4" class="brand-mark-frame"/>
           </g></g>
-          <text data-node-label="" x="636.56" y="1227.5" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="145">Telegram</text>
-          <text x="613.56" y="1244" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="188">alerts and booking notices</text>
+          <text data-node-label="" x="636.56" y="1337.5" class="t-primary" font-size="14" font-weight="600" text-anchor="start" data-card-width="145">Telegram</text>
+          <text x="613.56" y="1354" class="t-muted" font-size="10.5" text-anchor="start" data-card-width="188">alerts and booking notices</text>
         </g>
 
         <!-- Connection labels -->
@@ -1891,81 +1963,89 @@ restore · backups → postgres · restore on cloud-up — make cloud-up restore
           <rect x="645.4286046511661" y="896.2045454545447" width="101.2" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
           <text x="696.0286046511661" y="906.2045454545447" class="t-edge-default" font-size="10" font-weight="500" textLength="97.2" lengthAdjust="spacingAndGlyphs" text-anchor="middle">cache, limits, jobs</text>
         </g>
-        <g data-edge-from="valkey" data-edge-to="worker" data-edge-label="BRPOP job" data-edge-key="7" data-edge-id="jobs">
+        <g data-edge-from="postgres" data-edge-to="standby" data-edge-label="synchronous copy" data-edge-key="7" data-edge-detail="Multi-AZ replication: a write commits only once the standby in zone b has it too." data-edge-id="sync">
+          <rect x="641.31" y="1005" width="86.8" height="14" rx="7" class="c-mask c-pill c-pill-dashed"/>
+          <text x="684.7099999999999" y="1015" class="t-edge-dashed" font-size="10" font-weight="500" textLength="82.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">synchronous copy</text>
+        </g>
+        <g data-edge-from="valkey" data-edge-to="replica" data-edge-label="async copy" data-edge-key="8" data-edge-detail="Asynchronous replication inside the production replication group." data-edge-id="repl">
+          <rect x="833.31" y="1005" width="58" height="14" rx="7" class="c-mask c-pill c-pill-dashed"/>
+          <text x="862.31" y="1015" class="t-edge-dashed" font-size="10" font-weight="500" textLength="54" lengthAdjust="spacingAndGlyphs" text-anchor="middle">async copy</text>
+        </g>
+        <g data-edge-from="valkey" data-edge-to="worker" data-edge-label="BRPOP job" data-edge-key="9" data-edge-id="jobs">
           <rect x="910.31" y="877" width="53.199999999999996" height="14" rx="7" class="c-mask c-pill c-pill-dashed"/>
           <text x="936.91" y="887" class="t-edge-dashed" font-size="10" font-weight="500" textLength="49.199999999999996" lengthAdjust="spacingAndGlyphs" text-anchor="middle">BRPOP job</text>
         </g>
-        <g data-edge-from="worker" data-edge-to="postgres" data-edge-label="reminder scan" data-edge-key="8" data-edge-id="reminders">
+        <g data-edge-from="worker" data-edge-to="postgres" data-edge-label="reminder scan" data-edge-key="10" data-edge-id="reminders">
           <rect x="730.6099999999999" y="861" width="72.4" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
           <text x="766.81" y="871" class="t-edge-default" font-size="10" font-weight="500" textLength="68.4" lengthAdjust="spacingAndGlyphs" text-anchor="middle">reminder scan</text>
         </g>
-        <g data-edge-from="worker" data-edge-to="telegram" data-edge-label="booking notices" data-edge-key="9" data-edge-id="notices">
-          <rect x="967.8448837209305" y="1097.6666666666654" width="82" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
-          <text x="1008.8448837209305" y="1107.6666666666654" class="t-edge-default" font-size="10" font-weight="500" textLength="78" lengthAdjust="spacingAndGlyphs" text-anchor="middle">booking notices</text>
+        <g data-edge-from="worker" data-edge-to="telegram" data-edge-label="booking notices" data-edge-key="11" data-edge-id="notices">
+          <rect x="967.8448837209305" y="1158.375" width="82" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
+          <text x="1008.8448837209305" y="1168.375" class="t-edge-default" font-size="10" font-weight="500" textLength="78" lengthAdjust="spacingAndGlyphs" text-anchor="middle">booking notices</text>
         </g>
-        <g data-edge-from="engineer" data-edge-to="ci" data-edge-label="pull request" data-edge-key="10" data-edge-id="pr">
+        <g data-edge-from="engineer" data-edge-to="ci" data-edge-label="pull request" data-edge-key="12" data-edge-id="pr">
           <rect x="539.825" y="132" width="67.6" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
           <text x="573.625" y="142" class="t-edge-default" font-size="10" font-weight="500" textLength="63.599999999999994" lengthAdjust="spacingAndGlyphs" text-anchor="middle">pull request</text>
         </g>
-        <g data-edge-from="ci" data-edge-to="release" data-edge-label="merge to main" data-edge-key="11" data-edge-id="merge">
+        <g data-edge-from="ci" data-edge-to="release" data-edge-label="merge to main" data-edge-key="13" data-edge-id="merge">
           <rect x="463" y="213" width="72.4" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
           <text x="499.2" y="223" class="t-edge-default" font-size="10" font-weight="500" textLength="68.4" lengthAdjust="spacingAndGlyphs" text-anchor="middle">merge to main</text>
         </g>
-        <g data-edge-from="release" data-edge-to="ghcr" data-edge-label="push signed image" data-edge-key="12" data-edge-id="push">
+        <g data-edge-from="release" data-edge-to="ghcr" data-edge-label="push signed image" data-edge-key="14" data-edge-id="push">
           <rect x="819.6" y="180" width="91.6" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
           <text x="865.4" y="190" class="t-edge-default" font-size="10" font-weight="500" textLength="87.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">push signed image</text>
         </g>
-        <g data-edge-from="release" data-edge-to="ssm" data-edge-label="OIDC role, Run Command" data-edge-key="13" data-edge-detail="The gha-deploy role trusts only this repository's staging and production environments and may run commands only on instances tagged Project=roombook. No AWS key is stored anywhere." data-edge-id="runcommand">
+        <g data-edge-from="release" data-edge-to="ssm" data-edge-label="OIDC role, Run Command" data-edge-key="15" data-edge-detail="The gha-deploy role trusts only this repository's staging and production environments and may run commands only on instances tagged Project=roombook. No AWS key is stored anywhere." data-edge-id="runcommand">
           <rect x="539.8000000000001" y="321" width="115.6" height="14" rx="7" class="c-mask c-pill c-pill-security"/>
           <text x="597.6" y="331" class="t-edge-security" font-size="10" font-weight="500" textLength="111.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">OIDC role, Run Command</text>
         </g>
-        <g data-edge-from="ssm" data-edge-to="deploy" data-edge-label="deploy.sh, server by server" data-edge-key="14" data-edge-id="rundeploy">
+        <g data-edge-from="ssm" data-edge-to="deploy" data-edge-label="deploy.sh, server by server" data-edge-key="16" data-edge-id="rundeploy">
           <rect x="477.96" y="467.5" width="139.6" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
           <text x="547.76" y="477.5" class="t-edge-default" font-size="10" font-weight="500" textLength="135.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">deploy.sh, server by server</text>
         </g>
-        <g data-edge-from="deploy" data-edge-to="ghcr" data-edge-label="pull, verify cosign" data-edge-key="15" data-edge-id="pull">
+        <g data-edge-from="deploy" data-edge-to="ghcr" data-edge-label="pull, verify cosign" data-edge-key="17" data-edge-id="pull">
           <rect x="754.555" y="500" width="101.2" height="14" rx="7" class="c-mask c-pill c-pill-security"/>
           <text x="805.155" y="510" class="t-edge-security" font-size="10" font-weight="500" textLength="97.2" lengthAdjust="spacingAndGlyphs" text-anchor="middle">pull, verify cosign</text>
         </g>
-        <g data-edge-from="deploy" data-edge-to="params" data-edge-label="secrets into memory" data-edge-key="16" data-edge-id="secrets">
+        <g data-edge-from="deploy" data-edge-to="params" data-edge-label="secrets into memory" data-edge-key="18" data-edge-id="secrets">
           <rect x="319.10999999999996" y="497" width="101.2" height="14" rx="7" class="c-mask c-pill c-pill-security"/>
           <text x="369.71" y="507" class="t-edge-security" font-size="10" font-weight="500" textLength="97.2" lengthAdjust="spacingAndGlyphs" text-anchor="middle">secrets into memory</text>
         </g>
-        <g data-edge-from="deploy" data-edge-to="caddy" data-edge-label="switch colour" data-edge-key="17" data-edge-id="switch">
+        <g data-edge-from="deploy" data-edge-to="caddy" data-edge-label="switch colour" data-edge-key="19" data-edge-id="switch">
           <rect x="540.4099999999999" y="627" width="72.4" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
           <text x="576.6099999999999" y="637" class="t-edge-default" font-size="10" font-weight="500" textLength="68.4" lengthAdjust="spacingAndGlyphs" text-anchor="middle">switch colour</text>
         </g>
-        <g data-edge-from="engineer" data-edge-to="ssm" data-edge-label="shell, no SSH" data-edge-key="18" data-edge-id="shell">
+        <g data-edge-from="engineer" data-edge-to="ssm" data-edge-label="shell, no SSH" data-edge-key="20" data-edge-id="shell">
           <rect x="791.8552980132405" y="244" width="72.4" height="14" rx="7" class="c-mask c-pill c-pill-security"/>
           <text x="828.0552980132405" y="254" class="t-edge-security" font-size="10" font-weight="500" textLength="68.4" lengthAdjust="spacingAndGlyphs" text-anchor="middle">shell, no SSH</text>
         </g>
-        <g data-edge-from="engineer" data-edge-to="terraform" data-edge-label="make cloud-up / down" data-edge-key="19" data-edge-id="cloudup">
+        <g data-edge-from="engineer" data-edge-to="terraform" data-edge-label="make cloud-up / down" data-edge-key="21" data-edge-id="cloudup">
           <rect x="1098" y="126" width="106" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
           <text x="1151" y="136" class="t-edge-default" font-size="10" font-weight="500" textLength="102" lengthAdjust="spacingAndGlyphs" text-anchor="middle">make cloud-up / down</text>
         </g>
-        <g data-edge-from="terraform" data-edge-to="ansible" data-edge-label="launch servers, cloud-init" data-edge-key="20" data-edge-id="boot">
+        <g data-edge-from="terraform" data-edge-to="ansible" data-edge-label="launch servers, cloud-init" data-edge-key="22" data-edge-id="boot">
           <rect x="1002.755" y="384" width="134.8" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
           <text x="1070.155" y="394" class="t-edge-default" font-size="10" font-weight="500" textLength="130.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">launch servers, cloud-init</text>
         </g>
-        <g data-edge-from="postgres" data-edge-to="backups" data-edge-label="backups, final snapshot" data-edge-key="21" data-edge-id="backup">
+        <g data-edge-from="postgres" data-edge-to="backups" data-edge-label="backups, final snapshot" data-edge-key="23" data-edge-id="backup">
           <rect x="374.955" y="934" width="120.39999999999999" height="14" rx="7" class="c-mask c-pill c-pill-security"/>
           <text x="435.155" y="944" class="t-edge-security" font-size="10" font-weight="500" textLength="116.39999999999999" lengthAdjust="spacingAndGlyphs" text-anchor="middle">backups, final snapshot</text>
         </g>
-        <g data-edge-from="backups" data-edge-to="postgres" data-edge-label="restore on cloud-up" data-edge-key="22" data-edge-detail="make cloud-up restores the newest final snapshot. A data mistake is undone with a point-in-time restore to a new instance." data-edge-id="restore">
-          <rect x="388.55499999999995" y="988" width="101.2" height="14" rx="7" class="c-mask c-pill c-pill-dashed"/>
-          <text x="439.155" y="998" class="t-edge-dashed" font-size="10" font-weight="500" textLength="97.2" lengthAdjust="spacingAndGlyphs" text-anchor="middle">restore on cloud-up</text>
+        <g data-edge-from="backups" data-edge-to="postgres" data-edge-label="restore on cloud-up" data-edge-key="24" data-edge-detail="make cloud-up restores the newest final snapshot. A data mistake is undone with a point-in-time restore to a new instance." data-edge-id="restore">
+          <rect x="385.05499999999995" y="988" width="101.2" height="14" rx="7" class="c-mask c-pill c-pill-dashed"/>
+          <text x="435.655" y="998" class="t-edge-dashed" font-size="10" font-weight="500" textLength="97.2" lengthAdjust="spacingAndGlyphs" text-anchor="middle">restore on cloud-up</text>
         </g>
-        <g data-edge-from="alloy" data-edge-to="grafana" data-edge-label="metrics, logs" data-edge-key="23" data-edge-id="telemetry">
-          <rect x="1066.9099999999999" y="851" width="72.4" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
-          <text x="1103.11" y="861" class="t-edge-default" font-size="10" font-weight="500" textLength="68.4" lengthAdjust="spacingAndGlyphs" text-anchor="middle">metrics, logs</text>
+        <g data-edge-from="alloy" data-edge-to="grafana" data-edge-label="metrics, logs" data-edge-key="25" data-edge-id="telemetry">
+          <rect x="1066.9099999999999" y="906" width="72.4" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
+          <text x="1103.11" y="916" class="t-edge-default" font-size="10" font-weight="500" textLength="68.4" lengthAdjust="spacingAndGlyphs" text-anchor="middle">metrics, logs</text>
         </g>
-        <g data-edge-from="grafana" data-edge-to="cloudflare" data-edge-label="probe /api/readyz" data-edge-key="24" data-edge-id="probe">
-          <rect x="20" y="950.78" width="91.6" height="14" rx="7" class="c-mask c-pill c-pill-dashed"/>
-          <text x="65.8" y="960.78" class="t-edge-dashed" font-size="10" font-weight="500" textLength="87.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">probe /api/readyz</text>
+        <g data-edge-from="grafana" data-edge-to="cloudflare" data-edge-label="probe /api/readyz" data-edge-key="26" data-edge-id="probe">
+          <rect x="20" y="1005.78" width="91.6" height="14" rx="7" class="c-mask c-pill c-pill-dashed"/>
+          <text x="65.8" y="1015.78" class="t-edge-dashed" font-size="10" font-weight="500" textLength="87.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">probe /api/readyz</text>
         </g>
-        <g data-edge-from="grafana" data-edge-to="telegram" data-edge-label="alerts, recovery" data-edge-key="25" data-edge-id="alerts">
-          <rect x="607.76" y="1169" width="86.8" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
-          <text x="651.16" y="1179" class="t-edge-default" font-size="10" font-weight="500" textLength="82.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">alerts, recovery</text>
+        <g data-edge-from="grafana" data-edge-to="telegram" data-edge-label="alerts, recovery" data-edge-key="27" data-edge-id="alerts">
+          <rect x="607.76" y="1279" width="86.8" height="14" rx="7" class="c-mask c-pill c-pill-default"/>
+          <text x="651.16" y="1289" class="t-edge-default" font-size="10" font-weight="500" textLength="82.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">alerts, recovery</text>
         </g>
 
         <!-- Boundary labels (foreground masks keep routes out of titles) -->
@@ -1984,37 +2064,37 @@ restore · backups → postgres · restore on cloud-up — make cloud-up restore
           <text data-boundary-label="" x="254.31" y="857.28" class="t-security" font-size="10.8" textLength="328.82197088387096" lengthAdjust="spacingAndGlyphs" font-weight="600">Auto Scaling group · 2 servers in 2 zones · 80 from the ALB</text>
         </g>
 
-        <g data-graph-role="structural-frame-label" data-composition-frame-id="3" data-composition-frame-kind="security-group" data-composition-frame-label="Private subnets · from the servers only">
-          <rect data-graph-role="structural-frame-label-mask" x="645.7925689451613" y="985" width="226.0348621096774" height="17" rx="3" class="c-mask"/>
-          <text data-boundary-label="" x="649.7925689451613" y="997.28" class="t-security" font-size="10.8" textLength="218.0348621096774" lengthAdjust="spacingAndGlyphs" font-weight="600">Private subnets · from the servers only</text>
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="3" data-composition-frame-kind="security-group" data-composition-frame-label="Private subnets in zone a and zone b · from the servers only">
+          <rect data-graph-role="structural-frame-label-mask" x="494.30999999999995" y="1101" width="342.36132632258057" height="17" rx="3" class="c-mask"/>
+          <text data-boundary-label="" x="498.30999999999995" y="1113.28" class="t-security" font-size="10.8" textLength="334.36132632258057" lengthAdjust="spacingAndGlyphs" font-weight="600">Private subnets in zone a and zone b · from the servers only</text>
         </g>
 
         <!-- Legend -->
         <g data-legend="">
-          <text x="40" y="1294" class="t-primary" font-size="12" font-weight="650">Legend</text>
-          <g data-legend-semantic-kind="frontend" data-legend-x="40" data-legend-baseline="1314" data-legend-width="93">
-            <rect x="40" y="1305" width="16" height="10" rx="2.5" class="c-frontend" stroke-width="1"/>
-            <text x="62" y="1314" class="t-muted" font-size="10" font-weight="500">Frontend</text>
+          <text x="40" y="1404" class="t-primary" font-size="12" font-weight="650">Legend</text>
+          <g data-legend-semantic-kind="frontend" data-legend-x="40" data-legend-baseline="1424" data-legend-width="93">
+            <rect x="40" y="1415" width="16" height="10" rx="2.5" class="c-frontend" stroke-width="1"/>
+            <text x="62" y="1424" class="t-muted" font-size="10" font-weight="500">Frontend</text>
           </g>
-          <g data-legend-semantic-kind="backend" data-legend-x="155" data-legend-baseline="1314" data-legend-width="192">
-            <rect x="155" y="1305" width="16" height="10" rx="2.5" class="c-backend" stroke-width="1"/>
-            <text x="177" y="1314" class="t-muted" font-size="10" font-weight="500">App and server processes</text>
+          <g data-legend-semantic-kind="backend" data-legend-x="155" data-legend-baseline="1424" data-legend-width="192">
+            <rect x="155" y="1415" width="16" height="10" rx="2.5" class="c-backend" stroke-width="1"/>
+            <text x="177" y="1424" class="t-muted" font-size="10" font-weight="500">App and server processes</text>
           </g>
-          <g data-legend-semantic-kind="database" data-legend-x="369" data-legend-baseline="1314" data-legend-width="112">
-            <rect x="369" y="1305" width="16" height="10" rx="2.5" class="c-database" stroke-width="1"/>
-            <text x="391" y="1314" class="t-muted" font-size="10" font-weight="500">Data stores</text>
+          <g data-legend-semantic-kind="database" data-legend-x="369" data-legend-baseline="1424" data-legend-width="112">
+            <rect x="369" y="1415" width="16" height="10" rx="2.5" class="c-database" stroke-width="1"/>
+            <text x="391" y="1424" class="t-muted" font-size="10" font-weight="500">Data stores</text>
           </g>
-          <g data-legend-semantic-kind="cloud" data-legend-x="503" data-legend-baseline="1314" data-legend-width="174">
-            <rect x="503" y="1305" width="16" height="10" rx="2.5" class="c-cloud" stroke-width="1"/>
-            <text x="525" y="1314" class="t-muted" font-size="10" font-weight="500">Cloud and CI services</text>
+          <g data-legend-semantic-kind="cloud" data-legend-x="503" data-legend-baseline="1424" data-legend-width="174">
+            <rect x="503" y="1415" width="16" height="10" rx="2.5" class="c-cloud" stroke-width="1"/>
+            <text x="525" y="1424" class="t-muted" font-size="10" font-weight="500">Cloud and CI services</text>
           </g>
-          <g data-legend-semantic-kind="security" data-legend-x="699" data-legend-baseline="1314" data-legend-width="143">
-            <rect x="699" y="1305" width="16" height="10" rx="2.5" class="c-security" stroke-width="1"/>
-            <text x="721" y="1314" class="t-muted" font-size="10" font-weight="500">Edge and secrets</text>
+          <g data-legend-semantic-kind="security" data-legend-x="699" data-legend-baseline="1424" data-legend-width="143">
+            <rect x="699" y="1415" width="16" height="10" rx="2.5" class="c-security" stroke-width="1"/>
+            <text x="721" y="1424" class="t-muted" font-size="10" font-weight="500">Edge and secrets</text>
           </g>
-          <g data-legend-semantic-kind="external" data-legend-x="864" data-legend-baseline="1314" data-legend-width="211">
-            <rect x="864" y="1305" width="16" height="10" rx="2.5" class="c-external" stroke-width="1"/>
-            <text x="886" y="1314" class="t-muted" font-size="10" font-weight="500">People and outside services</text>
+          <g data-legend-semantic-kind="external" data-legend-x="864" data-legend-baseline="1424" data-legend-width="211">
+            <rect x="864" y="1415" width="16" height="10" rx="2.5" class="c-external" stroke-width="1"/>
+            <text x="886" y="1424" class="t-muted" font-size="10" font-weight="500">People and outside services</text>
           </g>
         </g>
-      <text x="16" y="1357" style="white-space: pre; font-size: 13px; fill: var(--text);">1. edge · cloudflare → alb — HTTPS, Cloudflare IPs only — The load balancer's security group admits 443 only from Cloudflare's published address ranges.</text><text x="16" y="1384" style="white-space: pre; font-size: 13px; fill: var(--text);">2. origin · alb → caddy — HTTP to healthy servers — Port 80 on each server admits only the load balancer's security group. A server that fails 3 health checks in a row gets no tr</text><text x="16" y="1403" style="white-space: pre; font-size: 13px; fill: var(--text);">affic.</text><text x="16" y="1430" style="white-space: pre; font-size: 13px; fill: var(--text);">3. runcommand · release → ssm — OIDC role, Run Command — The gha-deploy role trusts only this repository's staging and production environments and may run commands only on instan</text><text x="16" y="1449" style="white-space: pre; font-size: 13px; fill: var(--text);">ces tagged Project=roombook. No AWS key is stored anywhere.</text><text x="16" y="1476" style="white-space: pre; font-size: 13px; fill: var(--text);">4. restore · backups → postgres — restore on cloud-up — make cloud-up restores the newest final snapshot. A data mistake is undone with a point-in-time restore to a new instance.</text><text x="16" y="1503" style="white-space: pre; font-size: 13px; fill: var(--text);">5. employees — Employees — Company employees book rooms from a browser, in the office or at home.</text><text x="16" y="1530" style="white-space: pre; font-size: 13px; fill: var(--text);">6. engineer — DevOps engineer — Signs in with aws login (IAM user with MFA, short-lived credentials, no access keys on disk). Opens pull requests, approves production releases an</text><text x="16" y="1549" style="white-space: pre; font-size: 13px; fill: var(--text);">d runs make cloud-up and make cloud-down.</text><text x="16" y="1576" style="white-space: pre; font-size: 13px; fill: var(--text);">7. cloudflare — Cloudflare — Free plan. Proxied records for rooms.tran-thien.id.vn and rooms-staging.tran-thien.id.vn, HTTPS only, TLS 1.2 or newer, Full (strict) TLS to the load</text><text x="16" y="1595" style="white-space: pre; font-size: 13px; fill: var(--text);"> balancer's ACM certificate. No AWS address is published.</text><text x="16" y="1622" style="white-space: pre; font-size: 13px; fill: var(--text);">8. ci — PR checks — Every pull request: lint, types, unit and integration tests against PostgreSQL 18 and Valkey 9.2, frontend build, image build with Trivy and hadolint, ShellCh</text><text x="16" y="1641" style="white-space: pre; font-size: 13px; fill: var(--text);">eck, actionlint, gitleaks. app-freeze.yml blocks changes to the frozen app code.</text><text x="16" y="1668" style="white-space: pre; font-size: 13px; fill: var(--text);">9. release — Release — On merge to main: builds linux/amd64 images tagged sha-&lt;commit&gt;, Trivy gate, SBOM, push to GHCR, keyless cosign signature. Deploys to staging, smoke-tests,</text><text x="16" y="1687" style="white-space: pre; font-size: 13px; fill: var(--text);"> waits for an engineer's approval, then deploys the same digest to production.</text><text x="16" y="1714" style="white-space: pre; font-size: 13px; fill: var(--text);">10. terraform — Terraform — foundation/ stays between sessions: state bucket, GitHub OIDC roles, the servers' IAM role, Parameter Store names, Cloudflare zone settings, budget. p</text><text x="16" y="1733" style="white-space: pre; font-size: 13px; fill: var(--text);">latform/ is built by make cloud-up and destroyed by make cloud-down: VPC, load balancer and ACM certificate, Auto Scaling group, RDS, ElastiCache, Cloudflare DNS records, nightly</text><text x="16" y="1752" style="white-space: pre; font-size: 13px; fill: var(--text);"> stop. Plans run in infra.yml on every pull request.</text><text x="16" y="1779" style="white-space: pre; font-size: 13px; fill: var(--text);">11. ssm — Systems Manager — GitHub never connects to a server: release.yml asks Run Command to run deploy.sh on the servers, one at a time. Admin shells go through Session Manage</text><text x="16" y="1798" style="white-space: pre; font-size: 13px; fill: var(--text);">r, recorded in CloudTrail. No SSH daemon listens.</text><text x="16" y="1825" style="white-space: pre; font-size: 13px; fill: var(--text);">12. params — Parameter Store — SecureString parameters for each environment's database password, JWT secret, admin password and Telegram values. platform/ adds the database and V</text><text x="16" y="1844" style="white-space: pre; font-size: 13px; fill: var(--text);">alkey hosts and the Valkey AUTH tokens. Read by the servers' IAM role at deploy time and held in memory only.</text><text x="16" y="1871" style="white-space: pre; font-size: 13px; fill: var(--text);">13. alb — Load balancer — Application Load Balancer in both public subnets. Its security group admits 443 only from Cloudflare's address ranges; a public ACM certificate covers b</text><text x="16" y="1890" style="white-space: pre; font-size: 13px; fill: var(--text);">oth names. Only rooms and rooms-staging are forwarded, any other host name gets a 404. Health checks on /healthz every 10 seconds take a failed server out after 30 seconds.</text><text x="16" y="1917" style="white-space: pre; font-size: 13px; fill: var(--text);">14. deploy — deploy.sh — deploy.sh &lt;env&gt; &lt;tag&gt;, on each server in turn: pull the image, refuse it unless release.yml on main signed it, read secrets into memory, migrate once, st</text><text x="16" y="1936" style="white-space: pre; font-size: 13px; fill: var(--text);">art the idle colour, wait for readiness and the right commit, smoke-test it, switch Caddy, smoke-test the public URL, flip back on failure.</text><text x="16" y="1963" style="white-space: pre; font-size: 13px; fill: var(--text);">15. ansible — cloud-init + Ansible — At first boot of every server cloud-init runs ansible-pull from the repository: roles base, docker, caddy, roombook and alloy. A replacement </text><text x="16" y="1982" style="white-space: pre; font-size: 13px; fill: var(--text);">server configures itself the same way. server-config.yml re-runs it through Run Command when ansible/ changes.</text><text x="16" y="2009" style="white-space: pre; font-size: 13px; fill: var(--text);">16. alloy — Grafana Alloy — On every server: scrapes api, worker, Caddy, host and containers, and ships Docker logs with e-mail addresses masked. RDS and ElastiCache metrics come</text><text x="16" y="2028" style="white-space: pre; font-size: 13px; fill: var(--text);"> from CloudWatch.</text><text x="16" y="2055" style="white-space: pre; font-size: 13px; fill: var(--text);">17. caddy — Caddy — Listens on port 80 for the load balancer only. Trusts X-Forwarded-For from the load balancer and CF-Connecting-IP from Cloudflare, adds HSTS and security head</text><text x="16" y="2074" style="white-space: pre; font-size: 13px; fill: var(--text);">ers, blocks /metrics, routes /api/* to the live api colour and the rest to web. /healthz answers the load balancer's health check.</text><text x="16" y="2101" style="white-space: pre; font-size: 13px; fill: var(--text);">18. api — api — Two replicas per colour in each environment, on each server. TRUST_PROXY=1, so the login rate limit sees the real client IP. DB_POOL_MAX 5 in production and 2 in </text><text x="16" y="2120" style="white-space: pre; font-size: 13px; fill: var(--text);">staging keep both servers under the database's connection limit.</text><text x="16" y="2147" style="white-space: pre; font-size: 13px; fill: var(--text);">19. worker — worker — Runs on both servers: BRPOP hands each job to one worker and the reminder query uses FOR UPDATE SKIP LOCKED, so two workers never send the same notice.</text><text x="16" y="2174" style="white-space: pre; font-size: 13px; fill: var(--text);">20. backups — RDS backups — Automated backups give point-in-time restore to any second of the last 7 days. make cloud-down deletes the database with a final snapshot and keeps th</text><text x="16" y="2193" style="white-space: pre; font-size: 13px; fill: var(--text);">e newest three; make cloud-up restores the newest.</text><text x="16" y="2220" style="white-space: pre; font-size: 13px; fill: var(--text);">21. postgres — RDS PostgreSQL 18 — db.t4g.micro, Multi-AZ: a standby in the other zone confirms every write, and RDS fails over to it in 1 to 2 minutes under the same endpoint. S</text><text x="16" y="2239" style="white-space: pre; font-size: 13px; fill: var(--text);">taging and production are separate databases with separate roles. TLS only. Bookings carry an exclusion constraint that makes a double booking impossible.</text><text x="16" y="2266" style="white-space: pre; font-size: 13px; fill: var(--text);">22. valkey — ElastiCache Valkey — One replication group per environment: production a primary and a replica in two zones with automatic failover, staging a single node. TLS in tr</text><text x="16" y="2285" style="white-space: pre; font-size: 13px; fill: var(--text);">ansit and an AUTH token that only Parameter Store holds. Room cache, login counters and the notification queue; nothing in it needs a backup.</text><text x="16" y="2312" style="white-space: pre; font-size: 13px; fill: var(--text);">23. grafana — Grafana Cloud — Free tier. Lives outside AWS, so it still alerts when a zone or the whole environment fails. Synthetic checks probe /api/readyz for both environment</text><text x="16" y="2331" style="white-space: pre; font-size: 13px; fill: var(--text);">s and are paused while the environment is parked.</text></svg>
+      <text x="16" y="1467" style="white-space: pre; font-size: 13px; fill: var(--text);">1. edge · cloudflare → alb — HTTPS, Cloudflare IPs only — The load balancer's security group admits 443 only from Cloudflare's published address ranges.</text><text x="16" y="1494" style="white-space: pre; font-size: 13px; fill: var(--text);">2. origin · alb → caddy — HTTP to healthy servers — Port 80 on each server admits only the load balancer's security group. A server that fails 3 health checks in a row gets no tr</text><text x="16" y="1513" style="white-space: pre; font-size: 13px; fill: var(--text);">affic.</text><text x="16" y="1540" style="white-space: pre; font-size: 13px; fill: var(--text);">3. sync · postgres → standby — synchronous copy — Multi-AZ replication: a write commits only once the standby in zone b has it too.</text><text x="16" y="1567" style="white-space: pre; font-size: 13px; fill: var(--text);">4. repl · valkey → replica — async copy — Asynchronous replication inside the production replication group.</text><text x="16" y="1594" style="white-space: pre; font-size: 13px; fill: var(--text);">5. runcommand · release → ssm — OIDC role, Run Command — The gha-deploy role trusts only this repository's staging and production environments and may run commands only on instan</text><text x="16" y="1613" style="white-space: pre; font-size: 13px; fill: var(--text);">ces tagged Project=roombook. No AWS key is stored anywhere.</text><text x="16" y="1640" style="white-space: pre; font-size: 13px; fill: var(--text);">6. restore · backups → postgres — restore on cloud-up — make cloud-up restores the newest final snapshot. A data mistake is undone with a point-in-time restore to a new instance.</text><text x="16" y="1667" style="white-space: pre; font-size: 13px; fill: var(--text);">7. employees — Employees — Company employees book rooms from a browser, in the office or at home.</text><text x="16" y="1694" style="white-space: pre; font-size: 13px; fill: var(--text);">8. engineer — DevOps engineer — Signs in with aws login (IAM user with MFA, short-lived credentials, no access keys on disk). Opens pull requests, approves production releases an</text><text x="16" y="1713" style="white-space: pre; font-size: 13px; fill: var(--text);">d runs make cloud-up and make cloud-down.</text><text x="16" y="1740" style="white-space: pre; font-size: 13px; fill: var(--text);">9. cloudflare — Cloudflare — Free plan. Proxied records for rooms.tran-thien.id.vn and rooms-staging.tran-thien.id.vn, HTTPS only, TLS 1.2 or newer, Full (strict) TLS to the load</text><text x="16" y="1759" style="white-space: pre; font-size: 13px; fill: var(--text);"> balancer's ACM certificate. No AWS address is published.</text><text x="16" y="1786" style="white-space: pre; font-size: 13px; fill: var(--text);">10. ci — PR checks — Every pull request: lint, types, unit and integration tests against PostgreSQL 18 and Valkey 9.2, frontend build, image build with Trivy and hadolint, ShellC</text><text x="16" y="1805" style="white-space: pre; font-size: 13px; fill: var(--text);">heck, actionlint, gitleaks. app-freeze.yml blocks changes to the frozen app code.</text><text x="16" y="1832" style="white-space: pre; font-size: 13px; fill: var(--text);">11. release — Release — On merge to main: builds linux/amd64 images tagged sha-&lt;commit&gt;, Trivy gate, SBOM, push to GHCR, keyless cosign signature. Deploys to staging, smoke-tests</text><text x="16" y="1851" style="white-space: pre; font-size: 13px; fill: var(--text);">, waits for an engineer's approval, then deploys the same digest to production.</text><text x="16" y="1878" style="white-space: pre; font-size: 13px; fill: var(--text);">12. terraform — Terraform — foundation/ stays between sessions: state bucket, GitHub OIDC roles, the servers' IAM role, Parameter Store names, Cloudflare zone settings, budget. p</text><text x="16" y="1897" style="white-space: pre; font-size: 13px; fill: var(--text);">latform/ is built by make cloud-up and destroyed by make cloud-down: VPC, load balancer and ACM certificate, Auto Scaling group, RDS, ElastiCache, Cloudflare DNS records, nightly</text><text x="16" y="1916" style="white-space: pre; font-size: 13px; fill: var(--text);"> stop. Plans run in infra.yml on every pull request.</text><text x="16" y="1943" style="white-space: pre; font-size: 13px; fill: var(--text);">13. ssm — Systems Manager — GitHub never connects to a server: release.yml asks Run Command to run deploy.sh on the servers, one at a time. Admin shells go through Session Manage</text><text x="16" y="1962" style="white-space: pre; font-size: 13px; fill: var(--text);">r, recorded in CloudTrail. No SSH daemon listens.</text><text x="16" y="1989" style="white-space: pre; font-size: 13px; fill: var(--text);">14. params — Parameter Store — SecureString parameters for each environment's database password, JWT secret, admin password and Telegram values. platform/ adds the database and V</text><text x="16" y="2008" style="white-space: pre; font-size: 13px; fill: var(--text);">alkey hosts and the Valkey AUTH tokens. Read by the servers' IAM role at deploy time and held in memory only.</text><text x="16" y="2035" style="white-space: pre; font-size: 13px; fill: var(--text);">15. alb — Load balancer — Application Load Balancer in both public subnets. Its security group admits 443 only from Cloudflare's address ranges; a public ACM certificate covers b</text><text x="16" y="2054" style="white-space: pre; font-size: 13px; fill: var(--text);">oth names. Only rooms and rooms-staging are forwarded, any other host name gets a 404. Health checks on /healthz every 10 seconds take a failed server out after 30 seconds.</text><text x="16" y="2081" style="white-space: pre; font-size: 13px; fill: var(--text);">16. deploy — deploy.sh — deploy.sh &lt;env&gt; &lt;tag&gt;, on each server in turn: pull the image, refuse it unless release.yml on main signed it, read secrets into memory, migrate once, st</text><text x="16" y="2100" style="white-space: pre; font-size: 13px; fill: var(--text);">art the idle colour, wait for readiness and the right commit, smoke-test it, switch Caddy, smoke-test the public URL, flip back on failure.</text><text x="16" y="2127" style="white-space: pre; font-size: 13px; fill: var(--text);">17. ansible — cloud-init + Ansible — cloud-init installs Ansible and runs ansible-pull from the repository at every boot: roles base, docker, caddy, roombook and alloy, so a repl</text><text x="16" y="2146" style="white-space: pre; font-size: 13px; fill: var(--text);">acement server configures itself. server-config.yml re-runs it on every server, one at a time, through Run Command when ansible/ changes.</text><text x="16" y="2173" style="white-space: pre; font-size: 13px; fill: var(--text);">18. alloy — Grafana Alloy — On every server: scrapes api, worker, Caddy, host and containers, and ships Docker logs with e-mail addresses masked.</text><text x="16" y="2200" style="white-space: pre; font-size: 13px; fill: var(--text);">19. caddy — Caddy — Listens on port 80 for the load balancer only. Trusts X-Forwarded-For from the load balancer and CF-Connecting-IP from Cloudflare, adds HSTS and security head</text><text x="16" y="2219" style="white-space: pre; font-size: 13px; fill: var(--text);">ers, blocks /metrics, routes /api/* to the live api colour and the rest to web. /healthz goes to the live production api: liveness only, so a database failover does not empty the</text><text x="16" y="2238" style="white-space: pre; font-size: 13px; fill: var(--text);"> target group.</text><text x="16" y="2265" style="white-space: pre; font-size: 13px; fill: var(--text);">20. api — api — Two replicas per colour in each environment, on each server. TRUST_PROXY=1, so the login rate limit sees the real client IP. DB_POOL_MAX 5 in production and 2 in </text><text x="16" y="2284" style="white-space: pre; font-size: 13px; fill: var(--text);">staging keep both servers under the database's connection limit.</text><text x="16" y="2311" style="white-space: pre; font-size: 13px; fill: var(--text);">21. worker — worker — Runs on both servers: BRPOP hands each job to one worker and the reminder query uses FOR UPDATE SKIP LOCKED, so two workers never send the same notice.</text><text x="16" y="2338" style="white-space: pre; font-size: 13px; fill: var(--text);">22. backups — RDS backups — Automated backups allow a point-in-time restore to any moment of the last 7 days, up to about 5 minutes ago. make cloud-down deletes the database with</text><text x="16" y="2357" style="white-space: pre; font-size: 13px; fill: var(--text);"> a final snapshot and keeps the newest three; make cloud-up restores the newest.</text><text x="16" y="2384" style="white-space: pre; font-size: 13px; fill: var(--text);">23. postgres — RDS PostgreSQL 18 — db.t4g.micro, Multi-AZ. One instance holds a staging and a production database with separate roles, TLS only. Bookings carry an exclusion const</text><text x="16" y="2403" style="white-space: pre; font-size: 13px; fill: var(--text);">raint that makes a double booking impossible. RDS keeps the master password in Secrets Manager.</text><text x="16" y="2430" style="white-space: pre; font-size: 13px; fill: var(--text);">24. valkey — ElastiCache Valkey — One replication group per environment: production this primary and a replica in zone b with automatic failover, staging a single node. TLS in tr</text><text x="16" y="2449" style="white-space: pre; font-size: 13px; fill: var(--text);">ansit and an AUTH token per environment, kept in Parameter Store and never in the Terraform state. Room cache, login counters and the notification queue; nothing in it needs a ba</text><text x="16" y="2468" style="white-space: pre; font-size: 13px; fill: var(--text);">ckup.</text><text x="16" y="2495" style="white-space: pre; font-size: 13px; fill: var(--text);">25. standby — RDS standby — Confirms every write before it commits. If the primary or its zone fails, RDS promotes the standby in 1 to 2 minutes under the same endpoint, so no co</text><text x="16" y="2514" style="white-space: pre; font-size: 13px; fill: var(--text);">nfirmed booking is lost. It takes no reads.</text><text x="16" y="2541" style="white-space: pre; font-size: 13px; fill: var(--text);">26. replica — Valkey replica — If the primary or its zone fails, ElastiCache promotes the replica within seconds. Replication is asynchronous, so a notice queued at that moment c</text><text x="16" y="2560" style="white-space: pre; font-size: 13px; fill: var(--text);">an be lost; bookings live in PostgreSQL.</text><text x="16" y="2587" style="white-space: pre; font-size: 13px; fill: var(--text);">27. grafana — Grafana Cloud — Free tier. Lives outside AWS, so it still alerts when a zone or the whole environment fails. Reads the load balancer, RDS and ElastiCache metrics fr</text><text x="16" y="2606" style="white-space: pre; font-size: 13px; fill: var(--text);">om CloudWatch through a read-only role. Synthetic checks probe /api/readyz for both environments and are paused while the environment is parked.</text></svg>

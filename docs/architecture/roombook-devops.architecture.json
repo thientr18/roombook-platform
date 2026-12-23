@@ -175,7 +175,7 @@
       "label": "Parameter Store",
       "sublabel": "secrets, desired release",
       "icon": "lock",
-      "detail": "SecureString parameters for each environment's database password, JWT secret, admin password and Telegram values, and the desired release of each environment. platform/ adds the database and Valkey hosts and the Valkey AUTH tokens. Terraform creates the names; an engineer or make params-generate sets the values, which never reach the state.",
+      "detail": "SecureString parameters for each environment's database password, JWT secret, admin password and Telegram values, and the desired release of each environment. platform/ adds the database and Valkey hosts and the Valkey AUTH tokens. /roombook/operator/ keeps the Cloudflare token Terraform uses, which the servers cannot read. Terraform creates the names; an engineer or make params-generate sets the values, which never reach the state.",
       "pos": [
         620,
         260
@@ -199,7 +199,7 @@
         180,
         72
       ],
-      "detail": "Automated backups give point-in-time restore to any second of the last 7 days. make cloud-down deletes the database with a final snapshot and keeps the newest three; make cloud-up restores the newest.",
+      "detail": "Automated backups allow a point-in-time restore to any moment of the last 7 days, up to about 5 minutes ago. make cloud-down deletes the database with a final snapshot and keeps the newest three; make cloud-up restores the newest.",
       "pos": [
         1530,
         740
@@ -211,7 +211,7 @@
       "label": "cloud-init + Ansible",
       "sublabel": "ansible-pull at every boot",
       "icon": "doc",
-      "detail": "At first boot of every server cloud-init runs ansible-pull from the repository: roles base, docker, caddy, roombook and alloy. A replacement server configures itself the same way. server-config.yml re-runs it through Run Command when ansible/ changes.",
+      "detail": "cloud-init installs Ansible and runs ansible-pull from the repository at every boot: roles base, docker, caddy, roombook and alloy, so a replacement server configures itself. server-config.yml re-runs it on every server, one at a time, through Run Command when ansible/ changes.",
       "pos": [
         910,
         260
@@ -248,7 +248,7 @@
       "label": "Caddy",
       "sublabel": "HTTP from the ALB, blue/green",
       "icon": "gateway",
-      "detail": "Listens on port 80 for the load balancer only. Trusts X-Forwarded-For from the load balancer and CF-Connecting-IP from Cloudflare, adds HSTS and security headers, blocks /metrics, routes /api/* to the live api colour and the rest to web. /healthz answers the load balancer's health check.",
+      "detail": "Listens on port 80 for the load balancer only. Trusts X-Forwarded-For from the load balancer and CF-Connecting-IP from Cloudflare, adds HSTS and security headers, blocks /metrics, routes /api/* to the live api colour and the rest to web. /healthz goes to the live production api: liveness only, so a database failover does not empty the target group.",
       "pos": [
         1200,
         260
@@ -303,7 +303,7 @@
       "type": "database",
       "label": "RDS PostgreSQL 18",
       "sublabel": "Multi-AZ, a database per env",
-      "detail": "db.t4g.micro, Multi-AZ: a standby in the other zone confirms every write, and RDS fails over to it in 1 to 2 minutes under the same endpoint. Staging and production are separate databases with separate roles. TLS only. Bookings carry an exclusion constraint that makes a double booking impossible.",
+      "detail": "db.t4g.micro, Multi-AZ: a standby in the other zone confirms every write, and RDS fails over to it in 1 to 2 minutes under the same endpoint. Staging and production are separate databases with separate roles. TLS only. RDS keeps the master password in Secrets Manager.",
       "pos": [
         1530,
         580
@@ -330,7 +330,7 @@
         "url": "https://raw.githubusercontent.com/awslabs/aws-icons-for-plantuml/e26e2c05daf8b6bc4c764669fc2be04c314ccb8c/dist/Database/ElastiCacheElastiCacheforValkey.png",
         "sha256": "14ecd5fcc6424d478fedcb48fe6109099c8a3bfddcde994ea466aa6cae41a5e2"
       },
-      "detail": "One replication group per environment: production a primary and a replica in two zones with automatic failover, staging a single node. TLS in transit and an AUTH token that only Parameter Store holds. Room cache, login counters and the notification queue; nothing in it needs a backup.",
+      "detail": "One replication group per environment: production a primary and a replica in two zones with automatic failover, staging a single node. TLS in transit and an AUTH token per environment, kept in Parameter Store and never in the Terraform state. Room cache, login counters and the notification queue; nothing in it needs a backup.",
       "pos": [
         1530,
         420
@@ -342,7 +342,7 @@
       "label": "Grafana Alloy",
       "sublabel": "metrics and logs agent",
       "icon": "eye",
-      "detail": "On every server: scrapes api, worker, Caddy, host and containers, and ships Docker logs with e-mail addresses masked. RDS and ElastiCache metrics come from CloudWatch.",
+      "detail": "On every server: scrapes api, worker, Caddy, host and containers, and ships Docker logs with e-mail addresses masked.",
       "pos": [
         1200,
         580
@@ -359,7 +359,7 @@
       "label": "Grafana Cloud",
       "sublabel": "dashboards, checks, alerts",
       "icon": "chart",
-      "detail": "Free tier. Lives outside AWS, so it still alerts when a zone or the whole environment fails. Synthetic checks probe /api/readyz for both environments and are paused while the environment is parked.",
+      "detail": "Free tier. Lives outside AWS, so it still alerts when a zone or the whole environment fails. Reads the load balancer, RDS and ElastiCache metrics from CloudWatch through a read-only role. Synthetic checks probe /api/readyz for both environments and are paused while the environment is parked.",
       "pos": [
         1200,
         900
