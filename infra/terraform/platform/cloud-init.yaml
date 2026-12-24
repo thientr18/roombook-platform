@@ -1,10 +1,10 @@
 #cloud-config
-# Day 2: the bare minimum. Day 3 adds ansible-pull, which configures everything else from Git.
+# The bare minimum at first boot. ansible-pull, from this repository, configures the rest.
 #
-# Ubuntu's AMI already runs the SSM agent (snap amazon-ssm-agent). There is no key pair and the
-# security group has no port 22; the SSH daemon is stopped as well, so nothing listens for it.
+# Ubuntu's AMI already runs the SSM agent (snap amazon-ssm-agent). There is no key pair and no
+# security group opens port 22; the SSH daemon is stopped as well, so nothing listens for it.
+# Each server keeps the host name EC2 gives it (ip-10-20-0-12), so logs and metrics tell the two apart.
 
-hostname: roombook
 timezone: Asia/Ho_Chi_Minh
 
 runcmd:

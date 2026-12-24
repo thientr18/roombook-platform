@@ -1,9 +1,35 @@
-# terraform test: runs offline against mocked providers, so it proves what the code asks AWS
-# for, without an account. make tf-check and infra.yml run it.
+# terraform test: runs offline against mocked AWS and Cloudflare providers, so it proves what the
+# code asks for without an account. make tf-check and infra.yml run it. The runs that compare one
+# resource's ID with another's use command = apply: the mocks invent the IDs only then.
 
 mock_provider "aws" {
   mock_data "aws_iam_policy_document" {
     defaults = { json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}" }
+  }
+  # Real-looking ARNs and names where other resources validate them.
+  mock_resource "aws_lb" {
+    defaults = {
+      arn      = "arn:aws:elasticloadbalancing:ap-southeast-1:123456789012:loadbalancer/app/roombook/0123456789abcdef"
+      dns_name = "roombook-0123456789.ap-southeast-1.elb.amazonaws.com"
+    }
+  }
+  mock_resource "aws_lb_target_group" {
+    defaults = { arn = "arn:aws:elasticloadbalancing:ap-southeast-1:123456789012:targetgroup/roombook-servers/0123456789abcdef" }
+  }
+  mock_resource "aws_lb_listener" {
+    defaults = { arn = "arn:aws:elasticloadbalancing:ap-southeast-1:123456789012:listener/app/roombook/0123456789abcdef/fedcba9876543210" }
+  }
+  mock_resource "aws_launch_template" {
+    defaults = { id = "lt-0123456789abcdef0", latest_version = 1 }
+  }
+  mock_resource "aws_iam_role" {
+    defaults = { arn = "arn:aws:iam::123456789012:role/roombook-nightly-stop" }
+  }
+  mock_resource "aws_db_instance" {
+    defaults = {
+      arn     = "arn:aws:rds:ap-southeast-1:123456789012:db:roombook"
+      address = "roombook.abcdefghijkl.ap-southeast-1.rds.amazonaws.com"
+    }
   }
   override_data {
     target = data.aws_ssm_parameter.ubuntu
@@ -21,6 +47,21 @@ mock_provider "aws" {
     target = data.aws_iam_instance_profile.server
     values = { name = "roombook-server" }
   }
+  override_data {
+    target = data.aws_default_tags.current
+    values = { tags = { Project = "roombook", Environment = "shared", Owner = "thien", ManagedBy = "terraform/platform" } }
+  }
+  # What ACM returns once the certificate exists: one CNAME to create per host name.
+  override_resource {
+    target = aws_acm_certificate.app
+    values = {
+      arn = "arn:aws:acm:ap-southeast-1:123456789012:certificate/00000000-0000-0000-0000-000000000000"
+      domain_validation_options = [
+        { domain_name = "rooms.tran-thien.id.vn", resource_record_name = "_a1.rooms.tran-thien.id.vn.", resource_record_type = "CNAME", resource_record_value = "_b1.acm-validations.aws." },
+        { domain_name = "rooms-staging.tran-thien.id.vn", resource_record_name = "_a2.rooms-staging.tran-thien.id.vn.", resource_record_type = "CNAME", resource_record_value = "_b2.acm-validations.aws." },
+      ]
+    }
+  }
 }
 
 mock_provider "cloudflare" {
@@ -34,43 +75,98 @@ mock_provider "cloudflare" {
   }
 }
 
-run "server_is_closed_and_hardened" {
+run "edge_admits_only_cloudflare" {
   command = plan
 
   assert {
-    condition     = length(aws_vpc_security_group_ingress_rule.https_from_cloudflare) == 3
+    condition     = length(aws_vpc_security_group_ingress_rule.alb_https_from_cloudflare) == 3
     error_message = "One ingress rule per Cloudflare range, and nothing else."
   }
   assert {
     condition = alltrue([
-      for r in aws_vpc_security_group_ingress_rule.https_from_cloudflare :
-      r.from_port == 443 && r.to_port == 443 && r.ip_protocol == "tcp"
+      for r in aws_vpc_security_group_ingress_rule.alb_https_from_cloudflare :
+      r.from_port == 443 && r.to_port == 443 && r.ip_protocol == "tcp" && r.cidr_ipv4 != "0.0.0.0/0"
     ])
-    error_message = "Ingress must be TCP 443 only."
+    error_message = "The load balancer admits TCP 443 from Cloudflare's ranges only, never the whole internet."
   }
   assert {
-    condition     = !contains([for r in aws_vpc_security_group_ingress_rule.https_from_cloudflare : r.cidr_ipv4], "0.0.0.0/0")
-    error_message = "Ingress must never be open to the whole internet."
+    condition     = aws_lb_listener.https.protocol == "HTTPS" && aws_lb_listener.https.ssl_policy == "ELBSecurityPolicy-TLS13-1-2-2021-06"
+    error_message = "HTTPS only, TLS 1.2 or newer."
   }
   assert {
-    condition     = toset([for r in aws_vpc_security_group_egress_rule.out : r.from_port]) == toset([80, 443])
-    error_message = "Egress is HTTP and HTTPS only."
+    condition     = aws_lb_listener.https.default_action[0].fixed_response[0].status_code == "404"
+    error_message = "A host name that is not RoomBook's gets a 404."
   }
   assert {
-    condition     = aws_instance.server.metadata_options[0].http_tokens == "required"
-    error_message = "IMDSv2 must be required."
+    condition     = toset(flatten([for c in aws_lb_listener_rule.app.condition : c.host_header[0].values])) == toset(["rooms.tran-thien.id.vn", "rooms-staging.tran-thien.id.vn"])
+    error_message = "Only RoomBook's two host names are forwarded to the servers."
   }
   assert {
-    condition     = aws_instance.server.metadata_options[0].http_put_response_hop_limit == 2
-    error_message = "Containers need a metadata hop limit of 2."
+    condition     = aws_lb.app.drop_invalid_header_fields && !aws_lb.app.internal
+    error_message = "Invalid headers are dropped at the load balancer."
   }
   assert {
-    condition     = aws_instance.server.root_block_device[0].encrypted && aws_instance.server.root_block_device[0].volume_type == "gp3"
+    condition     = aws_lb_target_group.servers.health_check[0].path == "/healthz" && aws_lb_target_group.servers.deregistration_delay == "30"
+    error_message = "Health checks on /healthz; a leaving server is drained for 30 seconds, not 300."
+  }
+}
+
+run "servers_are_closed_and_hardened" {
+  command = apply
+
+  assert {
+    condition = (
+      aws_vpc_security_group_ingress_rule.server_from_alb.referenced_security_group_id == aws_security_group.alb.id &&
+      aws_vpc_security_group_ingress_rule.server_from_alb.from_port == 80 &&
+      aws_vpc_security_group_ingress_rule.server_from_alb.to_port == 80
+    )
+    error_message = "The servers admit port 80 from the load balancer and nothing else."
+  }
+  assert {
+    condition     = toset([for r in aws_vpc_security_group_egress_rule.server_out : r.from_port]) == toset([80, 443])
+    error_message = "Outbound to the internet is HTTP and HTTPS only."
+  }
+  assert {
+    condition = (
+      aws_vpc_security_group_egress_rule.server_to_data["postgres"].referenced_security_group_id == aws_security_group.database.id &&
+      aws_vpc_security_group_egress_rule.server_to_data["valkey"].referenced_security_group_id == aws_security_group.cache.id
+    )
+    error_message = "The servers reach PostgreSQL and Valkey through their security groups, not by address."
+  }
+  assert {
+    condition     = aws_launch_template.server.metadata_options[0].http_tokens == "required" && aws_launch_template.server.metadata_options[0].http_put_response_hop_limit == 1
+    error_message = "IMDSv2 only, with a hop limit of 1 so containers cannot reach the instance role."
+  }
+  assert {
+    condition     = aws_launch_template.server.credit_specification[0].cpu_credits == "unlimited"
+    error_message = "A server built every session starts with no CPU credits; standard mode would throttle its first boot."
+  }
+  assert {
+    condition     = aws_launch_template.server.block_device_mappings[0].ebs[0].encrypted == "true" && aws_launch_template.server.block_device_mappings[0].ebs[0].volume_type == "gp3"
     error_message = "The root volume must be encrypted gp3."
   }
   assert {
-    condition     = aws_instance.server.instance_type == "t3a.medium" && aws_instance.server.credit_specification[0].cpu_credits == "standard"
-    error_message = "t3a.medium with standard CPU credits."
+    condition     = one([for t in aws_launch_template.server.tag_specifications : t.tags if t.resource_type == "instance"])["Project"] == "roombook"
+    error_message = "The servers carry the Project tag the deploy role looks for."
+  }
+  assert {
+    condition = (
+      aws_autoscaling_group.servers.min_size == 2 && aws_autoscaling_group.servers.desired_capacity == 2 &&
+      aws_autoscaling_group.servers.max_size == 3
+    )
+    error_message = "Two servers, with room for a third during a replacement."
+  }
+  assert {
+    condition     = toset(aws_autoscaling_group.servers.vpc_zone_identifier) == toset([for s in aws_subnet.public : s.id])
+    error_message = "The servers spread over both public subnets, one zone each."
+  }
+  assert {
+    condition     = toset(aws_autoscaling_group.servers.target_group_arns) == toset([aws_lb_target_group.servers.arn])
+    error_message = "Every server registers with the load balancer."
+  }
+  assert {
+    condition     = aws_autoscaling_group.servers.instance_refresh[0].preferences[0].min_healthy_percentage == 100
+    error_message = "A rolling replacement never drops below two serving servers."
   }
   assert {
     condition     = alltrue([for s in aws_subnet.public : !s.map_public_ip_on_launch])
@@ -78,20 +174,142 @@ run "server_is_closed_and_hardened" {
   }
   assert {
     condition     = join(",", sort(keys(aws_subnet.public))) == "ap-southeast-1a,ap-southeast-1b"
-    error_message = "Two subnets, in the first two zones by name."
+    error_message = "Two zones, the first two by name."
   }
 }
 
-run "dns_is_proxied" {
-  command = plan
+run "data_services_are_private_and_redundant" {
+  command = apply
 
   assert {
-    condition     = alltrue([for r in cloudflare_dns_record.app : r.proxied && r.type == "A" && r.ttl == 1])
-    error_message = "Every record must be proxied, so the server's address stays hidden."
+    condition = alltrue([
+      for a in aws_route_table_association.private : a.route_table_id == aws_route_table.private.id
+    ]) && aws_route.internet.route_table_id == aws_route_table.public.id
+    error_message = "The private subnets use a route table without a route to the internet."
+  }
+  assert {
+    condition = (
+      toset(aws_db_subnet_group.main.subnet_ids) == toset([for s in aws_subnet.private : s.id]) &&
+      toset(aws_elasticache_subnet_group.main.subnet_ids) == toset([for s in aws_subnet.private : s.id])
+    )
+    error_message = "PostgreSQL and Valkey live in the private subnets only."
+  }
+  assert {
+    condition = (
+      aws_vpc_security_group_ingress_rule.database_from_servers.referenced_security_group_id == aws_security_group.server.id &&
+      aws_vpc_security_group_ingress_rule.database_from_servers.from_port == 5432 &&
+      aws_vpc_security_group_ingress_rule.cache_from_servers.referenced_security_group_id == aws_security_group.server.id &&
+      aws_vpc_security_group_ingress_rule.cache_from_servers.from_port == 6379
+    )
+    error_message = "Only the servers reach PostgreSQL (5432) and Valkey (6379)."
+  }
+  assert {
+    condition = (
+      aws_db_instance.main.multi_az && aws_db_instance.main.storage_encrypted &&
+      !aws_db_instance.main.publicly_accessible && aws_db_instance.main.engine_version == "18"
+    )
+    error_message = "PostgreSQL 18, Multi-AZ, encrypted and private."
+  }
+  assert {
+    condition     = aws_db_instance.main.manage_master_user_password && aws_db_instance.main.password == null
+    error_message = "RDS keeps the admin password in Secrets Manager; Terraform never sees it."
+  }
+  assert {
+    condition = (
+      !aws_db_instance.main.skip_final_snapshot &&
+      startswith(aws_db_instance.main.final_snapshot_identifier, "roombook-final-") &&
+      aws_db_instance.main.backup_retention_period == 7
+    )
+    error_message = "Every delete leaves a final snapshot, and point-in-time restore covers 7 days."
+  }
+  assert {
+    condition     = one([for p in aws_db_parameter_group.postgres.parameter : p.value if p.name == "rds.force_ssl"]) == "1"
+    error_message = "PostgreSQL refuses connections without TLS."
+  }
+  assert {
+    condition = (
+      aws_elasticache_replication_group.cache["production"].num_cache_clusters == 2 &&
+      aws_elasticache_replication_group.cache["production"].automatic_failover_enabled &&
+      aws_elasticache_replication_group.cache["production"].multi_az_enabled
+    )
+    error_message = "Production's Valkey has a replica in the other zone and fails over on its own."
+  }
+  assert {
+    condition = (
+      aws_elasticache_replication_group.cache["staging"].num_cache_clusters == 1 &&
+      !aws_elasticache_replication_group.cache["staging"].automatic_failover_enabled
+    )
+    error_message = "Staging's Valkey is a single node."
+  }
+  assert {
+    condition = alltrue([
+      for c in aws_elasticache_replication_group.cache :
+      c.engine == "valkey" && c.transit_encryption_enabled && c.transit_encryption_mode == "required" && c.at_rest_encryption_enabled && c.auth_token == null
+    ])
+    error_message = "Valkey requires TLS, encrypts its disks, and its AUTH token is never stored in the state."
+  }
+  assert {
+    condition     = alltrue([for p in aws_ssm_parameter.valkey_auth_token : p.type == "SecureString" && p.value_wo_version == 1])
+    error_message = "The servers read each AUTH token from an encrypted parameter written once per session."
+  }
+}
+
+run "restores_the_snapshot_cloud_up_passes" {
+  command   = plan
+  state_key = "restore" # a fresh state: the runs above already "created" the database
+
+  variables {
+    restore_snapshot = "roombook-final-0a1b2c3d"
+  }
+
+  assert {
+    condition     = aws_db_instance.main.snapshot_identifier == "roombook-final-0a1b2c3d"
+    error_message = "PostgreSQL is created from the snapshot cloud-up passes."
+  }
+}
+
+run "rejects_a_bad_snapshot_name" {
+  command = plan
+
+  variables {
+    restore_snapshot = "not a snapshot"
+  }
+
+  expect_failures = [var.restore_snapshot]
+}
+
+run "rejects_zero_servers" {
+  command = plan
+
+  variables {
+    server_count = 0
+  }
+
+  expect_failures = [var.server_count]
+}
+
+run "dns_points_at_the_load_balancer" {
+  command = apply
+
+  assert {
+    condition = alltrue([
+      for r in cloudflare_dns_record.app : r.proxied && r.type == "CNAME" && r.ttl == 1 && r.content == aws_lb.app.dns_name
+    ])
+    error_message = "Both host names are proxied CNAMEs to the load balancer."
   }
   assert {
     condition     = join(",", sort([for r in cloudflare_dns_record.app : r.name])) == "rooms-staging.tran-thien.id.vn,rooms.tran-thien.id.vn"
     error_message = "Production is rooms, staging is rooms-staging, one level deep."
+  }
+  assert {
+    condition     = aws_acm_certificate.app.domain_name == "rooms.tran-thien.id.vn" && toset(aws_acm_certificate.app.subject_alternative_names) == toset(["rooms-staging.tran-thien.id.vn"])
+    error_message = "One certificate covers both host names."
+  }
+  assert {
+    condition = alltrue([
+      for r in cloudflare_dns_record.acm_validation : !r.proxied && r.type == "CNAME" && endswith(r.content, "acm-validations.aws")
+    ]) && length(cloudflare_dns_record.acm_validation) == 2
+    error_message = "One DNS-only validation record per host name, so ACM can see it."
   }
 }
 
@@ -99,11 +317,20 @@ run "nightly_stop" {
   command = plan
 
   assert {
-    condition     = aws_scheduler_schedule.nightly_stop.schedule_expression == "cron(0 23 * * ? *)" && aws_scheduler_schedule.nightly_stop.schedule_expression_timezone == "Asia/Ho_Chi_Minh"
-    error_message = "The server stops at 23:00 Vietnam time."
+    condition = (
+      aws_scheduler_schedule.nightly_stop.schedule_expression == "cron(0 23 * * ? *)" &&
+      aws_scheduler_schedule.nightly_stop.schedule_expression_timezone == "Asia/Ho_Chi_Minh" &&
+      aws_scheduler_schedule.nightly_stop.target[0].arn == "arn:aws:scheduler:::aws-sdk:rds:stopDBInstance"
+    )
+    error_message = "EventBridge Scheduler stops the database at 23:00 Vietnam time."
   }
   assert {
-    condition     = aws_scheduler_schedule.nightly_stop.target[0].arn == "arn:aws:scheduler:::aws-sdk:ec2:stopInstances"
-    error_message = "The schedule calls ec2:StopInstances."
+    condition = (
+      aws_autoscaling_schedule.nightly_stop.recurrence == "0 23 * * *" &&
+      aws_autoscaling_schedule.nightly_stop.time_zone == "Asia/Ho_Chi_Minh" &&
+      aws_autoscaling_schedule.nightly_stop.desired_capacity == 0 &&
+      aws_autoscaling_schedule.nightly_stop.min_size == 0
+    )
+    error_message = "The servers go to zero at 23:00 Vietnam time."
   }
 }

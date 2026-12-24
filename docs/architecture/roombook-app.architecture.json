@@ -3,7 +3,7 @@
   "diagram_type": "architecture",
   "meta": {
     "title": "RoomBook app: request path, bookings and notices",
-    "subtitle": "The same containers run on a laptop with make up and in each environment on AWS",
+    "subtitle": "The same containers run on a laptop with make up and on every server on AWS, where RDS and ElastiCache hold the data",
     "locale": "en",
     "output": "roombook-app.html",
     "quality_profile": "showcase",
@@ -58,7 +58,7 @@
       "label": "Caddy",
       "sublabel": "reverse proxy, request ID",
       "icon": "gateway",
-      "detail": "Sends /api/* to api and everything else to web, adds the X-Request-Id that api writes into its log, and answers 404 for /metrics so metrics never leave the server. On AWS it also holds the origin certificate and the blue/green switch: see the DevOps part.",
+      "detail": "Sends /api/* to api and everything else to web, adds the X-Request-Id that api writes into its log, and answers 404 for /metrics so metrics never leave the server. On AWS it runs on every server behind the load balancer and holds the blue/green switch: see the DevOps part.",
       "pos": [
         380,
         100
@@ -98,7 +98,7 @@
       "label": "api",
       "sublabel": "Express, stateless",
       "icon": "backend",
-      "detail": "Routes /api/auth, /api/rooms and /api/bookings, plus /api/healthz, /api/readyz (PostgreSQL and Redis must answer within 2 s), /api/version and /metrics. Checks the JWT without a session store, so any replica can answer any request: make up runs one, and each environment on AWS runs two per colour.",
+      "detail": "Routes /api/auth, /api/rooms and /api/bookings, plus /api/healthz, /api/readyz (PostgreSQL and Valkey must answer within 2 s), /api/version and /metrics. Checks the JWT without a session store, so any replica can answer any request: make up runs one, and on AWS every server runs two per colour of each environment.",
       "pos": [
         380,
         380
@@ -132,7 +132,7 @@
       "label": "PostgreSQL 18",
       "sublabel": "users, rooms, bookings",
       "icon": "database",
-      "detail": "The only state that must be backed up. The bookings_no_overlap EXCLUDE constraint (btree_gist) refuses two confirmed bookings of one room whose times overlap. Passwords are stored as scrypt hashes.",
+      "detail": "The only state that must be kept: on AWS it is RDS Multi-AZ, with 7 days of point-in-time restore and a final snapshot at cloud-down. The bookings_no_overlap EXCLUDE constraint (btree_gist) refuses two confirmed bookings of one room whose times overlap. Passwords are stored as scrypt hashes.",
       "pos": [
         380,
         660
@@ -158,7 +158,10 @@
         190,
         72
       ],
-      "brand": "redis"
+      "brand": {
+        "url": "https://raw.githubusercontent.com/valkey-io/valkey-io.github.io/db0556713a0403175c507bd11ba4a943b1caddc9/static/img/favicon/android-chrome-192x192.png",
+        "sha256": "925b46ccc9e318c938f51fe3e193e93e2be8de2cdd3d089b6dbc7074d2f29f2b"
+      }
     },
     {
       "id": "limits",
@@ -166,7 +169,7 @@
       "label": "Failed logins",
       "sublabel": "per IP and e-mail, 5 in 15 min",
       "icon": "lock",
-      "detail": "Key roombook:login-fail:<ip>:<email>. The sixth try inside the window gets 429 with Retry-After; a good login deletes the key. Kept in Redis so every api replica sees the same count.",
+      "detail": "Key roombook:login-fail:<ip>:<email>. The sixth try inside the window gets 429 with Retry-After; a good login deletes the key. Kept in Valkey so every api replica on every server sees the same count.",
       "pos": [
         820,
         240
@@ -175,13 +178,16 @@
         190,
         72
       ],
-      "brand": "redis"
+      "brand": {
+        "url": "https://raw.githubusercontent.com/valkey-io/valkey-io.github.io/db0556713a0403175c507bd11ba4a943b1caddc9/static/img/favicon/android-chrome-192x192.png",
+        "sha256": "925b46ccc9e318c938f51fe3e193e93e2be8de2cdd3d089b6dbc7074d2f29f2b"
+      }
     },
     {
       "id": "queue",
       "type": "messagebus",
       "label": "Notification queue",
-      "sublabel": "Redis list, LPUSH and BRPOP",
+      "sublabel": "Valkey list, LPUSH and BRPOP",
       "icon": "queue",
       "detail": "Key roombook:notifications. api pushes booking.created and booking.cancelled jobs; the worker pushes booking.reminder jobs and retries.",
       "pos": [
@@ -192,7 +198,10 @@
         190,
         72
       ],
-      "brand": "redis"
+      "brand": {
+        "url": "https://raw.githubusercontent.com/valkey-io/valkey-io.github.io/db0556713a0403175c507bd11ba4a943b1caddc9/static/img/favicon/android-chrome-192x192.png",
+        "sha256": "925b46ccc9e318c938f51fe3e193e93e2be8de2cdd3d089b6dbc7074d2f29f2b"
+      }
     },
     {
       "id": "dead",
@@ -209,7 +218,10 @@
         190,
         72
       ],
-      "brand": "redis"
+      "brand": {
+        "url": "https://raw.githubusercontent.com/valkey-io/valkey-io.github.io/db0556713a0403175c507bd11ba4a943b1caddc9/static/img/favicon/android-chrome-192x192.png",
+        "sha256": "925b46ccc9e318c938f51fe3e193e93e2be8de2cdd3d089b6dbc7074d2f29f2b"
+      }
     },
     {
       "id": "worker",
@@ -217,7 +229,7 @@
       "label": "worker",
       "sublabel": "queue loop and reminder loop",
       "icon": "clock",
-      "detail": "Takes one job at a time with BRPOP and waits 2 s, then 4 s (8 s at most) before each retry of a failed send. Every 60 s it marks the bookings that start within 15 minutes and queues one reminder each. /healthz turns 503 when the queue loop has been stuck for 2 minutes.",
+      "detail": "Takes one job at a time with BRPOP and waits 2 s, then 4 s (8 s at most) before each retry of a failed send. Every 60 s it marks the bookings that start within 15 minutes and queues one reminder each. /healthz turns 503 when the queue loop has been stuck for 2 minutes. On AWS a worker runs on every server: BRPOP hands each job to one of them.",
       "pos": [
         1220,
         520
@@ -249,7 +261,7 @@
   "boundaries": [
     {
       "kind": "region",
-      "label": "Redis 8",
+      "label": "Valkey 9.2",
       "wraps": [
         "cache",
         "limits",
@@ -363,25 +375,25 @@
       "dot": "rose",
       "title": "No double booking",
       "items": [
-        "PostgreSQL refuses overlapping bookings of one room, even from two replicas at once.",
+        "PostgreSQL refuses overlapping bookings of one room, even from two servers at once.",
         "api turns that refusal into 409 Conflict.",
         "Bookings use 15-minute slots, last 15 minutes to 4 hours, and start up to 60 days ahead."
       ]
     },
     {
       "dot": "cyan",
-      "title": "Any replica can answer",
+      "title": "Any server can answer",
       "items": [
         "The JWT is checked without a session store.",
-        "Failed logins are counted in Redis, so the limit holds across replicas.",
-        "Redis needs no backup: the cache refills, and only unsent notices are lost."
+        "Failed logins are counted in Valkey, so the limit holds across servers.",
+        "Valkey needs no backup: the cache refills, and only unsent notices are lost."
       ]
     },
     {
       "dot": "emerald",
       "title": "Notices never block a booking",
       "items": [
-        "The booking is saved before its notice is queued; a Redis error is only logged.",
+        "The booking is saved before its notice is queued; a Valkey error is only logged.",
         "A failed send is retried with backoff, then kept as a dead letter.",
         "FOR UPDATE SKIP LOCKED: two workers never send the same reminder."
       ]

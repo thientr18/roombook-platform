@@ -1,5 +1,9 @@
-# Safety net: stop the server every night in case make cloud-down was forgotten. A stopped
-# instance pays only for its disk (about 0.10 USD a day instead of 1.35 USD).
+# Safety net in case make cloud-down was forgotten: at 23:00 the servers go to zero (servers.tf)
+# and EventBridge Scheduler stops the database. The load balancer and Valkey cannot be stopped
+# and keep billing about 0.10 USD an hour until make cloud-down; the budget alert catches that.
+# RDS starts a stopped instance by itself after 7 days.
+
+data "aws_caller_identity" "current" {}
 
 data "aws_iam_policy_document" "scheduler_assume" {
   statement {
@@ -16,32 +20,30 @@ data "aws_iam_policy_document" "scheduler_assume" {
   }
 }
 
-data "aws_caller_identity" "current" {}
-
 resource "aws_iam_role" "nightly_stop" {
   name               = "${var.project}-nightly-stop"
-  description        = "EventBridge Scheduler: stop the RoomBook server at night"
+  description        = "EventBridge Scheduler: stop the RoomBook database at night"
   assume_role_policy = data.aws_iam_policy_document.scheduler_assume.json
 }
 
 data "aws_iam_policy_document" "nightly_stop" {
   statement {
-    actions   = ["ec2:StopInstances"]
-    resources = [aws_instance.server.arn]
+    actions   = ["rds:StopDBInstance"]
+    resources = [aws_db_instance.main.arn]
   }
 }
 
 resource "aws_iam_role_policy" "nightly_stop" {
-  name   = "stop-roombook-server"
+  name   = "stop-roombook-database"
   role   = aws_iam_role.nightly_stop.id
   policy = data.aws_iam_policy_document.nightly_stop.json
 }
 
 resource "aws_scheduler_schedule" "nightly_stop" {
   name        = "${var.project}-nightly-stop"
-  description = "Stop the RoomBook server if it is still running"
+  description = "Stop the RoomBook database if it is still running"
 
-  schedule_expression          = var.nightly_stop.cron
+  schedule_expression          = "cron(0 ${var.nightly_stop.hour} * * ? *)"
   schedule_expression_timezone = var.nightly_stop.timezone
 
   flexible_time_window {
@@ -49,10 +51,10 @@ resource "aws_scheduler_schedule" "nightly_stop" {
   }
 
   target {
-    # Universal target: EventBridge Scheduler calls the EC2 API itself, no Lambda needed.
-    arn      = "arn:aws:scheduler:::aws-sdk:ec2:stopInstances"
+    # Universal target: EventBridge Scheduler calls the RDS API itself, no Lambda needed.
+    arn      = "arn:aws:scheduler:::aws-sdk:rds:stopDBInstance"
     role_arn = aws_iam_role.nightly_stop.arn
-    input    = jsonencode({ InstanceIds = [aws_instance.server.id] })
+    input    = jsonencode({ DbInstanceIdentifier = aws_db_instance.main.identifier })
 
     retry_policy {
       maximum_retry_attempts = 3

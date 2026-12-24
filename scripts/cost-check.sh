@@ -33,8 +33,22 @@ check "public IPv4 addresses on network interfaces" ec2 describe-network-interfa
 check "NAT gateways" ec2 describe-nat-gateways --filter Name=state,Values=pending,available \
   --query 'NatGateways[].[NatGatewayId,State]'
 check "load balancers" elbv2 describe-load-balancers --query 'LoadBalancers[].[LoadBalancerName,Type]'
+check "RDS databases (running or stopped)" rds describe-db-instances \
+  --query 'DBInstances[].[DBInstanceIdentifier,DBInstanceStatus,DBInstanceClass]'
+check "ElastiCache nodes" elasticache describe-cache-clusters \
+  --query 'CacheClusters[].[CacheClusterId,CacheClusterStatus,CacheNodeType]'
+# A group bills nothing itself, but one left behind starts servers again.
+check "Auto Scaling groups" autoscaling describe-auto-scaling-groups \
+  --query 'AutoScalingGroups[].[AutoScalingGroupName,DesiredCapacity]'
 
 if ((found)); then
   die "something above still costs money every hour"
 fi
-log "Nothing billable is left. Parked: the S3 buckets and Parameter Store only (about 0.05 USD a month)."
+
+# Kept on purpose: the final snapshots that the next cloud-up restores the database from.
+snapshots=$(aws_text rds describe-db-snapshots --snapshot-type manual \
+  --query 'DBSnapshots[].[DBSnapshotIdentifier,AllocatedStorage,SnapshotCreateTime]')
+if [[ -n $snapshots ]]; then
+  printf '\033[32m✓\033[0m kept: database snapshots\n%s\n' "$snapshots"
+fi
+log "Nothing billable by the hour is left. Parked: the state bucket, Parameter Store and the database snapshots (a few cents a month)."

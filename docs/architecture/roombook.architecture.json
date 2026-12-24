@@ -69,7 +69,7 @@
       "label": "Cloudflare",
       "sublabel": "DNS, proxy, edge TLS",
       "icon": "globe",
-      "detail": "Free plan. Proxied records for rooms.tran-thien.id.vn and rooms-staging.tran-thien.id.vn, HTTPS only, TLS 1.2 or newer, Full (strict) TLS to the origin certificate. The server's own address is never published.",
+      "detail": "Free plan. Proxied records for rooms.tran-thien.id.vn and rooms-staging.tran-thien.id.vn, HTTPS only, TLS 1.2 or newer, Full (strict) TLS to the load balancer's ACM certificate. No AWS address is published.",
       "pos": [
         48.0,
         206.0
@@ -86,7 +86,7 @@
       "label": "PR checks",
       "sublabel": "ci.yml: tests, Trivy, gitleaks",
       "icon": "filter",
-      "detail": "Every pull request: lint, types, unit and integration tests against PostgreSQL 18 and Redis 8, frontend build, image build with Trivy and hadolint, ShellCheck, actionlint, gitleaks. app-freeze.yml blocks changes to the frozen app code.",
+      "detail": "Every pull request: lint, types, unit and integration tests against PostgreSQL 18 and Valkey 9.2, frontend build, image build with Trivy and hadolint, ShellCheck, actionlint, gitleaks. app-freeze.yml blocks changes to the frozen app code.",
       "pos": [
         252.0,
         196.0
@@ -136,7 +136,7 @@
       "label": "Terraform",
       "sublabel": "foundation kept, platform on demand",
       "icon": "tool",
-      "detail": "foundation/ is kept when the server is destroyed: state bucket, GitHub OIDC roles, the server's IAM role, backup bucket, Parameter Store names, Cloudflare zone settings, budget. platform/ is built by make cloud-up and destroyed by make cloud-down: VPC, security group, EC2, Cloudflare DNS records, nightly stop. Plans run in infra.yml on every pull request.",
+      "detail": "foundation/ stays between sessions: state bucket, GitHub OIDC roles, the servers' IAM role, Parameter Store names, Cloudflare zone settings, budget. platform/ is built by make cloud-up and destroyed by make cloud-down: VPC, load balancer and ACM certificate, Auto Scaling group, RDS, ElastiCache, Cloudflare DNS records, nightly stop. Plans run in infra.yml on every pull request.",
       "pos": [
         1135.0,
         200.0
@@ -153,7 +153,7 @@
       "label": "Systems Manager",
       "sublabel": "Run Command, Session Manager",
       "icon": "terminal",
-      "detail": "GitHub never connects to the server: release.yml asks Run Command to run deploy.sh. Admin shells go through Session Manager, recorded in CloudTrail. No SSH daemon listens.",
+      "detail": "GitHub never connects to a server: release.yml asks Run Command to run deploy.sh on the servers, one at a time. Admin shells go through Session Manager, recorded in CloudTrail. No SSH daemon listens.",
       "pos": [
         607.56,
         394.0
@@ -173,7 +173,7 @@
       "label": "Parameter Store",
       "sublabel": "secrets, KMS-encrypted",
       "icon": "lock",
-      "detail": "SecureString parameters for database passwords, JWT_SECRET, the Telegram token and the Cloudflare origin certificate. Read by the server's IAM role at deploy time and rendered into memory only.",
+      "detail": "SecureString parameters for each environment's database password, JWT secret, admin password and Telegram values. platform/ adds the database and Valkey hosts and the Valkey AUTH tokens. Read by the servers' IAM role at deploy time and held in memory only.",
       "pos": [
         286.31,
         428.0
@@ -188,34 +188,53 @@
       }
     },
     {
-      "id": "s3",
-      "type": "database",
-      "label": "S3 backups",
-      "sublabel": "pgBackRest repo, encrypted",
-      "icon": "bucket",
-      "detail": "Private, versioned bucket kept when the server is destroyed. pgBackRest repository encryption plus S3 encryption. Two full backups kept, an incremental on every cloud-down.",
-      "pos": [
-        826.56,
-        1294.0
-      ],
+      "id": "alb",
+      "type": "security",
+      "label": "Load balancer",
+      "sublabel": "ALB, ACM cert, 2 zones",
       "size": [
-        184.0,
+        176.0,
         60.0
       ],
       "brand": {
-        "url": "https://raw.githubusercontent.com/awslabs/aws-icons-for-plantuml/e26e2c05daf8b6bc4c764669fc2be04c314ccb8c/dist/Storage/SimpleStorageService.png",
-        "sha256": "6715951abe7d964792afc3d36dec4e2f89e7d27df74d702ba75e575304a80d22"
+        "url": "https://raw.githubusercontent.com/awslabs/aws-icons-for-plantuml/e26e2c05daf8b6bc4c764669fc2be04c314ccb8c/dist/NetworkingContentDelivery/ElasticLoadBalancingApplicationLoadBalancer.png",
+        "sha256": "d9dd545eb3751975595194238fb9252072af8bb87a96b6fc3d5e2ccc031bb641"
+      },
+      "detail": "Application Load Balancer in both public subnets. Its security group admits 443 only from Cloudflare's address ranges; a public ACM certificate covers both names. Only rooms and rooms-staging are forwarded, any other host name gets a 404. Health checks on /healthz every 10 seconds take a failed server out after 30 seconds.",
+      "pos": [
+        48.0,
+        672.0
+      ]
+    },
+    {
+      "id": "deploy",
+      "type": "backend",
+      "label": "deploy.sh",
+      "sublabel": "verify, migrate, switch colour",
+      "icon": "server",
+      "detail": "deploy.sh <env> <tag>, on each server in turn: pull the image, refuse it unless release.yml on main signed it, read secrets into memory, migrate once, start the idle colour, wait for readiness and the right commit, smoke-test it, switch Caddy, smoke-test the public URL, flip back on failure.",
+      "pos": [
+        520.31,
+        536.0
+      ],
+      "size": [
+        197.0,
+        72.0
+      ],
+      "brand": {
+        "url": "https://raw.githubusercontent.com/odb/official-bash-logo/e44dab9f89aadd410ff04825b2692eab16711211/assets/Logos/Icons/PNG/128x128.png",
+        "sha256": "8dc6ed665eae52b9008a68cc4dfaa940b53fbd5da5cce500e22ee305cd5dcb3b"
       }
     },
     {
       "id": "ansible",
       "type": "backend",
       "label": "cloud-init + Ansible",
-      "sublabel": "ansible-pull configures the VM",
+      "sublabel": "ansible-pull configures each server",
       "icon": "doc",
-      "detail": "At first boot cloud-init runs ansible-pull from the repository: roles base, docker, caddy, roombook, pgbackrest and alloy. server-config.yml re-runs it through Run Command when ansible/ changes.",
+      "detail": "cloud-init installs Ansible and runs ansible-pull from the repository at every boot: roles base, docker, caddy, roombook and alloy, so a replacement server configures itself. server-config.yml re-runs it on every server, one at a time, through Run Command when ansible/ changes.",
       "pos": [
-        757.31,
+        797.31,
         536.0
       ],
       "size": [
@@ -225,14 +244,31 @@
       "brand": "ansible"
     },
     {
+      "id": "alloy",
+      "type": "backend",
+      "label": "Grafana Alloy",
+      "sublabel": "metrics and logs agent",
+      "icon": "eye",
+      "detail": "On every server: scrapes api, worker, Caddy, host and containers, and ships Docker logs with e-mail addresses masked.",
+      "pos": [
+        1065.31,
+        536.0
+      ],
+      "size": [
+        160.0,
+        60.0
+      ],
+      "brand": "grafana"
+    },
+    {
       "id": "caddy",
       "type": "security",
       "label": "Caddy",
-      "sublabel": "origin cert, blue/green switch",
+      "sublabel": "HTTP from the ALB, blue/green",
       "icon": "gateway",
-      "detail": "Serves both hostnames with the Cloudflare origin certificate from Parameter Store. Trusts CF-Connecting-IP only from Cloudflare's ranges, adds HSTS and security headers, blocks /metrics, routes /api/* to the live api colour and the rest to web.",
+      "detail": "Listens on port 80 for the load balancer only. Trusts X-Forwarded-For from the load balancer and CF-Connecting-IP from Cloudflare, adds HSTS and security headers, blocks /metrics, routes /api/* to the live api colour and the rest to web. /healthz goes to the live production api: liveness only, so a database failover does not empty the target group.",
       "pos": [
-        477.31,
+        520.31,
         660.0
       ],
       "size": [
@@ -250,7 +286,7 @@
       "label": "web",
       "sublabel": "Nginx, React app, blue + green",
       "pos": [
-        236.31,
+        276.31,
         772.0
       ],
       "size": [
@@ -267,9 +303,9 @@
       "type": "backend",
       "label": "api",
       "sublabel": "Express, blue + green, 2 each",
-      "detail": "Two replicas per colour in each environment. TRUST_PROXY=1, so the login rate limit sees the real client IP that Caddy forwards.",
+      "detail": "Two replicas per colour in each environment, on each server. TRUST_PROXY=1, so the login rate limit sees the real client IP. DB_POOL_MAX 5 in production and 2 in staging keep both servers under the database's connection limit.",
       "pos": [
-        480.31,
+        520.31,
         772.0
       ],
       "size": [
@@ -284,10 +320,10 @@
       "label": "worker",
       "sublabel": "reminders and booking notices",
       "icon": "clock",
-      "detail": "Safe to run twice during a switch: BRPOP hands each job to one worker and the reminder query uses FOR UPDATE SKIP LOCKED.",
+      "detail": "Runs on both servers: BRPOP hands each job to one worker and the reminder query uses FOR UPDATE SKIP LOCKED, so two workers never send the same notice.",
       "pos": [
-        480.31,
-        1008.0
+        797.31,
+        772.0
       ],
       "size": [
         191.0,
@@ -296,73 +332,96 @@
       "brand": "node-js"
     },
     {
+      "id": "backups",
+      "type": "database",
+      "label": "RDS backups",
+      "sublabel": "7 days PITR, final snapshot",
+      "icon": "bucket",
+      "size": [
+        200.0,
+        60.0
+      ],
+      "detail": "Automated backups allow a point-in-time restore to any moment of the last 7 days, up to about 5 minutes ago. make cloud-down deletes the database with a final snapshot and keeps the newest three; make cloud-up restores the newest.",
+      "pos": [
+        150.0,
+        924.0
+      ]
+    },
+    {
       "id": "postgres",
       "type": "database",
-      "label": "PostgreSQL 18",
-      "sublabel": "one per environment, no open port",
-      "detail": "Bookings with an exclusion constraint that makes a double booking impossible. Sits on an internal Docker network with no published port. pgBackRest archives its WAL to S3.",
+      "label": "RDS PostgreSQL 18",
+      "sublabel": "primary in zone a",
+      "detail": "db.t4g.micro, Multi-AZ. One instance holds a staging and a production database with separate roles, TLS only. Bookings carry an exclusion constraint that makes a double booking impossible. RDS keeps the master password in Secrets Manager.",
       "pos": [
-        467.81,
-        1132.0
+        520.31,
+        924.0
       ],
       "size": [
         216.0,
         60.0
       ],
-      "brand": "postgresql"
-    },
-    {
-      "id": "redis",
-      "type": "database",
-      "label": "Redis 8",
-      "sublabel": "cache, rate limit, job queue",
-      "icon": "cache",
-      "pos": [
-        483.31,
-        896.0
-      ],
-      "size": [
-        185.0,
-        60.0
-      ],
-      "brand": "redis"
-    },
-    {
-      "id": "deploy",
-      "type": "backend",
-      "label": "deploy.sh",
-      "sublabel": "verify, migrate, switch colour",
-      "icon": "server",
-      "detail": "deploy.sh <env> <tag>: pull the image, refuse it unless release.yml on main signed it, read secrets into memory, migrate, start the idle colour, wait for readiness and the right commit, smoke-test it, switch Caddy, smoke-test the public URL, flip back on failure.",
-      "pos": [
-        477.31,
-        536.0
-      ],
-      "size": [
-        197.0,
-        72.0
-      ],
       "brand": {
-        "url": "https://raw.githubusercontent.com/odb/official-bash-logo/e44dab9f89aadd410ff04825b2692eab16711211/assets/Logos/Icons/PNG/128x128.png",
-        "sha256": "8dc6ed665eae52b9008a68cc4dfaa940b53fbd5da5cce500e22ee305cd5dcb3b"
+        "url": "https://raw.githubusercontent.com/awslabs/aws-icons-for-plantuml/e26e2c05daf8b6bc4c764669fc2be04c314ccb8c/dist/Database/RDS.png",
+        "sha256": "aca87b56f1a06382e52a010e5db040ca4338ce8d484f72c2f0f6e0a4c3e0c2be"
       }
     },
     {
-      "id": "alloy",
-      "type": "backend",
-      "label": "Grafana Alloy",
-      "sublabel": "metrics and logs agent",
-      "icon": "eye",
-      "detail": "Scrapes api, worker, Caddy, host, containers, PostgreSQL and Redis, and ships Docker logs with e-mail addresses masked.",
-      "pos": [
-        1025.31,
-        536.0
-      ],
+      "id": "valkey",
+      "type": "database",
+      "label": "ElastiCache Valkey",
+      "sublabel": "primary in zone a, TLS",
       "size": [
-        160.0,
+        200.0,
         60.0
       ],
-      "brand": "grafana"
+      "brand": {
+        "url": "https://raw.githubusercontent.com/awslabs/aws-icons-for-plantuml/e26e2c05daf8b6bc4c764669fc2be04c314ccb8c/dist/Database/ElastiCacheElastiCacheforValkey.png",
+        "sha256": "14ecd5fcc6424d478fedcb48fe6109099c8a3bfddcde994ea466aa6cae41a5e2"
+      },
+      "detail": "One replication group per environment: production this primary and a replica in zone b with automatic failover, staging a single node. TLS in transit and an AUTH token per environment, kept in Parameter Store and never in the Terraform state. Room cache, login counters and the notification queue; nothing in it needs a backup.",
+      "pos": [
+        797.31,
+        924.0
+      ]
+    },
+    {
+      "id": "standby",
+      "type": "database",
+      "label": "RDS standby",
+      "sublabel": "in zone b, Multi-AZ",
+      "detail": "Confirms every write before it commits. If the primary or its zone fails, RDS promotes the standby in 1 to 2 minutes under the same endpoint, so no confirmed booking is lost. It takes no reads.",
+      "pos": [
+        520.31,
+        1040.0
+      ],
+      "size": [
+        216.0,
+        60.0
+      ],
+      "brand": {
+        "url": "https://raw.githubusercontent.com/awslabs/aws-icons-for-plantuml/e26e2c05daf8b6bc4c764669fc2be04c314ccb8c/dist/Database/RDS.png",
+        "sha256": "aca87b56f1a06382e52a010e5db040ca4338ce8d484f72c2f0f6e0a4c3e0c2be"
+      }
+    },
+    {
+      "id": "replica",
+      "type": "database",
+      "label": "Valkey replica",
+      "sublabel": "in zone b, production only",
+      "size": [
+        200.0,
+        60.0
+      ],
+      "brand": {
+        "url": "https://raw.githubusercontent.com/awslabs/aws-icons-for-plantuml/e26e2c05daf8b6bc4c764669fc2be04c314ccb8c/dist/Database/ElastiCacheElastiCacheforValkey.png",
+        "sha256": "14ecd5fcc6424d478fedcb48fe6109099c8a3bfddcde994ea466aa6cae41a5e2"
+      },
+      "detail": "If the primary or its zone fails, ElastiCache promotes the replica within seconds. Replication is asynchronous, so a notice queued at that moment can be lost; bookings live in PostgreSQL.",
+      "pos": [
+        797.31,
+        1040.0
+      ]
     },
     {
       "id": "grafana",
@@ -370,10 +429,10 @@
       "label": "Grafana Cloud",
       "sublabel": "dashboards, probes, alerts",
       "icon": "chart",
-      "detail": "Free tier. Lives outside the server, so it still alerts when the server dies. Synthetic checks probe /api/readyz for both environments and are paused while the environment is parked.",
+      "detail": "Free tier. Lives outside AWS, so it still alerts when a zone or the whole environment fails. Reads the load balancer, RDS and ElastiCache metrics from CloudWatch through a read-only role. Synthetic checks probe /api/readyz for both environments and are paused while the environment is parked.",
       "pos": [
         607.56,
-        1456.0
+        1200.0
       ],
       "size": [
         200.0,
@@ -389,7 +448,7 @@
       "icon": "bell",
       "pos": [
         607.56,
-        1568.0
+        1312.0
       ],
       "size": [
         200.0,
@@ -414,31 +473,42 @@
       "wraps": [
         "ssm",
         "params",
-        "s3",
+        "alb",
+        "deploy",
         "ansible",
+        "alloy",
         "caddy",
         "web",
         "api",
         "worker",
+        "backups",
         "postgres",
-        "redis",
-        "deploy",
-        "alloy"
+        "valkey",
+        "standby",
+        "replica"
       ]
     },
     {
       "kind": "security-group",
-      "label": "EC2 VM · 443 from Cloudflare",
+      "label": "Auto Scaling group · 2 servers in 2 zones · 80 from the ALB",
       "wraps": [
+        "deploy",
         "ansible",
+        "alloy",
         "caddy",
         "web",
         "api",
-        "worker",
+        "worker"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Private subnets in zone a and zone b · from the servers only",
+      "wraps": [
         "postgres",
-        "redis",
-        "deploy",
-        "alloy"
+        "valkey",
+        "standby",
+        "replica"
       ]
     }
   ],
@@ -451,12 +521,20 @@
       "variant": "emphasis"
     },
     {
-      "id": "origin",
+      "id": "edge",
       "from": "cloudflare",
-      "to": "caddy",
-      "label": "HTTPS to origin cert",
+      "to": "alb",
+      "label": "HTTPS, Cloudflare IPs only",
       "variant": "security",
-      "detail": "The security group admits port 443 only from Cloudflare's published address ranges."
+      "detail": "The load balancer's security group admits 443 only from Cloudflare's published address ranges."
+    },
+    {
+      "id": "origin",
+      "from": "alb",
+      "to": "caddy",
+      "label": "HTTP to healthy servers",
+      "variant": "emphasis",
+      "detail": "Port 80 on each server admits only the load balancer's security group. A server that fails 3 health checks in a row gets no traffic."
     },
     {
       "id": "static",
@@ -475,18 +553,34 @@
       "id": "bookings",
       "from": "api",
       "to": "postgres",
-      "label": "SQL, no double booking",
+      "label": "SQL over TLS, no double booking",
       "variant": "emphasis"
     },
     {
       "id": "cache",
       "from": "api",
-      "to": "redis",
+      "to": "valkey",
       "label": "cache, limits, jobs"
     },
     {
+      "id": "sync",
+      "from": "postgres",
+      "to": "standby",
+      "label": "synchronous copy",
+      "variant": "dashed",
+      "detail": "Multi-AZ replication: a write commits only once the standby in zone b has it too."
+    },
+    {
+      "id": "repl",
+      "from": "valkey",
+      "to": "replica",
+      "label": "async copy",
+      "variant": "dashed",
+      "detail": "Asynchronous replication inside the production replication group."
+    },
+    {
       "id": "jobs",
-      "from": "redis",
+      "from": "valkey",
       "to": "worker",
       "label": "BRPOP job",
       "variant": "dashed"
@@ -527,13 +621,13 @@
       "to": "ssm",
       "label": "OIDC role, Run Command",
       "variant": "security",
-      "detail": "The gha-deploy role trusts only this repository's staging and production environments and may run commands only on the tagged RoomBook instance. No AWS key is stored anywhere."
+      "detail": "The gha-deploy role trusts only this repository's staging and production environments and may run commands only on instances tagged Project=roombook. No AWS key is stored anywhere."
     },
     {
       "id": "rundeploy",
       "from": "ssm",
       "to": "deploy",
-      "label": "deploy.sh env tag"
+      "label": "deploy.sh, server by server"
     },
     {
       "id": "pull",
@@ -572,22 +666,26 @@
       "id": "boot",
       "from": "terraform",
       "to": "ansible",
-      "label": "create VM, cloud-init"
+      "label": "launch servers, cloud-init"
     },
     {
-      "id": "wal",
+      "id": "backup",
       "from": "postgres",
-      "to": "s3",
-      "label": "pgBackRest WAL, 5 min",
-      "variant": "security"
+      "to": "backups",
+      "label": "backups, final snapshot",
+      "variant": "security",
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "restore",
-      "from": "s3",
+      "from": "backups",
       "to": "postgres",
       "label": "restore on cloud-up",
       "variant": "dashed",
-      "detail": "cloud-up restores the latest backup and replays WAL, then refuses to deploy if the row counts differ from what the last cloud-down recorded."
+      "detail": "make cloud-up restores the newest final snapshot. A data mistake is undone with a point-in-time restore to a new instance.",
+      "fromSide": "bottom",
+      "toSide": "bottom"
     },
     {
       "id": "telemetry",
@@ -614,18 +712,27 @@
       "dot": "cyan",
       "title": "On-demand environment",
       "items": [
-        "make cloud-up builds the VM and restores each database from S3.",
-        "make cloud-down backs up, destroys the VM and checks nothing billable is left.",
-        "S3, Parameter Store, IAM roles and the budget stay when the server is destroyed."
+        "make cloud-up builds the servers, the load balancer and the data services, and restores the database from the last final snapshot.",
+        "make cloud-down takes the final snapshot, destroys everything that bills by the hour and checks nothing is left.",
+        "The state bucket, Parameter Store, IAM roles and the budget stay between sessions."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Survives one failure",
+      "items": [
+        "A lost server or zone: the load balancer stops sending to it within 30 seconds, and the group replaces it.",
+        "RDS fails over to its standby in 1 to 2 minutes without losing a confirmed booking.",
+        "Valkey promotes its replica in seconds."
       ]
     },
     {
       "dot": "emerald",
       "title": "Releases",
       "items": [
-        "Staging and production share the VM as separate Compose projects.",
+        "Staging and production share the servers as separate Compose projects.",
         "Staging gets each release first; production waits for an engineer's approval.",
-        "Caddy switches only after the idle colour passes its smoke test."
+        "Each server switches colour only after the idle colour passes its smoke test, one server at a time."
       ]
     },
     {
@@ -633,8 +740,8 @@
       "title": "No stored keys",
       "items": [
         "CI reaches AWS through OIDC roles, engineers through aws login with MFA.",
-        "Session Manager is the only way into the server.",
-        "A 5 USD budget and a 23:00 nightly stop cap the cost."
+        "Session Manager is the only way into a server.",
+        "A 15 USD budget and a 23:00 nightly stop cap the cost."
       ]
     }
   ]

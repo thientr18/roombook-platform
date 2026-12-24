@@ -84,10 +84,10 @@ jobs:
           --health-cmd "pg_isready -U roombook -d roombook_test"
           --health-interval 2s --health-timeout 3s --health-retries 30
       redis:
-        image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+        image: valkey/valkey:9.2-alpine@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c
         ports: ["6379:6379"]
         options: >-
-          --health-cmd "redis-cli ping"
+          --health-cmd "valkey-cli ping"
           --health-interval 2s --health-timeout 3s --health-retries 30
     defaults:
       run:
@@ -106,7 +106,7 @@ jobs:
       - run: npm run typecheck
       - name: Unit tests
         run: npm test
-      - name: Integration tests (PostgreSQL 18, Redis 8)
+      - name: Integration tests (PostgreSQL 18, Valkey 9.2)
         run: npm run test:integration
         env:
           TEST_DATABASE_URL: postgres://roombook:roombook@localhost:5432/roombook_test

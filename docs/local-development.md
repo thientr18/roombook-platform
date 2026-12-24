@@ -7,13 +7,13 @@
 | Node.js | 22.12 or newer; 26 (current LTS) recommended, see `.nvmrc` | `node -v` |
 | npm | comes with Node | `npm -v` |
 | PostgreSQL | 16 or newer | `psql --version` |
-| Redis | 7 or newer | `redis-cli --version` |
+| Valkey (or Redis) | Valkey 8 or Redis 7, or newer | `valkey-cli --version` |
 
 Install Node with [nvm](https://github.com/nvm-sh/nvm) in WSL: `nvm install` in the repo root reads `.nvmrc`.
 
 ## The whole stack in Docker Compose
 
-The fastest way, and the closest to a server: `make up` in the repository root builds both images and starts PostgreSQL 18, Redis 8, migrate, seed, api, worker, web and a Caddy proxy on http://localhost:8080. The README lists the commands; [`compose.yaml`](../compose.yaml) explains each service.
+The fastest way, and the closest to a server: `make up` in the repository root builds both images and starts PostgreSQL 18, Valkey 9.2, migrate, seed, api, worker, web and a Caddy proxy on http://localhost:8080. The README lists the commands; [`compose.yaml`](../compose.yaml) explains each service.
 
 | Command | What it does |
 | --- | --- |
@@ -35,7 +35,7 @@ With Docker (simplest; throwaway containers, no Compose file needed):
 ```bash
 docker run -d --name rb-postgres -e POSTGRES_USER=roombook -e POSTGRES_PASSWORD=roombook \
   -p 5432:5432 postgres:18-alpine
-docker run -d --name rb-redis -p 6379:6379 redis:8-alpine
+docker run -d --name rb-valkey -p 6379:6379 valkey/valkey:9.2-alpine
 ```
 
 Or installed natively on Ubuntu: create a `roombook` role that owns a `roombook` database. The role must be allowed to create the `btree_gist` extension: owning the database is enough (it is a "trusted" extension since PostgreSQL 13).
@@ -121,5 +121,5 @@ npm ci && npm run build      # static files in dist/: index.html + assets/
 | Web app: "The API is not reachable" | API not running, or `/api` not forwarded | Is `npm run dev` running in backend? Does `curl localhost:5173/api/version` answer? |
 | `make up`: `web` or `edge` unhealthy | Look at `make logs s=web`. `Address family not supported` means an IPv6 `listen` on a host without IPv6 |
 | `make up`: `bind: address already in use` on 8080 | Another program has the port | `make up EDGE_PORT=8081` |
-| Login says "too many failed logins" | 5 failures in 15 minutes | Wait, or `redis-cli --scan --pattern 'roombook:login-fail:*' \| xargs redis-cli del` |
+| Login says "too many failed logins" | 5 failures in 15 minutes | Wait, or `valkey-cli --scan --pattern 'roombook:login-fail:*' \| xargs valkey-cli del` |
 | `npm ci` fails: lock file out of sync | Edited `package.json` without updating the lock | `npm install`, commit `package-lock.json` |

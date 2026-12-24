@@ -49,4 +49,4 @@ for pair in roombook:roombook-architecture roombook-app:roombook-app roombook-de
 done
 ```
 
-`finalize` checks each diagram and its layout; its receipts stay out of Git. Logos that archify does not bundle (AWS, Caddy, Nginx, Bash) are fetched from the projects' own GitHub repositories, pinned to a commit and checked against a SHA-256 digest, so rendering needs internet access. Every box has a fixed place set with `pos`, so a new box needs a free spot. On a narrow screen the page says a diagram is too wide to read in place; open the interactive view to see it at full size.
+`finalize` checks each diagram and its layout; its receipts stay out of Git. Logos that archify does not bundle (AWS, Caddy, Nginx, Valkey, Bash) are fetched from the projects' own GitHub repositories, pinned to a commit and checked against a SHA-256 digest, so rendering needs internet access. Every box has a fixed place set with `pos`, so a new box needs a free spot. On a narrow screen the page says a diagram is too wide to read in place; open the interactive view to see it at full size.

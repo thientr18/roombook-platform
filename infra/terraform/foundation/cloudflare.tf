@@ -1,5 +1,5 @@
-# Zone-wide TLS settings, kept between sessions. The DNS records themselves follow the server's
-# address, so they live in platform/.
+# Zone-wide TLS settings, kept between sessions. The DNS records point at the load balancer,
+# which is new every session, so they live in platform/.
 
 data "cloudflare_zone" "main" {
   filter = {
@@ -9,7 +9,7 @@ data "cloudflare_zone" "main" {
 
 locals {
   zone_settings = {
-    ssl              = "strict" # Full (strict): Cloudflare checks the origin certificate (Day 3)
+    ssl              = "strict" # Full (strict): Cloudflare checks the load balancer's ACM certificate
     always_use_https = "on"
     min_tls_version  = "1.2"
   }
