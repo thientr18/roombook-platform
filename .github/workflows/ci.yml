@@ -1,9 +1,10 @@
 name: ci
 
-# Every pull request and every push to main proves four things before anything can merge:
+# Every pull request and every push to main proves five things before anything can merge:
 # the code passes its tests, both images build for the server's CPU (linux/amd64), the images have no
-# HIGH or CRITICAL vulnerability that has a fix, and the whole stack starts from a clean checkout.
-# Nothing here talks to AWS or pushes an image: that is release.yml (Day 4).
+# HIGH or CRITICAL vulnerability that has a fix, the whole stack starts from a clean checkout, and a
+# plain Ubuntu turns itself into a server that takes a release without dropping a request.
+# Nothing here talks to AWS or pushes an image: that is release.yml.
 #
 # Third-party actions and tool images are pinned to a full commit SHA or digest, with the version
 # in a comment; Dependabot proposes updates. Trivy stays on a release published after the
@@ -30,6 +31,7 @@ env:
   GITLEAKS_IMAGE: zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
   CADDY_IMAGE: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
   TRIVY_VERSION: v0.77.0
+  ANSIBLE_LINT_VERSION: 26.11.1
 
 jobs:
   repo:
@@ -62,11 +64,17 @@ jobs:
             echo "::endgroup::"
           done
 
-      - name: Compose file and Caddyfile
+      - name: Compose file and Caddyfiles
         run: |
           docker compose config --quiet && echo "compose.yaml is valid"
-          docker run --rm -v "$PWD/deploy/local/Caddyfile:/etc/caddy/Caddyfile:ro" "$CADDY_IMAGE" \
-            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          for f in deploy/local/Caddyfile ansible/roles/edge/files/Caddyfile; do
+            docker run --rm -v "$PWD/$f:/etc/caddy/Caddyfile:ro" "$CADDY_IMAGE" \
+              caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          done
+
+      - name: Playbook (ansible-lint)
+        working-directory: ansible
+        run: pipx run "ansible-lint==$ANSIBLE_LINT_VERSION" --offline --profile production server.yml
 
   backend:
     name: backend
@@ -251,3 +259,23 @@ jobs:
       - name: Logs
         if: failure()
         run: docker compose logs --no-color
+
+  server:
+    name: server
+    # The runner becomes the server itself. What stands in for AWS is in the test.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: An Ubuntu without Docker, and the Ansible that cloud-init installs
+        run: |
+          sudo apt-get purge --quiet=2 --yes docker-ce docker-ce-cli containerd.io
+          sudo rm -rf /var/lib/docker /var/lib/containerd /etc/docker /etc/apt/sources.list.d/docker*
+          sudo apt-get update --quiet=2
+          sudo apt-get install --quiet=2 --yes --no-install-recommends ansible-core
+
+      - name: First boot, releases under load, refused releases
+        run: sudo CI=true ansible/tests/server.sh
