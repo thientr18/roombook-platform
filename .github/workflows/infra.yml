@@ -5,9 +5,10 @@ name: infra
 #
 #   pull request  fmt, validate, terraform test, tflint, Trivy config scan; terraform plan of both stacks as a
 #                 comment, with the read-only role roombook-gha-plan
-#   merge to main apply foundation/ in the infra environment (required reviewer: you), with
-#                 roombook-gha-apply; platform/ only while it is up, because make cloud-up and
-#                 make cloud-down decide when the environment exists
+#   merge to main roombook-gha-plan-main plans foundation/, and platform/ only while it is up,
+#                 because make cloud-up and make cloud-down decide when the environment exists.
+#                 The plans are in the run's summary. Once you approve the infra environment,
+#                 roombook-gha-apply applies those saved plans, not new ones
 #
 # AWS credentials come from GitHub OIDC; no key is stored. The roles are created by foundation/
 # itself, so the first apply happens from your laptop (make bootstrap, docs/cloud.md).
@@ -104,9 +105,11 @@ jobs:
     name: plan (${{ matrix.stack }})
     needs: checks
     # Dependabot's runs get no OIDC token, and the roles exist only after the first bootstrap.
+    # A fork's runs get none either.
     if: >-
       github.event_name == 'pull_request' && vars.AWS_ACCOUNT_ID != '' &&
-      github.actor != 'dependabot[bot]'
+      github.actor != 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -137,13 +140,16 @@ jobs:
           role-session-name: plan-${{ matrix.stack }}-${{ github.run_id }}
           aws-region: ${{ env.AWS_REGION }}
 
+      # -refresh=false: this role may not read the secrets, and refreshing a parameter reads it.
+      # The plan on main, which you approve, does refresh.
       - name: terraform plan
         id: plan
         env:
           STACK: ${{ matrix.stack }}
+          CLOUDFLARE_TOKEN_NAME: cloudflare-read-token
         run: |
           set +e
-          scripts/tf.sh "$STACK" plan -input=false -no-color -lock-timeout=2m -detailed-exitcode > plan.txt 2>&1
+          scripts/tf.sh "$STACK" plan -refresh=false -input=false -no-color -lock-timeout=2m -detailed-exitcode > plan.txt 2>&1
           code=$?
           set -e
           cat plan.txt
@@ -195,12 +201,55 @@ jobs:
         if: steps.plan.outputs.failed == 'true'
         run: exit 1
 
-  apply:
-    name: apply
+  save-plans:
+    name: plan (main)
     needs: checks
     if: >-
       github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
       vars.AWS_ACCOUNT_ID != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      foundation: ${{ steps.foundation.outputs.sha256 }}
+      platform: ${{ steps.platform.outputs.sha256 }}
+    env:
+      CLOUDFLARE_TOKEN_NAME: cloudflare-read-token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Terraform version
+        id: tf
+        run: echo "version=$(cat .terraform-version)" >> "$GITHUB_OUTPUT"
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ steps.tf.outputs.version }}
+          terraform_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/roombook-gha-plan-main
+          role-session-name: plan-main-${{ github.run_id }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Plan foundation/
+        id: foundation
+        run: scripts/ci-plan.sh foundation
+
+      - name: Plan platform/ if it is up
+        id: platform
+        run: scripts/ci-plan.sh platform
+
+  apply:
+    name: apply
+    needs: save-plans
+    # No changes, no approval to ask for.
+    if: needs.save-plans.outputs.foundation != '' || needs.save-plans.outputs.platform != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     # The infra environment has you as required reviewer, and the apply role trusts only
@@ -229,14 +278,15 @@ jobs:
           role-session-name: apply-${{ github.run_id }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Apply foundation/
-        run: scripts/tf.sh foundation apply -input=false -auto-approve -lock-timeout=5m
+      # Terraform itself refuses a saved plan once the state has changed since it was made.
+      - name: Apply the approved plan of foundation/
+        if: needs.save-plans.outputs.foundation != ''
+        env:
+          SHA256: ${{ needs.save-plans.outputs.foundation }}
+        run: scripts/ci-apply.sh foundation "$SHA256"
 
-      - name: Apply platform/ if it is up
-        run: |
-          if [[ -n $(scripts/tf.sh platform state list) ]]; then
-            scripts/tf.sh platform apply -input=false -auto-approve -lock-timeout=5m
-            echo "platform/ is up: applied." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "platform/ is parked: nothing to apply. The next make cloud-up builds it from this commit." | tee -a "$GITHUB_STEP_SUMMARY"
-          fi
+      - name: Apply the approved plan of platform/
+        if: needs.save-plans.outputs.platform != ''
+        env:
+          SHA256: ${{ needs.save-plans.outputs.platform }}
+        run: scripts/ci-apply.sh platform "$SHA256"

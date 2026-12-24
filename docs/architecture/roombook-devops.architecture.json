@@ -71,7 +71,7 @@
       "label": "infra.yml",
       "sublabel": "plan on PR, apply on approval",
       "icon": "doc",
-      "detail": "Checks fmt, validate, terraform test with mocked providers, tflint and Trivy. With the gha-plan role it comments the plan of each stack on the pull request; after the merge, apply waits for an engineer's approval in the infra environment and uses the gha-apply role.",
+      "detail": "Checks fmt, validate, terraform test with mocked providers, tflint and Trivy. With the gha-plan role it comments the plan of each stack on the pull request; after the merge, the plan is saved and its apply waits for an engineer's approval in the infra environment and uses the gha-apply role.",
       "pos": [
         330,
         100
@@ -473,7 +473,7 @@
       "to": "ssm",
       "label": "OIDC role, Run Command",
       "variant": "security",
-      "detail": "The gha-deploy role trusts only this repository's staging and production environments and may run commands only on instances tagged Project=roombook. No AWS key is stored anywhere.",
+      "detail": "Each environment has its own gha-deploy role. It trusts only that environment and can only send that environment's deploy document to instances tagged Project=roombook. No AWS key is stored anywhere.",
       "fromSide": "right",
       "toSide": "left",
       "route": "straight"
@@ -491,7 +491,7 @@
       "to": "terraform",
       "label": "OIDC plan and apply roles",
       "variant": "security",
-      "detail": "gha-plan is read-only and trusts pull requests and main; gha-apply trusts only the infra environment, so nothing changes in AWS until an engineer approves."
+      "detail": "gha-plan (pull requests) and gha-plan-main (main) are read-only; gha-apply trusts only the infra environment, so nothing changes in AWS until an engineer approves."
     },
     {
       "id": "cloudup",
@@ -530,7 +530,7 @@
       "to": "alb",
       "label": "HTTPS, Cloudflare IPs only",
       "variant": "security",
-      "detail": "The load balancer's security group admits 443 only from Cloudflare's published address ranges."
+      "detail": "The load balancer admits 443 only from Cloudflare's address ranges, and only with this zone's client certificate."
     },
     {
       "id": "origin",

@@ -3,7 +3,8 @@
 #   Cloudflare --443--> load balancer --80--> servers --5432--> PostgreSQL
 #                                                     --6379--> Valkey
 #
-# Anyone who finds the load balancer's address and connects directly gets a timeout. No port 22
+# Anyone who finds the load balancer's address and connects directly gets a timeout, and another
+# Cloudflare customer fails the TLS handshake (origin-pull.tf). No port 22
 # anywhere: admin access is Session Manager (ADR 3). Each group has a name prefix and is created
 # before the one it replaces, so a change never has to detach a running server first.
 

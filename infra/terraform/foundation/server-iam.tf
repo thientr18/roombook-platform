@@ -17,6 +17,7 @@ resource "aws_iam_role" "server" {
   description          = "RoomBook EC2 servers: Systems Manager and their own parameters"
   assume_role_policy   = data.aws_iam_policy_document.ec2_assume.json
   max_session_duration = 3600
+  permissions_boundary = aws_iam_policy.boundary.arn
 }
 
 resource "aws_iam_instance_profile" "server" {
@@ -32,10 +33,35 @@ resource "aws_iam_role_policy_attachment" "server_ssm" {
 
 data "aws_iam_policy_document" "server" {
   statement {
-    sid     = "ReadOwnParameters"
-    actions = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"]
-    # Not /roombook/operator/*: the servers never see the Cloudflare token.
+    sid       = "ReadOwnParameters"
+    actions   = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"]
     resources = [for env in var.environments : "${local.param_arn}/${env}/*"]
+  }
+
+  # AmazonSSMManagedInstanceCore allows GetParameter on every parameter in the account, the
+  # Cloudflare edit token included. An explicit deny is the only way to take that back.
+  statement {
+    sid     = "NoOtherParameters"
+    effect  = "Deny"
+    actions = ["ssm:GetParameter", "ssm:GetParameters"]
+    not_resources = concat(
+      [for env in sort(tolist(var.environments)) : "${local.param_arn}/${env}/*"],
+      ["arn:${local.partition}:ssm:${var.region}::parameter/aws/service/*"],
+    )
+  }
+
+  # The SSM agent uploads shell logs and deploy output. It can add a log, not read or delete one.
+  statement {
+    sid       = "WriteOwnLogs"
+    actions   = ["s3:PutObject"]
+    resources = ["${local.audit_bucket_arn}/session-manager/*", "${local.audit_bucket_arn}/run-command/*"]
+  }
+
+  # The agent refuses to upload a shell log before it has seen that the bucket is encrypted.
+  statement {
+    sid       = "CheckLogEncryption"
+    actions   = ["s3:GetEncryptionConfiguration"]
+    resources = [local.audit_bucket_arn]
   }
 
   # SecureString values are encrypted with the AWS managed key aws/ssm. Its key policy already
@@ -44,7 +70,7 @@ data "aws_iam_policy_document" "server" {
 }
 
 resource "aws_iam_role_policy" "server" {
-  name   = "own-parameters"
+  name   = "own-parameters-and-logs"
   role   = aws_iam_role.server.id
   policy = data.aws_iam_policy_document.server.json
 }

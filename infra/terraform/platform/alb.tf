@@ -47,6 +47,12 @@ resource "aws_lb_listener" "https" {
   ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06" # TLS 1.3 and 1.2 only
   certificate_arn   = aws_acm_certificate_validation.app.certificate_arn
 
+  # No client certificate from this zone, no connection (origin-pull.tf).
+  mutual_authentication {
+    mode            = "verify"
+    trust_store_arn = aws_lb_trust_store.cloudflare.arn
+  }
+
   # A host name other than RoomBook's gets a 404 from the load balancer itself.
   default_action {
     type = "fixed-response"

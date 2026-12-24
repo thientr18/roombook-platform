@@ -98,6 +98,7 @@ Log in as `an.nguyen@roombook.local` / `Demo12345!` (employee) or with `ADMIN_EM
 | --- | --- |
 | [docs/architecture.md](docs/architecture.md) | Understand the parts, how a request flows, the data model and what is stateful |
 | [docs/architecture/](docs/architecture/) | See the architecture on AWS in three diagrams: the whole platform, the DevOps part and the app part |
+| [docs/adr/](docs/adr/README.md) | See why it is built this way: each decision, the options that lost and what would change it |
 | [docs/scaling.md](docs/scaling.md) | See how much each server carries, what runs out first, what keeps RoomBook up when a part fails, and when it moves to the next step |
 | [docs/configuration.md](docs/configuration.md) | See every environment variable of every program |
 | [docs/api.md](docs/api.md) | See every HTTP endpoint, including health checks and metrics |

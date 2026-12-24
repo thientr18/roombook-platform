@@ -526,7 +526,7 @@
       "to": "alb",
       "label": "HTTPS, Cloudflare IPs only",
       "variant": "security",
-      "detail": "The load balancer's security group admits 443 only from Cloudflare's published address ranges."
+      "detail": "The load balancer admits 443 only from Cloudflare's address ranges, and only with this zone's client certificate."
     },
     {
       "id": "origin",
@@ -621,7 +621,7 @@
       "to": "ssm",
       "label": "OIDC role, Run Command",
       "variant": "security",
-      "detail": "The gha-deploy role trusts only this repository's staging and production environments and may run commands only on instances tagged Project=roombook. No AWS key is stored anywhere."
+      "detail": "Each environment has its own gha-deploy role. It trusts only that environment and can only send that environment's deploy document to instances tagged Project=roombook. No AWS key is stored anywhere."
     },
     {
       "id": "rundeploy",

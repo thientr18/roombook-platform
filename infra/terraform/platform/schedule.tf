@@ -24,6 +24,9 @@ resource "aws_iam_role" "nightly_stop" {
   name               = "${var.project}-nightly-stop"
   description        = "EventBridge Scheduler: stop the RoomBook database at night"
   assume_role_policy = data.aws_iam_policy_document.scheduler_assume.json
+
+  # Created in foundation/. Without it, the apply role in CI may not create this role.
+  permissions_boundary = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/${var.project}-boundary"
 }
 
 data "aws_iam_policy_document" "nightly_stop" {

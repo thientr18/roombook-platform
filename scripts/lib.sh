@@ -53,6 +53,13 @@ state_bucket() { echo "$PROJECT-tfstate-$(account_id)"; }
 
 parameter() { aws_text ssm get-parameter --name "$1" --with-decryption --query Parameter.Value; }
 
+# Two Cloudflare tokens: one that edits (your laptop and the apply job) and one that only reads,
+# for the plan jobs, which set CLOUDFLARE_TOKEN_NAME=cloudflare-read-token (infra.yml).
+CLOUDFLARE_TOKEN_NAME=${CLOUDFLARE_TOKEN_NAME:-cloudflare-api-token}
+
+# The CA certificate that the load balancer checks Cloudflare against (scripts/origin-cert.sh).
+export ORIGIN_CA_KEY=origin-pull/ca.pem
+
 # Terraform cannot read `aws login` credentials yet. On a laptop it uses the profile
 # roombook-tf, whose credential_process asks the AWS CLI for the current login credentials
 # (make aws-profile creates it). CI has OIDC credentials in the environment instead.
@@ -70,8 +77,8 @@ tf_env() {
       die "AWS profile $TF_PROFILE is missing. Run: make aws-profile"
   fi
   if [[ -z ${CLOUDFLARE_API_TOKEN:-} ]]; then
-    CLOUDFLARE_API_TOKEN=$(parameter "/$PROJECT/operator/cloudflare-api-token") ||
-      die "No Cloudflare token. Set it once with: make param-set name=/$PROJECT/operator/cloudflare-api-token"
+    CLOUDFLARE_API_TOKEN=$(parameter "/$PROJECT/operator/$CLOUDFLARE_TOKEN_NAME") ||
+      die "No Cloudflare token. Set it once with: make param-set name=/$PROJECT/operator/$CLOUDFLARE_TOKEN_NAME"
     export CLOUDFLARE_API_TOKEN
   fi
   if [[ $stack == foundation ]]; then
@@ -87,6 +94,12 @@ tf_env() {
       --query "AnomalyMonitors[?MonitorType=='DIMENSIONAL' && MonitorDimension=='SERVICE' && MonitorName!='$PROJECT-services'].MonitorArn | [0]")
     [[ $arn == None ]] && arn=""
     export TF_VAR_existing_anomaly_monitor_arn=$arn
+    # Saving a Session Manager preference in the console creates this document; then adopt it.
+    export TF_VAR_session_preferences_exist=false
+    if [[ -n $(aws_text ssm list-documents --filters Key=Name,Values=SSM-SessionManagerRunShell Key=Owner,Values=Self \
+      --query 'DocumentIdentifiers[].Name') ]]; then
+      TF_VAR_session_preferences_exist=true
+    fi
   fi
 }
 

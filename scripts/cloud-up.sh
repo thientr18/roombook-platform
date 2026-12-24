@@ -3,10 +3,17 @@
 # reachable through Systems Manager. The database comes back from the newest final snapshot.
 # shellcheck source=scripts/lib.sh source-path=SCRIPTDIR
 source "$(dirname "$0")/lib.sh"
-require aws terraform
+require aws terraform openssl
 
 start=$(date +%s)
 tf_env platform
+
+# The load balancer accepts nobody but a holder of Cloudflare's client certificate.
+bucket=$(state_bucket)
+origin_ca=$(aws s3 cp "s3://$bucket/$ORIGIN_CA_KEY" - 2> /dev/null) ||
+  die "Cloudflare has no client certificate yet. Run: make origin-cert"
+openssl x509 -noout -checkend $((30 * 86400)) <<< "$origin_ca" > /dev/null ||
+  warn "Cloudflare's client certificate expires within 30 days, and then the site stops answering. After make cloud-down, run: make origin-cert"
 
 # A session that was never destroyed may have met the nightly stop: RDS stopped, no servers.
 # terraform apply brings the servers back; the database has to be started first.

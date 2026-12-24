@@ -51,4 +51,4 @@ snapshots=$(aws_text rds describe-db-snapshots --snapshot-type manual \
 if [[ -n $snapshots ]]; then
   printf '\033[32m✓\033[0m kept: database snapshots\n%s\n' "$snapshots"
 fi
-log "Nothing billable by the hour is left. Parked: the state bucket, Parameter Store and the database snapshots (a few cents a month)."
+log "Nothing billable by the hour is left. Parked: the state and audit buckets, Parameter Store and the database snapshots (a few cents a month)."

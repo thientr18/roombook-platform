@@ -4,11 +4,14 @@
 #
 # value_wo is write-only: Terraform sends the placeholder once and never stores or reads the
 # value, so the state file holds no secret, and changing a value with put-parameter is not drift.
+# The other side of it: to change anything else on one of these, such as a description, Terraform
+# would have to send a value again, so the apply fails. Leave them as they are once they exist.
 #
 #   /roombook/<env>/...       the app secrets of staging and production; the servers read them
 #   /roombook/<env>/release   the image digest each environment should run (release.yml)
-#   /roombook/operator/...    for you and CI only, never the servers: Cloudflare token, alert
-#                             e-mail. Created by hand before the first apply (docs/cloud.md).
+#   /roombook/operator/...    for you and CI only, never the servers: the Cloudflare edit token
+#                             (apply), the Cloudflare read token (plan) and the alert e-mail.
+#                             Created by hand before the first apply (docs/cloud.md).
 #
 # platform/ adds, every session, what the servers need to reach the data services:
 # /roombook/<env>/database-host, valkey-host and valkey-auth-token (platform/parameters.tf).

@@ -19,6 +19,13 @@ mock_provider "aws" {
   mock_resource "aws_lb_listener" {
     defaults = { arn = "arn:aws:elasticloadbalancing:ap-southeast-1:123456789012:listener/app/roombook/0123456789abcdef/fedcba9876543210" }
   }
+  mock_resource "aws_lb_trust_store" {
+    defaults = { arn = "arn:aws:elasticloadbalancing:ap-southeast-1:123456789012:truststore/roombook-cloudflare/0123456789abcdef" }
+  }
+  override_data {
+    target = data.aws_s3_object.origin_pull_ca
+    values = { version_id = "v1" }
+  }
   mock_resource "aws_launch_template" {
     defaults = { id = "lt-0123456789abcdef0", latest_version = 1 }
   }
@@ -108,6 +115,26 @@ run "edge_admits_only_cloudflare" {
   assert {
     condition     = aws_lb_target_group.servers.health_check[0].path == "/healthz" && aws_lb_target_group.servers.deregistration_delay == "30"
     error_message = "Health checks on /healthz; a leaving server is drained for 30 seconds, not 300."
+  }
+}
+
+run "only_this_cloudflare_zone_gets_in" {
+  command = apply
+
+  assert {
+    condition = (
+      aws_lb_listener.https.mutual_authentication[0].mode == "verify" &&
+      aws_lb_listener.https.mutual_authentication[0].trust_store_arn == aws_lb_trust_store.cloudflare.arn
+    )
+    error_message = "The load balancer must verify Cloudflare's client certificate; passthrough or off would let any Cloudflare account in."
+  }
+  assert {
+    condition = (
+      aws_lb_trust_store.cloudflare.ca_certificates_bundle_s3_bucket == "roombook-tfstate-123456789012" &&
+      aws_lb_trust_store.cloudflare.ca_certificates_bundle_s3_key == "origin-pull/ca.pem" &&
+      aws_lb_trust_store.cloudflare.ca_certificates_bundle_s3_object_version == "v1"
+    )
+    error_message = "The trust store follows the CA certificate that scripts/origin-cert.sh saved."
   }
 }
 
@@ -315,6 +342,11 @@ run "dns_points_at_the_load_balancer" {
 
 run "nightly_stop" {
   command = plan
+
+  assert {
+    condition     = aws_iam_role.nightly_stop.permissions_boundary == "arn:aws:iam::123456789012:policy/roombook-boundary"
+    error_message = "Every role carries the permissions boundary, or CI may not create it."
+  }
 
   assert {
     condition = (
