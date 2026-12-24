@@ -1,6 +1,7 @@
 # RoomBook: every command you need, in one place. `make` alone lists them.
 # Works in Linux, macOS, WSL and Git Bash on Windows (install make: winget install ezwinports.make).
-# On AWS (Day 2 on): cloud-up, cloud-down, cost-check; the first time, aws-profile and bootstrap.
+# On AWS (Day 2 on): cloud-up, cloud-down, cost-check; the first time, account-check, aws-profile
+# and bootstrap.
 
 SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
@@ -88,6 +89,10 @@ aws-profile: ## Once: the roombook-tf profile that lets Terraform use your aws l
 	aws configure set --profile roombook-tf credential_process "aws configure export-credentials --profile roombook --format process"
 	aws configure set --profile roombook-tf region ap-southeast-1
 	AWS_PROFILE=roombook-tf aws sts get-caller-identity
+
+.PHONY: account-check
+account-check: ## Once per account: may it run this many servers, and a load balancer? Asks AWS if not
+	scripts/account-check.sh
 
 .PHONY: bootstrap
 bootstrap: ## Once per account: state bucket, then plan and apply foundation/

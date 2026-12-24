@@ -41,7 +41,15 @@ Optional, for `make tf-check` (CI runs them anyway): `tflint`, `trivy`.
    make aws-profile        # creates roombook-tf and prints your identity through it
    ```
 
-2. **Two Cloudflare API tokens.** In the Cloudflare dashboard, My Profile, API Tokens, Create Token, Custom token. Zone resources for both: *Include, Specific zone, tran-thien.id.vn*.
+2. **What AWS holds back in a new account.** Look now, because AWS can take days to change it:
+
+   ```bash
+   make account-check
+   ```
+
+   Two servers use 4 vCPUs, and a third one runs while one is replaced. A new account may have 5, so this asks AWS for 8. It also creates a load balancer and deletes it at once (about 0.04 USD): some new accounts may not have one until AWS Support allows it, and AWS says so only when you try.
+
+3. **Two Cloudflare API tokens.** In the Cloudflare dashboard, My Profile, API Tokens, Create Token, Custom token. Zone resources for both: *Include, Specific zone, tran-thien.id.vn*.
 
    | Token | Permissions | Who uses it |
    | --- | --- | --- |
@@ -56,7 +64,7 @@ Optional, for `make tf-check` (CI runs them anyway): `tflint`, `trivy`.
    make param-set name=/roombook/operator/alert-email      # where budget and anomaly e-mails go
    ```
 
-3. **State bucket and foundation.** Creates the bucket, gives Cloudflare its client certificate (`make origin-cert`), then shows the plan of `foundation/` and asks for `yes`:
+4. **State bucket and foundation.** Creates the bucket, gives Cloudflare its client certificate (`make origin-cert`), then shows the plan of `foundation/` and asks for `yes`:
 
    ```bash
    make bootstrap
@@ -64,7 +72,7 @@ Optional, for `make tf-check` (CI runs them anyway): `tflint`, `trivy`.
 
    Confirm the budget subscription e-mail AWS sends you.
 
-4. **App secrets.** Random database passwords, admin passwords and JWT secrets for both environments; the Telegram values are typed by you (optional until Day 6):
+5. **App secrets.** Random database passwords, admin passwords and JWT secrets for both environments; the Telegram values are typed by you (optional until Day 6):
 
    ```bash
    make params-generate
@@ -74,12 +82,12 @@ Optional, for `make tf-check` (CI runs them anyway): `tflint`, `trivy`.
 
    The TLS certificate needs nothing from you: every session, `platform/` requests a public ACM certificate for both names and proves the domain through Cloudflare DNS records. Nobody handles its private key, and it needs no renewing. Cloudflare's client certificate is the exception: it lasts two years, and `make cloud-up` warns 30 days before it ends.
 
-5. **GitHub.** In the repository settings:
+6. **GitHub.** In the repository settings:
    - Secrets and variables, Actions, **Variables**: `AWS_ACCOUNT_ID` = your 12-digit account ID. Until it exists, `infra.yml` runs only the checks that need no AWS.
    - Environments, **New environment** `infra`, Deployment protection rules: **Required reviewers** = you; deployment branches: `main` only. On GitHub Free, Pro and Team, required reviewers exist only for public repositories: while this one is private, nothing stops the apply after a merge. So make it public (Settings, General, Danger Zone) before you set `AWS_ACCOUNT_ID`.
    - Environments `staging` and `production`, both limited to `main`, `production` with you as required reviewer. Each deploy role trusts only its own environment.
 
-6. **The first release.** `release.yml` builds the images after a merge to `main` that changes the app or `deploy/`. GitHub makes a new package private, and the servers pull without a password, so its first run fails at the last step. Make both packages public once: your GitHub profile, Packages, `roombook-backend`, Package settings, Change visibility; the same for `roombook-web`; then re-run the failed job. Now choose what the servers start with:
+7. **The first release.** `release.yml` builds the images after a merge to `main` that changes the app or `deploy/`. GitHub makes a new package private, and the servers pull without a password, so its first run fails at the last step. Make both packages public once: your GitHub profile, Packages, `roombook-backend`, Package settings, Change visibility; the same for `roombook-web`; then re-run the failed job. Now choose what the servers start with:
 
    ```bash
    make release env=staging      # the newest release of main
@@ -157,9 +165,10 @@ Before you push, `make tf-check` runs `fmt`, `validate` and the offline `terrafo
 | `Not authorized to perform sts:AssumeRoleWithWebIdentity` in a GitHub job | The role's trust policy does not match the token's `sub`, which holds the owner and repository IDs | Compare `github_repository` and `github_ids` in `foundation/terraform.tfvars` with `gh api repos/<owner>/<name> --jq '.owner.id, .id'`, then `make foundation-apply` |
 | `Limit exceeded` on `aws_ce_anomaly_monitor` | The account already has an AWS services monitor | `scripts/tf.sh` looks for it and reuses it; if it still fails, run `aws ce get-anomaly-monitors --region us-east-1` and tell me what it shows |
 | `terraform apply` waits on `aws_db_instance.main` or `aws_elasticache_replication_group.cache` for 15 minutes or more | Multi-AZ builds two copies in two zones, and a restore copies the snapshot first | Normal; wait |
-| `terraform apply` gives up on `aws_autoscaling_group.servers` after 15 minutes | The servers' first boot failed, so they never asked for traffic; or no server could launch | `aws autoscaling describe-scaling-activities --auto-scaling-group-name roombook --max-items 5`. A server that failed stays for 15 minutes: `make session`, then `sudo tail -n 50 /var/log/cloud-init-output.log` and `journalctl -u roombook`. After that, `aws ec2 get-console-output --instance-id <id> --latest --output text` |
+| `This AWS account currently does not support creating load balancers` | AWS holds this back in some new accounts | [Support Center](https://console.aws.amazon.com/support/home), Create case, *Account and billing*: free, but it can take days |
+| `terraform apply` gives up on `aws_autoscaling_group.servers` after 15 minutes | The servers' first boot failed, so they never asked for traffic; or no server could launch | `aws autoscaling describe-scaling-activities --auto-scaling-group-name roombook --max-items 5`. If it says `more vCPU capacity than your current vCPU limit`: `make account-check`. A server that failed stays for 15 minutes: `make session`, then `sudo tail -n 50 /var/log/cloud-init-output.log` and `journalctl -u roombook`. After that, `aws ec2 get-console-output --instance-id <id> --latest --output text` |
 | `make release` stops with `not ready on every server` | The release does not start, or fails its test | The lines above it are the reason, from each server. Nothing has changed for visitors |
-| `make release` says the package is private | GitHub creates packages private | First time only, step 6 |
+| `make release` says the package is private | GitHub creates packages private | First time only, step 7 |
 | Cloudflare shows 520 or 525 on both names | The TLS handshake with the load balancer failed: Cloudflare's client certificate does not match the trust store, or it has expired | `make cloud-down`, `make origin-cert`, `make cloud-up` |
 | `make cloud-up` stops with `Cloudflare has no client certificate yet` | `make bootstrap` ran before this step existed | `make origin-cert` |
 | Cloudflare shows 502 or 503 on both names | No healthy server behind the ALB | `aws elbv2 describe-target-health --target-group-arn "$(aws elbv2 describe-target-groups --names roombook-servers --query 'TargetGroups[0].TargetGroupArn' --output text)"` says why each target is unhealthy |
