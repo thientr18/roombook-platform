@@ -1,12 +1,22 @@
 #!/usr/bin/env bash
-# make cloud-up: build the environment from code and wait until every server is in service and
-# reachable through Systems Manager. The database comes back from the newest final snapshot.
+# make cloud-up: build the environment from code, with the database from the newest final snapshot,
+# and wait until both environments answer through Cloudflare.
 # shellcheck source=scripts/lib.sh source-path=SCRIPTDIR
 source "$(dirname "$0")/lib.sh"
-require aws terraform openssl
+require aws terraform openssl git curl jq
 
 start=$(date +%s)
 tf_env platform
+
+# A server gets its configuration from GitHub, and it takes no traffic until production runs. Find
+# out now what would keep it from that, not after half an hour.
+git fetch --quiet origin
+[[ -n $(git branch --remotes --contains "$TF_VAR_server_commit") ]] ||
+  die "the last commit of ansible/ is not on GitHub yet; push it"
+[[ -z $(git status --porcelain -- ansible) ]] ||
+  warn "ansible/ has changes that are not committed: the servers will not have them"
+[[ $(parameter "/$PROJECT/production/release") == sha-* ]] ||
+  die "production has no release yet. Run: make release env=production"
 
 # The load balancer accepts nobody but a holder of Cloudflare's client certificate.
 bucket=$(state_bucket)
@@ -32,6 +42,13 @@ esac
 snapshot=$(aws_text rds describe-db-snapshots --snapshot-type manual \
   --query "reverse(sort_by(DBSnapshots[?starts_with(DBSnapshotIdentifier, '$PROJECT-final-') && Status=='available'], &SnapshotCreateTime))[0].DBSnapshotIdentifier")
 [[ $snapshot == None ]] && snapshot=""
+
+# The servers may create the databases (platform/first-build.tf) until both environments have
+# answered once. From then on every snapshot contains them.
+databases=/$PROJECT/operator/databases
+first_build=true
+[[ -n $snapshot && $(parameter "$databases" 2> /dev/null) == created ]] && first_build=false
+
 if [[ $db == none ]]; then
   if [[ -n $snapshot ]]; then
     log "The database will be restored from $snapshot"
@@ -40,28 +57,30 @@ if [[ $db == none ]]; then
   fi
 fi
 
-log "terraform apply on platform/ (about 25 minutes, most of it RDS and ElastiCache)"
-tf platform apply -auto-approve -input=false -var "restore_snapshot=$snapshot"
+log "terraform apply on platform/ (about 30 minutes: RDS and ElastiCache, then the servers' first boot)"
+tf platform apply -auto-approve -input=false -var "restore_snapshot=$snapshot" -var "first_build=$first_build"
 applied=$(date +%s)
 
-group=$(tf platform output -raw server_group | tr -d '\r')
-# shellcheck disable=SC2016 # backticks are JMESPath literals, not shell
-read -ra ids <<< "$(aws_text autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$group" \
-  --query 'AutoScalingGroups[0].Instances[?LifecycleState==`InService`].InstanceId')"
-[[ ${ids[0]:-None} != None ]] || die "no server of $group is in service; see its activity: aws autoscaling describe-scaling-activities --auto-scaling-group-name $group --max-items 5"
-
-log "Waiting for ${#ids[@]} servers to register with Systems Manager"
-deadline=$(($(date +%s) + 600))
-for id in "${ids[@]}"; do
-  until [[ $(aws_text ssm describe-instance-information --filters "Key=InstanceIds,Values=$id" \
-    --query 'InstanceInformationList[0].PingStatus') == Online ]]; do
-    (($(date +%s) < deadline)) || die "$id did not reach Systems Manager in 10 minutes; check its console output: aws ec2 get-console-output --instance-id $id --latest"
+log "Waiting for both environments to answer through Cloudflare"
+deadline=$(($(date +%s) + 300))
+answered=0
+for environment in production staging; do
+  if [[ $(parameter "/$PROJECT/$environment/release") == none ]]; then
+    warn "$environment has no release yet. Run: make release env=$environment"
+    continue
+  fi
+  url=https://$(sed -n 's/^PUBLIC_HOST=//p' "deploy/env/$environment.env")
+  until curl --fail --silent --max-time 10 --output /dev/null "$url/api/readyz"; do
+    (($(date +%s) < deadline)) || die "$url does not answer: $(curl --silent --show-error --max-time 10 "$url/api/readyz" 2>&1 | head -c 300)"
     sleep 5
   done
-  log "$id is online"
+  log "$url runs $(curl --fail --silent --max-time 10 "$url/api/version" | jq --raw-output '"\(.commit) in \(.slot)"')"
+  answered=$((answered + 1))
 done
+((answered < 2)) || aws ssm put-parameter --name "$databases" --type String --overwrite --value created > /dev/null
 
-log "cloud-up done in $(since "$start"): terraform $((applied - start)) s, servers to Systems Manager $(($(date +%s) - applied)) s"
+group=$(tf platform output -raw server_group | tr -d '\r')
+log "cloud-up done in $(since "$start"): terraform $((applied - start)) s, then $(($(date +%s) - applied)) s until both environments answered"
 tf platform output
 aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$group" --output table \
   --query 'AutoScalingGroups[0].Instances[].[InstanceId,AvailabilityZone,LifecycleState,HealthStatus]'

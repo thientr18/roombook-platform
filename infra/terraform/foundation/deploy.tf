@@ -2,8 +2,9 @@
 # environment is part of the document, not a parameter: a role that may send the staging document
 # cannot reach production with it.
 #
-# release.yml sends it with --output-s3-bucket-name <audit bucket> --output-s3-key-prefix
-# run-command, because Run Command itself keeps only the first 24,000 characters of the output.
+# scripts/release.sh sends it, first with the step prepare to all servers, then with activate to one
+# after the other. Its output goes to the audit bucket too: Run Command itself keeps only the first
+# 24,000 characters.
 
 resource "aws_ssm_document" "deploy" {
   for_each = var.environments
@@ -23,13 +24,21 @@ resource "aws_ssm_document" "deploy" {
         # The value lands in a root shell. This pattern leaves no room for anything but a tag.
         allowedPattern = "^sha-[0-9a-f]{40}$"
       }
+      Step = {
+        type          = "String"
+        description   = "prepare: start the release beside the live one. activate: give it the traffic"
+        allowedValues = ["prepare", "activate"]
+      }
     }
     mainSteps = [{
       action = "aws:runShellScript"
       name   = "deploy"
       inputs = {
         timeoutSeconds = "900"
-        runCommand     = ["exec /opt/roombook/deploy.sh ${each.key} '{{ Tag }}'"]
+        runCommand = [
+          "cloud-init status --wait > /dev/null", # a new server finishes its first boot first
+          "exec /opt/roombook/deploy.sh ${each.key} '{{ Tag }}' '{{ Step }}'",
+        ]
       }
     }]
   })
