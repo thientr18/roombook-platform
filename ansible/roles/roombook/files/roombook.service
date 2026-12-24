@@ -1,0 +1,16 @@
+[Unit]
+Description=RoomBook: run the release of each environment
+Wants=network-online.target
+Requires=docker.service
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/roombook/start.sh
+TimeoutStartSec=15min
+# On the console too: aws ec2 get-console-output still shows it when the server is gone.
+StandardOutput=journal+console
+
+[Install]
+WantedBy=multi-user.target
