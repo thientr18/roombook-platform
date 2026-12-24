@@ -73,8 +73,9 @@ build: ## Build the two images for this machine's CPU
 lint: ## Lint the Dockerfiles, shell scripts and the compose file, like CI does
 	docker run --rm -i $(HADOLINT_IMAGE) < backend/Dockerfile
 	docker run --rm -i $(HADOLINT_IMAGE) < frontend/Dockerfile
-	@# Files go in on stdin, not as a mounted folder: Git Bash rewrites paths that start with /.
-	for f in $$(git ls-files '*.sh'); do echo "shellcheck $$f"; docker run --rm -i $(SHELLCHECK_IMAGE) - < "$$f"; done
+	@# All at once, because the scripts in scripts/ share lib.sh. MSYS_NO_PATHCONV: Git Bash would
+	@# turn /repo into a Windows path.
+	MSYS_NO_PATHCONV=1 docker run --rm -v "$$PWD:/repo:ro" -w /repo $(SHELLCHECK_IMAGE) $$(git ls-files '*.sh')
 	$(COMPOSE) config --quiet && echo "compose.yaml is valid"
 
 # --- AWS -------------------------------------------------------------------------------------
