@@ -72,19 +72,20 @@ In the order that growth reaches them:
    moved to the dead-letter list, so a burst over the limit loses reminders. The second server makes
    the burst shorter, not smaller: every worker sends as fast as it can, and none knows what the
    others sent. The limit is reached at about 20 rooms.
-2. **Memory.** Each server runs 16 app processes: 2 environments × 2 colours × (2 api, 1 worker,
-   1 web), plus Caddy, Alloy and the OS. PostgreSQL and Valkey run on RDS and ElastiCache. Expected
-   use is about 1.8 GB of 4 GB:
+2. **Memory.** Each server runs 14 app processes: 2 environments × (2 colours × (2 api, 1 web), and
+   1 worker in the live colour), plus Caddy, Alloy and the OS. PostgreSQL and Valkey run on RDS and
+   ElastiCache. Expected use is about 1.4 GB of 4 GB:
 
    | Process | Measured | On each server |
    |---|---|---|
-   | api | 72 MB idle, 87 MB at 250 requests/s, 190 MB at 1,800 requests/s with no CPU limit | 8 |
-   | worker | 72 MB | 4 |
-   | web (Nginx) | about 10 MB (estimate) | 4 |
-   | Caddy, Alloy, OS, Docker, SSM agent | about 750 MB (estimate) | 1 each |
+   | api | 37 MB idle, 46 MB with a few visitors at a time; 190 MB at 1,800 requests/s on a development machine | 8 |
+   | worker | 35 MB | 2 |
+   | web (Nginx) | 5 MB | 4 |
+   | Docker, Caddy | about 400 MB | 1 each |
+   | OS, SSM agent, Alloy | about 500 MB (estimate) | 1 each |
 
-   Memory grows with replicas, colours and environments, not with employees. Stopping staging's
-   idle colour after a release frees about 0.25 GB.
+   Memory grows with replicas, colours and environments, not with employees. The idle colour of an
+   environment, which makes a rollback a switch, takes about 80 MB.
 3. **CPU.** t3a.medium sustains 20% of each vCPU. The servers run in unlimited credit mode, so a
    burst such as a release, a migration or the logins before 09:00 is never throttled, and a new
    server does not start with an empty credit balance. CPU above the baseline over 24 hours costs
@@ -93,11 +94,11 @@ In the order that growth reaches them:
    login flood is a security problem for the edge, not a reason to scale: Cloudflare's free plan
    includes one rate-limiting rule, enough for `/api/auth/login`.
 4. **Database connections.** Both environments share one RDS instance, and db.t4g.micro allows
-   about 80 connections. The pools of two servers can open at most 72: on each, 2 colours × 2 api ×
-   `DB_POOL_MAX` (5 for production, 2 for staging), plus 2 per worker. While the group replaces a
-   server there are three, and the ceiling is 108, above the limit. It holds because a connection
-   closes after 30 idle seconds: an idle colour holds almost none, so three servers use at most
-   about 54. A release during a replacement could go over, so do not start one then.
+   about 80 connections. The pools of two servers can open at most 64: on each, 2 colours × 2 api ×
+   `DB_POOL_MAX` (5 for production, 2 for staging), plus 2 for each of 2 workers. While the group
+   replaces a server there are three, and the ceiling is 96, above the limit. It holds because a
+   connection closes after 30 idle seconds: an idle colour holds almost none, so three servers use
+   at most about 54. A release adds one or two for each api it starts.
 5. **Database memory and storage.** db.t4g.micro has 1 GB of memory, and the database stays well
    under 1 GB for years. Storage starts at 20 GB of gp3 and grows by itself up to 100 GB.
 
@@ -113,11 +114,11 @@ request path has a second copy in the other availability zone and takes over by 
 
 | What fails | What takes over | Interruption | Data lost |
 |---|---|---|---|
-| A server, or its web stack | The load balancer stops sending to it after 3 failed checks, 10 seconds apart. The group replaces a server that fails its EC2 status checks | about 30 seconds, for the requests that server held | none |
+| A server, or its web stack | The load balancer stops sending to it after 3 failed checks, 10 seconds apart, and the group replaces it. The new server configures itself and takes traffic about 4 minutes after its launch | about 30 seconds, for the requests that server held | none |
 | The database's host or storage | RDS promotes the standby, which confirmed every write, under the same endpoint | 1 to 2 minutes of failed database calls | none |
 | Valkey's primary | ElastiCache promotes the replica under the same endpoint | a few seconds | notices queued in the last moment: replication is asynchronous |
 | An availability zone | All three above at once: the other zone's server, database standby and Valkey replica | up to 2 minutes | as above |
-| A bad release | Caddy switches colour only after the new one passes its smoke test, and staging gets every release first | none | none |
+| A bad release | It is tested on every server before Caddy switches to it, and staging gets every release first. If it fails afterwards, `make release` with the tag before it is a switch back ([ADR 4](adr/0004-releases.md)) | none, or until the switch back | none |
 | A data mistake, such as a bad migration | Point-in-time restore to a new instance, to the second before the mistake, then the servers switch to it | about 30 minutes | the changes after that second |
 
 Staging shares the servers and the database instance, but its Valkey is a single node: staging has

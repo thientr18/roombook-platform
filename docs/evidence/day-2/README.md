@@ -6,7 +6,7 @@ Goal: `make cloud-up` builds the two-zone environment from an empty account and 
 
 `make cloud-up` and `make cloud-down` print one row each; paste them here.
 
-| Date | Command | Terraform | Servers to Systems Manager | Total |
+| Date | Command | Terraform | Both environments answer | Total |
 | --- | --- | --- | --- | --- |
 | _fill in_ | cloud-up | | | |
 | _fill in_ | cloud-down | | | |
@@ -15,7 +15,7 @@ Goal: `make cloud-up` builds the two-zone environment from an empty account and 
 | --- | --- | --- |
 | Direct connection to the load balancer | `curl -m 10 https://<load_balancer>` | _fill in (expected: timeout)_ |
 | A server's ports from outside | `nmap -Pn -p 22,80,443 <server public IP>` | _fill in (expected: all filtered)_ |
-| The domain answers through Cloudflare and the load balancer | `curl -sI https://rooms-staging.tran-thien.id.vn` | _fill in (expected: 502 until Caddy runs)_ |
+| The domain answers through Cloudflare and the load balancer | `curl -sI https://rooms-staging.tran-thien.id.vn` | _fill in (expected: 200)_ |
 | Two servers, two zones | `aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names roombook --query 'AutoScalingGroups[0].Instances[].[AvailabilityZone,LifecycleState]'` | _fill in (expected: two InService, two zones)_ |
 | Nothing listens for SSH on a server | `sudo ss -ltnp` in `make session` | _fill in_ |
 | IMDSv2 only, hop limit 1 | `aws ec2 describe-instances --query 'Reservations[].Instances[].MetadataOptions'` | _fill in_ |
