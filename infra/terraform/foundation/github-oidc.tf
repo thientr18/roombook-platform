@@ -12,7 +12,12 @@
 
 locals {
   oidc_host = "token.actions.githubusercontent.com"
-  repo_sub  = "repo:${var.github_repository}"
+  # repo:<owner>@<owner ID>/<name>@<repository ID>: GitHub's subject format for repositories created
+  # after 15 July 2026. Someone who takes over the name later gets other IDs, so no access.
+  repo_sub = format("repo:%s@%s/%s@%s",
+    split("/", var.github_repository)[0], var.github_ids.owner,
+    split("/", var.github_repository)[1], var.github_ids.repository,
+  )
 }
 
 resource "aws_iam_openid_connect_provider" "github" {
