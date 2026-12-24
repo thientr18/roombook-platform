@@ -69,8 +69,9 @@ In the order that growth reaches them:
    per booked room in the same minute. "Booked" and "cancelled" messages come on top, and staging's
    too if it shares the chat. Today's burst is up to 7 messages, sent back to back, which Telegram
    tolerates only in short bursts. A refused message is retried after 2 and 4 seconds and then
-   moved to the dead-letter list, so a burst over the limit loses reminders. The limit is reached at
-   about 20 rooms.
+   moved to the dead-letter list, so a burst over the limit loses reminders. The second server makes
+   the burst shorter, not smaller: every worker sends as fast as it can, and none knows what the
+   others sent. The limit is reached at about 20 rooms.
 2. **Memory.** Each server runs 16 app processes: 2 environments × 2 colours × (2 api, 1 worker,
    1 web), plus Caddy, Alloy and the OS. PostgreSQL and Valkey run on RDS and ElastiCache. Expected
    use is about 1.8 GB of 4 GB:
@@ -92,9 +93,11 @@ In the order that growth reaches them:
    login flood is a security problem for the edge, not a reason to scale: Cloudflare's free plan
    includes one rate-limiting rule, enough for `/api/auth/login`.
 4. **Database connections.** Both environments share one RDS instance, and db.t4g.micro allows
-   about 80 connections. The pools can open at most 72: on each server, 2 colours × 2 api ×
-   `DB_POOL_MAX` (5 for production, 2 for staging), plus 2 per worker. A connection closes after 30
-   idle seconds, so an idle colour holds almost none.
+   about 80 connections. The pools of two servers can open at most 72: on each, 2 colours × 2 api ×
+   `DB_POOL_MAX` (5 for production, 2 for staging), plus 2 per worker. While the group replaces a
+   server there are three, and the ceiling is 108, above the limit. It holds because a connection
+   closes after 30 idle seconds: an idle colour holds almost none, so three servers use at most
+   about 54. A release during a replacement could go over, so do not start one then.
 5. **Database memory and storage.** db.t4g.micro has 1 GB of memory, and the database stays well
    under 1 GB for years. Storage starts at 20 GB of gp3 and grows by itself up to 100 GB.
 
@@ -120,15 +123,18 @@ request path has a second copy in the other availability zone and takes over by 
 Staging shares the servers and the database instance, but its Valkey is a single node: staging has
 no SLO. Not covered: the loss of the whole region (see Not planned) and of Cloudflare.
 
+One thing has no second copy: the client certificate that lets Cloudflare in. When it expires, after
+two years, every request fails at once. `make cloud-up` warns 30 days ahead (`make origin-cert`).
+
 ## When to move, and to what
 
 | Step | Move when | Change | Total a month, 24/7 |
 |---|---|---|---|
-| Now | | Two t3a.medium servers, one per zone (68.91 USD, their public IPv4 7.30, 30 GB gp3 each 5.76). The ALB with its two public addresses (about 26). RDS PostgreSQL db.t4g.micro Multi-AZ with 20 GB gp3 (42.75). ElastiCache Valkey cache.t4g.micro: production's primary and replica, staging's single node (42.05) | about 194 USD |
+| Now | | Two t3a.medium servers, one per zone (68.91 USD, their public IPv4 7.30, 30 GB gp3 each 5.76). The ALB with its two public addresses (about 26) and its trust store (4.09). RDS PostgreSQL db.t4g.micro Multi-AZ with 20 GB gp3 (42.75). ElastiCache Valkey cache.t4g.micro: production's primary and replica, staging's single node (42.05) | about 198 USD |
 | Notifications | A message in the dead-letter list after an HTTP 429 from Telegram (`roombook_notifications_total{result="dead"}`) | App change: the worker paces messages to Telegram's limits and honours `retry_after`, or sends one reminder per time slot instead of one per booking | no extra cost |
-| Bigger servers | Available memory under 15% at peak; peak traffic above half of what one server carries; or surplus CPU credits charged (`CPUSurplusCreditsCharged`) on 5 working days in a row | t3a.large (2 vCPU, 8 GB), then t3a.xlarge (4 vCPU, 16 GB): a new launch template version, which the group rolls through one server at a time with no downtime | about 263 USD, then about 401 USD |
-| Bigger database | At peak, connections above 80% of the limit, CPU above 60%, or freeable memory under 100 MB (RDS metrics in CloudWatch) | db.t4g.small (2 GB, about twice the connections). Multi-AZ changes the standby first and then fails over to it: 1 to 2 minutes of failed database calls, in a maintenance window | about 231 USD |
-| Containers | Several teams or services, or load that changes by the hour | ECS or EKS. The EKS control plane alone is 73 USD a month | about 270 USD and up |
+| Bigger servers | Available memory under 15% at peak; peak traffic above half of what one server carries; or surplus CPU credits charged (`CPUSurplusCreditsCharged`) on 5 working days in a row | t3a.large (2 vCPU, 8 GB), then t3a.xlarge (4 vCPU, 16 GB): a new launch template version, which the group rolls through one server at a time with no downtime | about 267 USD, then about 405 USD |
+| Bigger database | At peak, connections above 80% of the limit, CPU above 60%, or freeable memory under 100 MB (RDS metrics in CloudWatch) | db.t4g.small (2 GB, about twice the connections). Multi-AZ changes the standby first and then fails over to it: 1 to 2 minutes of failed database calls, in a maintenance window | about 235 USD |
+| Containers | Several teams or services, or load that changes by the hour | ECS or EKS. The EKS control plane alone is 73 USD a month | about 275 USD and up |
 
 The step back is one server with PostgreSQL and Redis in containers and backups in S3, for about
 41 USD a month. It survives the loss of its host only through a rebuild, and that of its zone only

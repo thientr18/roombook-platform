@@ -24,6 +24,8 @@ Goal: `make cloud-up` builds the two-zone environment from an empty account and 
 | The second cloud-up restored the first one's final snapshot | `aws rds describe-events --source-type db-instance --source-identifier roombook --duration 120` | _fill in (expected: "Restored from snapshot roombook-final-...")_ |
 | Nothing billable after cloud-down | `make cost-check` | _fill in_ |
 | Your session in CloudTrail | `aws cloudtrail lookup-events ... StartSession` | _fill in_ |
+| What was typed in that session | `aws s3 ls s3://roombook-audit-<account ID>/session-manager/` | _fill in (expected: one log per closed session)_ |
+| The load balancer asks for Cloudflare's certificate | `aws elbv2 describe-listeners --load-balancer-arn <arn> --query 'Listeners[].MutualAuthentication.Mode'` | _fill in (expected: verify)_ |
 
 ## Checked before the push
 
@@ -40,6 +42,17 @@ Goal: `make cloud-up` builds the two-zone environment from an empty account and 
 
 Not checked here: a real `plan` or `apply`, which need your AWS account and the Cloudflare token. The first `make bootstrap` is the first real test.
 
+## Access review before Day 3
+
+| Problem | How it showed | Fix |
+| --- | --- | --- |
+| Any pull request branch could read every app secret | `GetParametersByPath` on `/roombook` is checked against that path only, so the deny on `/roombook/<env>/*` did not apply | The plan roles may not call it at all, and the pull request role reads only the parameters named in its policy |
+| The servers could read the Cloudflare edit token | `AmazonSSMManagedInstanceCore` allows `ssm:GetParameter` on `*` | An explicit deny on everything outside the servers' own folders |
+| The plan of `foundation/` would have failed in CI after the first apply | Refreshing an `aws_ssm_parameter` reads its value, which the plan role is denied | Pull request plans run with `-refresh=false`; the plan on `main` has its own role and refreshes |
+| The approved plan was not the one applied, the apply role could make itself admin, one deploy role served both environments, any Cloudflare account could reach the load balancer, shells were not logged | Review of the design | [ADR 5](../../adr/0005-edge.md), [ADR 13](../../adr/0013-ci-permissions.md), [ADR 14](../../adr/0014-audit-trail.md) |
+
+Checked offline: `foundation/` applied to an emulated AWS (moto), 46 allow and deny cases of the real rendered policies evaluated with their boundary (`@cloud-copilot/iam-simulate`), the saved plan applied, a swapped one and a stale one refused, and a TLS server that trusts the generated CA accepting the generated certificate and refusing a client without one.
+
 ## Accepted findings
 
 | Trivy check | Where | Why it is accepted |
@@ -52,6 +65,7 @@ Not checked here: a real `plan` or `apply`, which need your AWS account and the 
 | AVD-AWS-0177 no deletion protection | RDS | `make cloud-down` deletes the database every session on purpose; the final snapshot protects the data |
 | AVD-AWS-0176 no IAM database authentication | RDS | The app signs in with a password per environment; IAM tokens would need app code, which is frozen |
 | AVD-AWS-0133 no Performance Insights | RDS | Slow statements are logged (`log_min_duration_statement` 300 ms), and the database is watched from Grafana Cloud |
+| AVD-AWS-0015 customer managed KMS key, AVD-AWS-0162 CloudWatch Logs | CloudTrail | SSE-S3 like the bucket; nobody is paged on these events, they are read after the fact |
 | AVD-AWS-0050 no snapshots | ElastiCache | Valkey holds a cache, login counters and a queue, none of which needs a backup ([architecture.md](../../architecture.md)) |
 
 ## Found while building it
