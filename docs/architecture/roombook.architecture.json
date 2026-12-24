@@ -153,7 +153,7 @@
       "label": "Systems Manager",
       "sublabel": "Run Command, Session Manager",
       "icon": "terminal",
-      "detail": "GitHub never connects to a server: release.yml asks Run Command to run deploy.sh on the servers, one at a time. Admin shells go through Session Manager, recorded in CloudTrail. No SSH daemon listens.",
+      "detail": "GitHub never connects to a server: release.yml asks Run Command to run deploy.sh, on every server at once to prepare a release, then on one after the other to switch to it. Admin shells go through Session Manager, recorded in CloudTrail. No SSH daemon listens.",
       "pos": [
         607.56,
         394.0
@@ -173,7 +173,7 @@
       "label": "Parameter Store",
       "sublabel": "secrets, KMS-encrypted",
       "icon": "lock",
-      "detail": "SecureString parameters for each environment's database password, JWT secret, admin password and Telegram values. platform/ adds the database and Valkey hosts and the Valkey AUTH tokens. Read by the servers' IAM role at deploy time and held in memory only.",
+      "detail": "SecureString parameters for each environment's database password, JWT secret, admin password and Telegram values. platform/ adds the database and Valkey hosts and the Valkey AUTH tokens. Read by the servers' IAM role during a release and handed to the containers, never written to a settings file.",
       "pos": [
         286.31,
         428.0
@@ -212,7 +212,7 @@
       "label": "deploy.sh",
       "sublabel": "verify, migrate, switch colour",
       "icon": "server",
-      "detail": "deploy.sh <env> <tag>, on each server in turn: pull the image, refuse it unless release.yml on main signed it, read secrets into memory, migrate once, start the idle colour, wait for readiness and the right commit, smoke-test it, switch Caddy, smoke-test the public URL, flip back on failure.",
+      "detail": "deploy.sh <env> <tag>, in two steps. Prepare, on every server at once: refuse the release unless it is on main and release.yml signed its images, read the secrets, migrate once, start the idle colour, wait for readiness and the right commit, smoke-test it. Activate, one server after the other: point Caddy to it and test again. Then the public address has to answer with the new release, or every server goes back.",
       "pos": [
         520.31,
         536.0
@@ -230,9 +230,9 @@
       "id": "ansible",
       "type": "backend",
       "label": "cloud-init + Ansible",
-      "sublabel": "ansible-pull configures each server",
+      "sublabel": "builds each server once, at its first boot",
       "icon": "doc",
-      "detail": "cloud-init installs Ansible and runs ansible-pull from the repository at every boot: roles base, docker, caddy, roombook and alloy, so a replacement server configures itself. server-config.yml re-runs it on every server, one at a time, through Run Command when ansible/ changes.",
+      "detail": "cloud-init installs Ansible and runs ansible/server.yml from one commit of the repository, once in a server's life: roles docker, edge, roombook and alloy. The server then starts the current releases, and only after that asks for traffic. When ansible/ changes, the launch template gets a new version and the group replaces the servers one at a time.",
       "pos": [
         797.31,
         536.0
@@ -266,7 +266,7 @@
       "label": "Caddy",
       "sublabel": "HTTP from the ALB, blue/green",
       "icon": "gateway",
-      "detail": "Listens on port 80 for the load balancer only. Trusts X-Forwarded-For from the load balancer and CF-Connecting-IP from Cloudflare, adds HSTS and security headers, blocks /metrics, routes /api/* to the live api colour and the rest to web. /healthz goes to the live production api: liveness only, so a database failover does not empty the target group.",
+      "detail": "Listens on port 80 for the load balancer only. Takes the visitor's address from CF-Connecting-IP, adds HSTS and security headers, blocks /metrics, routes /api/* to the live api colour and the rest to web. It reads the live colour from a file on every request, so a switch reloads nothing and closes no connection. /healthz goes to the live production api: liveness only, so a database failover does not empty the target group.",
       "pos": [
         520.31,
         660.0
@@ -627,7 +627,7 @@
       "id": "rundeploy",
       "from": "ssm",
       "to": "deploy",
-      "label": "deploy.sh, server by server"
+      "label": "deploy.sh on every server"
     },
     {
       "id": "pull",
@@ -640,7 +640,7 @@
       "id": "secrets",
       "from": "deploy",
       "to": "params",
-      "label": "secrets into memory",
+      "label": "read secrets",
       "variant": "security"
     },
     {
@@ -732,7 +732,7 @@
       "items": [
         "Staging and production share the servers as separate Compose projects.",
         "Staging gets each release first; production waits for an engineer's approval.",
-        "Each server switches colour only after the idle colour passes its smoke test, one server at a time."
+        "The idle colour has to pass its smoke test on every server; only then do they switch, one at a time."
       ]
     },
     {

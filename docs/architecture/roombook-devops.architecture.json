@@ -155,7 +155,7 @@
       "label": "Systems Manager",
       "sublabel": "Run Command, Session Manager",
       "icon": "terminal",
-      "detail": "GitHub never connects to a server: release.yml asks Run Command to run deploy.sh on the servers, one at a time. You open a shell with Session Manager instead of SSH, recorded in CloudTrail.",
+      "detail": "GitHub never connects to a server: release.yml asks Run Command to run deploy.sh, on every server at once to prepare a release, then on one after the other to switch to it. You open a shell with Session Manager instead of SSH, recorded in CloudTrail.",
       "pos": [
         620,
         420
@@ -209,9 +209,9 @@
       "id": "ansible",
       "type": "backend",
       "label": "cloud-init + Ansible",
-      "sublabel": "ansible-pull at every boot",
+      "sublabel": "once, at the first boot",
       "icon": "doc",
-      "detail": "cloud-init installs Ansible and runs ansible-pull from the repository at every boot: roles base, docker, caddy, roombook and alloy, so a replacement server configures itself. server-config.yml re-runs it on every server, one at a time, through Run Command when ansible/ changes.",
+      "detail": "cloud-init installs Ansible and runs ansible/server.yml from one commit of the repository, once in a server's life: roles docker, edge, roombook and alloy. The server then starts the current releases, and only after that asks for traffic. When ansible/ changes, the launch template gets a new version and the group replaces the servers one at a time.",
       "pos": [
         910,
         260
@@ -228,7 +228,7 @@
       "label": "deploy.sh",
       "sublabel": "verify, migrate, smoke, switch",
       "icon": "server",
-      "detail": "deploy.sh <env> <tag>, on each server in turn: pull the image, refuse it unless release.yml on main signed it, read secrets into memory, migrate once, start the idle colour, wait for readiness and the right commit, smoke-test it, switch Caddy, smoke-test the public URL, flip back on failure.",
+      "detail": "deploy.sh <env> <tag>, in two steps. Prepare, on every server at once: refuse the release unless it is on main and release.yml signed its images, read the secrets, migrate once, start the idle colour, wait for readiness and the right commit, smoke-test it. Activate, one server after the other: point Caddy to it and test again. Then the public address has to answer with the new release, or every server goes back.",
       "pos": [
         910,
         420
@@ -248,7 +248,7 @@
       "label": "Caddy",
       "sublabel": "HTTP from the ALB, blue/green",
       "icon": "gateway",
-      "detail": "Listens on port 80 for the load balancer only. Trusts X-Forwarded-For from the load balancer and CF-Connecting-IP from Cloudflare, adds HSTS and security headers, blocks /metrics, routes /api/* to the live api colour and the rest to web. /healthz goes to the live production api: liveness only, so a database failover does not empty the target group.",
+      "detail": "Listens on port 80 for the load balancer only. Takes the visitor's address from CF-Connecting-IP, adds HSTS and security headers, blocks /metrics, routes /api/* to the live api colour and the rest to web. It reads the live colour from a file on every request, so a switch reloads nothing and closes no connection. /healthz goes to the live production api: liveness only, so a database failover does not empty the target group.",
       "pos": [
         1200,
         260
@@ -557,7 +557,7 @@
       "id": "secrets",
       "from": "deploy",
       "to": "params",
-      "label": "secrets into memory",
+      "label": "read secrets",
       "variant": "security"
     },
     {
@@ -664,7 +664,7 @@
       "dot": "cyan",
       "title": "On-demand environment",
       "items": [
-        "make cloud-up builds platform/, restores the database from the last final snapshot and deploys each environment's desired release.",
+        "make cloud-up builds platform/ and restores the database from the last final snapshot; the servers start each environment's desired release themselves.",
         "make cloud-down takes the final snapshot, destroys platform/ and runs cost-check.",
         "foundation/ stays: IAM roles, Parameter Store and the budget."
       ]
@@ -675,7 +675,7 @@
       "items": [
         "One image per commit: scanned, listed in an SBOM and signed.",
         "Staging gets it on merge; production waits for an engineer's approval.",
-        "deploy.sh runs on one server at a time, refuses unsigned images and flips back when a smoke test fails."
+        "deploy.sh refuses unsigned images, tests the idle colour on every server before any of them switches, and flips back when a check fails."
       ]
     },
     {
@@ -684,7 +684,7 @@
       "items": [
         "GitHub gets short-lived AWS roles through OIDC, pinned to this repository.",
         "Engineers use aws login with MFA, and Session Manager instead of SSH.",
-        "Secrets stay in Parameter Store and in memory, never in Git or the Terraform state."
+        "Secrets stay in Parameter Store and on the servers, never in Git or the Terraform state."
       ]
     },
     {
