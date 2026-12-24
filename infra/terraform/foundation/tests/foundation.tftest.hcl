@@ -45,24 +45,24 @@ run "ci_roles_trust_only_this_repository" {
   command = plan
 
   assert {
-    condition     = join(",", one([for c in data.aws_iam_policy_document.github_trust["apply"].statement[0].condition : c if c.variable == "token.actions.githubusercontent.com:sub"]).values) == "repo:thientr18/roombook-platform:environment:infra"
+    condition     = join(",", one([for c in data.aws_iam_policy_document.github_trust["apply"].statement[0].condition : c if c.variable == "token.actions.githubusercontent.com:sub"]).values) == "repo:thientr18@89118121/roombook-platform@1492944252:environment:infra"
     error_message = "gha-apply must trust only the infra environment of this repository."
   }
   assert {
     condition = alltrue([
       for env in ["staging", "production"] :
-      join(",", one([for c in data.aws_iam_policy_document.github_trust["deploy-${env}"].statement[0].condition : c if c.variable == "token.actions.githubusercontent.com:sub"]).values) == "repo:thientr18/roombook-platform:environment:${env}"
+      join(",", one([for c in data.aws_iam_policy_document.github_trust["deploy-${env}"].statement[0].condition : c if c.variable == "token.actions.githubusercontent.com:sub"]).values) == "repo:thientr18@89118121/roombook-platform@1492944252:environment:${env}"
     ])
     error_message = "Each deploy role must trust its own environment only."
   }
   assert {
-    condition     = join(",", one([for c in data.aws_iam_policy_document.github_trust["plan"].statement[0].condition : c if c.variable == "token.actions.githubusercontent.com:sub"]).values) == "repo:thientr18/roombook-platform:pull_request"
+    condition     = join(",", one([for c in data.aws_iam_policy_document.github_trust["plan"].statement[0].condition : c if c.variable == "token.actions.githubusercontent.com:sub"]).values) == "repo:thientr18@89118121/roombook-platform@1492944252:pull_request"
     error_message = "gha-plan is for pull requests; main has its own role."
   }
   assert {
     condition = alltrue(flatten([
       for d in data.aws_iam_policy_document.github_trust : [
-        for c in d.statement[0].condition : [for v in c.values : startswith(v, "repo:thientr18/roombook-platform:")] if c.variable == "token.actions.githubusercontent.com:sub"
+        for c in d.statement[0].condition : [for v in c.values : startswith(v, "repo:thientr18@89118121/roombook-platform@1492944252:")] if c.variable == "token.actions.githubusercontent.com:sub"
       ]
     ]))
     error_message = "No trust policy may accept another repository or a wildcard."

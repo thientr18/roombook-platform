@@ -20,6 +20,14 @@ variable "github_repository" {
   type        = string
 }
 
+variable "github_ids" {
+  description = "Numeric IDs in the OIDC subject: gh api repos/<owner>/<name> --jq '.owner.id, .id'."
+  type = object({
+    owner      = string
+    repository = string
+  })
+}
+
 variable "domain" {
   description = "Cloudflare zone that serves RoomBook."
   type        = string
