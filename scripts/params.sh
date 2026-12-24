@@ -44,6 +44,8 @@ case ${1:-status} in
     ;;
   set)
     name=${2:?usage: scripts/params.sh set /roombook/...}
+    # From Git Bash, make.exe gets C:/Program Files/Git/roombook/... instead of /roombook/...
+    [[ $name != [A-Za-z]:/*"/$PROJECT/"* ]] || name=/$PROJECT/${name#*"/$PROJECT/"}
     [[ $name == "/$PROJECT/"* ]] || die "the name must start with /$PROJECT/"
     read -rsp "Value for $name (hidden): " value
     echo
