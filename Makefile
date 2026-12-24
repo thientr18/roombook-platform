@@ -112,6 +112,10 @@ cloud-up: ## Build the environment on AWS (database from the last snapshot) and 
 cloud-down: ## Destroy everything that bills by the hour (the database leaves a final snapshot), then cost-check
 	scripts/cloud-down.sh
 
+.PHONY: release
+release: ## Run a release on every server: make release env=staging, then env=production; tag=sha-... rolls back
+	scripts/release.sh "$(env)" $(tag)
+
 .PHONY: cost-check
 cost-check: ## Fail if anything that bills by the hour is left in the region
 	scripts/cost-check.sh
