@@ -1,4 +1,5 @@
-# The bucket that holds the Terraform state of both stacks.
+# The bucket that holds the Terraform state of both stacks, the saved plans waiting for approval
+# (plans/) and the CA certificate of the origin pulls (origin-pull/ca.pem, scripts/origin-cert.sh).
 #
 # Chicken and egg: this stack keeps its own state in this bucket. scripts/bootstrap.sh creates the
 # bucket once with the AWS CLI; the import block below then adopts it, so from the first apply on
@@ -69,6 +70,22 @@ resource "aws_s3_bucket_lifecycle_configuration" "state" {
     }
     abort_incomplete_multipart_upload {
       days_after_initiation = 1
+    }
+  }
+
+  # A saved plan (scripts/plan-save.sh) is useless once the state has moved on.
+  rule {
+    id     = "saved-plans"
+    status = "Enabled"
+    filter {
+      prefix = "plans/"
+    }
+
+    expiration {
+      days = 7
+    }
+    noncurrent_version_expiration {
+      noncurrent_days = 1
     }
   }
 }

@@ -2,9 +2,13 @@
 # Each role trusts only this repository, and only the branch, event or environment that needs it
 # (the token's sub claim). Without that pin, any GitHub repository could assume the role.
 #
-#   roombook-gha-plan    pull requests and main: read-only, for terraform plan (infra.yml)
-#   roombook-gha-apply   the infra environment only, after your approval: terraform apply
-#   roombook-gha-deploy  the staging and production environments: Run Command on the servers
+#   roombook-gha-plan               pull requests: read-only and no secrets, for the plan comment
+#   roombook-gha-plan-main          main: read-only, saves the plan that you approve
+#   roombook-gha-apply              the infra environment, after your approval: terraform apply
+#   roombook-gha-deploy-staging     the staging environment: deploy.sh staging on the servers
+#   roombook-gha-deploy-production  the production environment: deploy.sh production
+#
+# All of them carry the permissions boundary (boundary.tf).
 
 locals {
   oidc_host = "token.actions.githubusercontent.com"
@@ -18,11 +22,14 @@ resource "aws_iam_openid_connect_provider" "github" {
 }
 
 data "aws_iam_policy_document" "github_trust" {
-  for_each = {
-    plan   = ["${local.repo_sub}:pull_request", "${local.repo_sub}:ref:refs/heads/main"]
-    apply  = ["${local.repo_sub}:environment:infra"]
-    deploy = [for env in sort(tolist(var.environments)) : "${local.repo_sub}:environment:${env}"]
-  }
+  for_each = merge(
+    {
+      plan      = "${local.repo_sub}:pull_request"
+      plan-main = "${local.repo_sub}:ref:refs/heads/main"
+      apply     = "${local.repo_sub}:environment:infra"
+    },
+    { for env in var.environments : "deploy-${env}" => "${local.repo_sub}:environment:${env}" },
+  )
 
   statement {
     actions = ["sts:AssumeRoleWithWebIdentity"]
@@ -38,7 +45,7 @@ data "aws_iam_policy_document" "github_trust" {
     condition {
       test     = "StringEquals"
       variable = "${local.oidc_host}:sub"
-      values   = each.value
+      values   = [each.value]
     }
   }
 }
@@ -50,16 +57,23 @@ resource "aws_iam_role" "github" {
   description          = "GitHub Actions (${var.github_repository}): ${each.key}"
   assume_role_policy   = each.value.json
   max_session_duration = 3600
+  permissions_boundary = aws_iam_policy.boundary.arn
 }
 
 # --- plan: read everything, change nothing --------------------------------------------------
+# ReadOnlyAccess can read every parameter, so what a plan role must not see is denied here.
+# GetParametersByPath is denied altogether: AWS checks it against the path in the request only, so
+# asking for /roombook would return the secrets below it whatever else is denied.
+# The database admin password is in Secrets Manager, whose GetSecretValue is not in ReadOnlyAccess.
 
-resource "aws_iam_role_policy_attachment" "plan_read_only" {
-  role       = aws_iam_role.github["plan"].name
+resource "aws_iam_role_policy_attachment" "github_plan_read_only" {
+  for_each = toset(["plan", "plan-main"])
+
+  role       = aws_iam_role.github[each.key].name
   policy_arn = "arn:${local.partition}:iam::aws:policy/ReadOnlyAccess"
 }
 
-data "aws_iam_policy_document" "plan" {
+data "aws_iam_policy_document" "github_plan_common" {
   statement {
     sid       = "StateLockFile"
     actions   = ["s3:PutObject", "s3:DeleteObject"]
@@ -67,49 +81,88 @@ data "aws_iam_policy_document" "plan" {
   }
 
   statement {
-    sid       = "OperatorParameters"
-    actions   = ["ssm:GetParameter"]
-    resources = ["${local.param_arn}/operator/*"]
+    sid       = "NoParametersByPath"
+    effect    = "Deny"
+    actions   = ["ssm:GetParametersByPath"]
+    resources = ["*"]
   }
 
-  # ReadOnlyAccess can read every parameter. A pull request runs code from its branch, so the
-  # app secrets are explicitly out of reach of this role. A plan never needs them: platform/
-  # generates the Valkey tokens itself. The database admin password is in Secrets Manager, and
-  # ReadOnlyAccess can list secrets but has no secretsmanager:GetSecretValue.
+  # Shell logs hold whatever was typed or shown.
   statement {
-    sid       = "NoAppSecrets"
+    sid       = "NoAuditLogs"
     effect    = "Deny"
-    actions   = ["ssm:GetParameter*"]
-    resources = [for env in var.environments : "${local.param_arn}/${env}/*"]
+    actions   = ["s3:GetObject*"]
+    resources = ["${local.audit_bucket_arn}/*"]
   }
 }
 
-resource "aws_iam_role_policy" "plan" {
-  name   = "state-lock-and-limits"
-  role   = aws_iam_role.github["plan"].id
-  policy = data.aws_iam_policy_document.plan.json
+# A pull request runs code from its branch, before anyone has read it. So this role reads only the
+# parameters named here: anything new is out of its reach until someone adds it.
+# Refreshing an aws_ssm_parameter reads its value, so the pull request plan runs with
+# -refresh=false (infra.yml): it compares the code with the state, and the plan on main, which
+# you approve, also compares it with AWS.
+data "aws_iam_policy_document" "github_plan" {
+  source_policy_documents = [data.aws_iam_policy_document.github_plan_common.json]
+
+  statement {
+    sid     = "OnlyTheseParameters"
+    effect  = "Deny"
+    actions = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParameterHistory"]
+    not_resources = [
+      "${local.param_arn}/operator/alert-email",
+      "${local.param_arn}/operator/cloudflare-read-token",
+      "arn:${local.partition}:ssm:${var.region}::parameter/aws/service/*",
+    ]
+  }
+}
+
+# Merged code only. It refreshes every resource, and it writes the plan that the apply job runs.
+data "aws_iam_policy_document" "github_plan_main" {
+  source_policy_documents = [data.aws_iam_policy_document.github_plan_common.json]
+
+  statement {
+    sid       = "SavedPlans"
+    actions   = ["s3:PutObject"]
+    resources = ["${aws_s3_bucket.state.arn}/plans/*"]
+  }
+
+  statement {
+    sid       = "NoCloudflareEditToken"
+    effect    = "Deny"
+    actions   = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParameterHistory"]
+    resources = ["${local.param_arn}/operator/cloudflare-api-token"]
+  }
+}
+
+resource "aws_iam_role_policy" "github_plan" {
+  for_each = {
+    plan      = data.aws_iam_policy_document.github_plan.json
+    plan-main = data.aws_iam_policy_document.github_plan_main.json
+  }
+
+  name   = "plan-limits"
+  role   = aws_iam_role.github[each.key].id
+  policy = each.value
 }
 
 # --- apply: change the infrastructure, behind your approval ---------------------------------
 # PowerUserAccess covers every service except IAM and Organizations; IAM is limited to the
-# project's own roles, policies and the GitHub OIDC provider. Honest limit: a role named
-# roombook-* could still be given broad rights, so this role is only as safe as the review of
-# the pull request and the approval in the infra environment.
+# project's own names. The boundary does the rest: this role can neither create a role stronger
+# than itself nor change the GitHub roles, the boundary or the audit trail.
 
-resource "aws_iam_role_policy_attachment" "apply_power_user" {
+resource "aws_iam_role_policy_attachment" "github_apply_power_user" {
   role       = aws_iam_role.github["apply"].name
   policy_arn = "arn:${local.partition}:iam::aws:policy/PowerUserAccess"
 }
 
-data "aws_iam_policy_document" "apply" {
+data "aws_iam_policy_document" "github_apply" {
   statement {
     sid     = "ProjectIam"
     actions = ["iam:*"]
     resources = [
-      "arn:${local.partition}:iam::${local.account_id}:role/${var.project}-*",
-      "arn:${local.partition}:iam::${local.account_id}:instance-profile/${var.project}-*",
-      "arn:${local.partition}:iam::${local.account_id}:policy/${var.project}-*",
-      aws_iam_openid_connect_provider.github.arn,
+      "${local.iam_arn}:role/${var.project}-*",
+      "${local.iam_arn}:instance-profile/${var.project}-*",
+      "${local.iam_arn}:policy/${var.project}-*",
     ]
   }
 
@@ -120,19 +173,25 @@ data "aws_iam_policy_document" "apply" {
   }
 }
 
-resource "aws_iam_role_policy" "apply" {
+resource "aws_iam_role_policy" "github_apply" {
   name   = "project-iam"
   role   = aws_iam_role.github["apply"].id
-  policy = data.aws_iam_policy_document.apply.json
+  policy = data.aws_iam_policy_document.github_apply.json
 }
 
-# --- deploy: run deploy.sh on the RoomBook servers, nothing else ----------------------------
+# --- deploy: one role and one command per environment ---------------------------------------
+# Each role can send exactly one SSM document, its own (deploy.tf), so the staging job can neither
+# deploy to production nor run any other command on the servers. The ARNs are spelled out: taken
+# from the resources, they turn unknown whenever those change, and every such plan would also
+# "change" these policies, which CI may not do.
 
-data "aws_iam_policy_document" "deploy" {
+data "aws_iam_policy_document" "github_deploy" {
+  for_each = var.environments
+
   statement {
-    sid       = "RunShellScriptDocument"
+    sid       = "OwnDeployDocument"
     actions   = ["ssm:SendCommand"]
-    resources = ["arn:${local.partition}:ssm:${var.region}::document/AWS-RunShellScript"]
+    resources = ["arn:${local.partition}:ssm:${var.region}:${local.account_id}:document/${var.project}-deploy-${each.key}"]
   }
 
   statement {
@@ -159,14 +218,16 @@ data "aws_iam_policy_document" "deploy" {
   }
 
   statement {
-    sid       = "DesiredRelease"
+    sid       = "OwnRelease"
     actions   = ["ssm:GetParameter", "ssm:PutParameter"]
-    resources = [for env in var.environments : "${local.param_arn}/${env}/release"]
+    resources = ["${local.param_arn}/${each.key}/release"]
   }
 }
 
-resource "aws_iam_role_policy" "deploy" {
-  name   = "run-command-on-roombook"
-  role   = aws_iam_role.github["deploy"].id
-  policy = data.aws_iam_policy_document.deploy.json
+resource "aws_iam_role_policy" "github_deploy" {
+  for_each = var.environments
+
+  name   = "deploy-${each.key}"
+  role   = aws_iam_role.github["deploy-${each.key}"].id
+  policy = data.aws_iam_policy_document.github_deploy[each.key].json
 }

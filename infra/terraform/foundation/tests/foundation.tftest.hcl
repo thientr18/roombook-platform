@@ -4,6 +4,16 @@ mock_provider "aws" {
   mock_data "aws_iam_policy_document" {
     defaults = { json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}" }
   }
+  # Real-looking ARNs where other resources validate them.
+  mock_resource "aws_iam_policy" {
+    defaults = { arn = "arn:aws:iam::123456789012:policy/roombook-boundary" }
+  }
+  mock_resource "aws_iam_openid_connect_provider" {
+    defaults = { arn = "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com" }
+  }
+  mock_resource "aws_ce_anomaly_monitor" {
+    defaults = { arn = "arn:aws:ce::123456789012:anomalymonitor/abc" }
+  }
   override_data {
     target = data.aws_caller_identity.current
     values = { account_id = "123456789012" }
@@ -20,8 +30,12 @@ override_resource {
   values = { bucket = "roombook-tfstate-123456789012", arn = "arn:aws:s3:::roombook-tfstate-123456789012", id = "roombook-tfstate-123456789012" }
 }
 
-mock_provider "cloudflare" {}
+override_resource {
+  target = aws_s3_bucket.audit
+  values = { bucket = "roombook-audit-123456789012", arn = "arn:aws:s3:::roombook-audit-123456789012", id = "roombook-audit-123456789012" }
+}
 
+mock_provider "cloudflare" {}
 
 variables {
   alert_email = "alerts@example.com"
@@ -35,8 +49,15 @@ run "ci_roles_trust_only_this_repository" {
     error_message = "gha-apply must trust only the infra environment of this repository."
   }
   assert {
-    condition     = join(",", sort(one([for c in data.aws_iam_policy_document.github_trust["deploy"].statement[0].condition : c if c.variable == "token.actions.githubusercontent.com:sub"]).values)) == "repo:thientr18/roombook-platform:environment:production,repo:thientr18/roombook-platform:environment:staging"
-    error_message = "gha-deploy must trust only the staging and production environments."
+    condition = alltrue([
+      for env in ["staging", "production"] :
+      join(",", one([for c in data.aws_iam_policy_document.github_trust["deploy-${env}"].statement[0].condition : c if c.variable == "token.actions.githubusercontent.com:sub"]).values) == "repo:thientr18/roombook-platform:environment:${env}"
+    ])
+    error_message = "Each deploy role must trust its own environment only."
+  }
+  assert {
+    condition     = join(",", one([for c in data.aws_iam_policy_document.github_trust["plan"].statement[0].condition : c if c.variable == "token.actions.githubusercontent.com:sub"]).values) == "repo:thientr18/roombook-platform:pull_request"
+    error_message = "gha-plan is for pull requests; main has its own role."
   }
   assert {
     condition = alltrue(flatten([
@@ -76,6 +97,14 @@ run "server_cannot_read_operator_parameters" {
     condition     = !anytrue([for r in data.aws_iam_policy_document.server.statement[0].resources : strcontains(r, "/operator")])
     error_message = "The servers must not read the Cloudflare token."
   }
+  assert {
+    condition = toset(one([for s in data.aws_iam_policy_document.server.statement : s if s.sid == "NoOtherParameters" && s.effect == "Deny"]).not_resources) == toset([
+      "arn:aws:ssm:ap-southeast-1:123456789012:parameter/roombook/staging/*",
+      "arn:aws:ssm:ap-southeast-1:123456789012:parameter/roombook/production/*",
+      "arn:aws:ssm:ap-southeast-1::parameter/aws/service/*",
+    ])
+    error_message = "AmazonSSMManagedInstanceCore allows GetParameter on everything; the deny must stay."
+  }
 }
 
 run "creates_anomaly_monitor_when_none_exists" {
@@ -114,5 +143,70 @@ run "budget_ignores_credits" {
   assert {
     condition     = length(aws_budgets_budget.monthly.notification) == 3
     error_message = "40% and 100% actual, 100% forecast."
+  }
+}
+
+run "deploy_roles_stay_in_their_environment" {
+  command = apply
+
+  assert {
+    condition = alltrue([
+      for env in ["staging", "production"] :
+      strcontains(aws_ssm_document.deploy[env].content, "deploy.sh ${env} ") &&
+      jsondecode(aws_ssm_document.deploy[env].content).parameters.Tag.allowedPattern == "^sha-[0-9a-f]{40}$"
+    ])
+    error_message = "Each document deploys one environment and accepts nothing but an image tag."
+  }
+  assert {
+    condition = alltrue([
+      for doc in data.aws_iam_policy_document.github_deploy :
+      !anytrue([for s in doc.statement : anytrue([for r in s.resources : strcontains(r, "AWS-RunShellScript")])])
+    ])
+    error_message = "No deploy role may run arbitrary shell commands."
+  }
+}
+
+run "every_role_carries_the_boundary" {
+  command = apply
+
+  assert {
+    condition = alltrue([
+      for r in concat(values(aws_iam_role.github), [aws_iam_role.server]) : r.permissions_boundary == aws_iam_policy.boundary.arn
+    ])
+    error_message = "A role without the boundary is a way around it."
+  }
+  assert {
+    condition     = aws_iam_policy.boundary.name == "roombook-boundary"
+    error_message = "platform/ names the boundary in its own role."
+  }
+}
+
+run "pull_requests_cannot_read_secrets" {
+  command = plan
+
+  assert {
+    condition = toset(one([for s in data.aws_iam_policy_document.github_plan.statement : s if s.sid == "OnlyTheseParameters"]).not_resources) == toset([
+      "arn:aws:ssm:ap-southeast-1:123456789012:parameter/roombook/operator/alert-email",
+      "arn:aws:ssm:ap-southeast-1:123456789012:parameter/roombook/operator/cloudflare-read-token",
+      "arn:aws:ssm:ap-southeast-1::parameter/aws/service/*",
+    ])
+    error_message = "A pull request reads the alert e-mail, the Cloudflare read token and AWS's public parameters, nothing else."
+  }
+  assert {
+    condition     = contains([for s in data.aws_iam_policy_document.github_plan_common.statement : s.sid if s.effect == "Deny"], "NoParametersByPath")
+    error_message = "GetParametersByPath ignores denies on the paths below, so it is denied everywhere."
+  }
+}
+
+run "audit_trail_covers_the_account" {
+  command = plan
+
+  assert {
+    condition     = aws_cloudtrail.main.is_multi_region_trail && aws_cloudtrail.main.include_global_service_events && aws_cloudtrail.main.enable_log_file_validation
+    error_message = "IAM and sign-in events are recorded in us-east-1, and a changed log file must show."
+  }
+  assert {
+    condition     = jsondecode(aws_ssm_document.session_preferences.content).inputs.s3BucketName == "roombook-audit-123456789012" && aws_ssm_document.session_preferences.name == "SSM-SessionManagerRunShell"
+    error_message = "Every shell is logged to the audit bucket, under the document name that AWS uses by default."
   }
 }

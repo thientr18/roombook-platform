@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Once per AWS account: create the Terraform state bucket, check the operator parameters, then
-# plan and apply foundation/ (Terraform asks for yes after showing the plan).
+# Once per AWS account: create the Terraform state bucket, check the operator parameters, make
+# Cloudflare's client certificate, then plan and apply foundation/ (Terraform asks for yes after
+# showing the plan).
 # Safe to run again: every step checks first.
 # shellcheck source=scripts/lib.sh source-path=SCRIPTDIR
 source "$(dirname "$0")/lib.sh"
@@ -25,13 +26,19 @@ else
 fi
 
 missing=0
-for name in cloudflare-api-token alert-email; do
+for name in cloudflare-api-token cloudflare-read-token alert-email; do
   if ! aws ssm get-parameter --name "/$PROJECT/operator/$name" > /dev/null 2>&1; then
     warn "missing: make param-set name=/$PROJECT/operator/$name"
     missing=1
   fi
 done
 ((missing == 0)) || die "set the parameters above, then run make bootstrap again"
+
+if aws s3api head-object --bucket "$bucket" --key "$ORIGIN_CA_KEY" > /dev/null 2>&1; then
+  log "Cloudflare's client certificate exists"
+else
+  "$ROOT/scripts/origin-cert.sh"
+fi
 
 log "terraform apply on foundation/ (read the plan, then answer yes)"
 "$ROOT/scripts/tf.sh" foundation apply

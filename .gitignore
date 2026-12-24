@@ -14,3 +14,6 @@ coverage/
 *.tfplan
 tfplan
 crash.log
+
+# scripts/origin-cert.sh keeps its keys here for a few seconds.
+.origin-cert.*/

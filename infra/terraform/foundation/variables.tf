@@ -32,8 +32,9 @@ variable "environments" {
 }
 
 variable "alert_email" {
-  description = "Where budget and cost anomaly e-mails go. scripts/tf.sh reads it from /roombook/operator/alert-email."
+  description = "Where budget and cost anomaly e-mails go. scripts/tf.sh reads it from /roombook/operator/alert-email. Sensitive: plans are posted on a public pull request."
   type        = string
+  sensitive   = true
 
   validation {
     condition     = can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", var.alert_email))
@@ -51,4 +52,10 @@ variable "existing_anomaly_monitor_arn" {
   description = "An AWS services anomaly monitor that already exists in the account (AWS creates one for many new accounts). Empty: Terraform creates one. scripts/tf.sh fills it in."
   type        = string
   default     = ""
+}
+
+variable "session_preferences_exist" {
+  description = "Session Manager preferences were already saved in this account and region, so Terraform adopts them. scripts/tf.sh fills it in."
+  type        = bool
+  default     = false
 }

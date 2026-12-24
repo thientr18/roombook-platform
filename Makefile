@@ -90,6 +90,10 @@ aws-profile: ## Once: the roombook-tf profile that lets Terraform use your aws l
 bootstrap: ## Once per account: state bucket, then plan and apply foundation/
 	scripts/bootstrap.sh
 
+.PHONY: origin-cert
+origin-cert: ## Every two years, while parked: a new client certificate for Cloudflare
+	scripts/origin-cert.sh
+
 .PHONY: foundation-plan
 foundation-plan: ## Show what would change in foundation/ (kept between sessions)
 	scripts/tf.sh foundation plan
