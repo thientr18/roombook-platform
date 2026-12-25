@@ -3,8 +3,8 @@
 # then it gets good and broken releases while visitors keep clicking.
 #
 # PostgreSQL and Valkey stand in for RDS and ElastiCache (TLS on, passwords on), moto for the AWS
-# API, and a local repository for GitHub. It takes over the machine it runs on: only for a CI
-# runner (ci.yml, job server) or a VM that you throw away.
+# API, a local repository and registry for GitHub, and a test CA for Sigstore. It takes over the
+# machine it runs on: only for a CI runner (ci.yml, job server) or a VM that you throw away.
 set -euo pipefail
 [[ ${CI:-} == true && $EUID == 0 ]] || {
   echo "this turns the machine into a RoomBook server; run it as root on a CI runner, with CI=true" >&2
@@ -12,7 +12,7 @@ set -euo pipefail
 }
 cd "$(dirname "$0")/../.."
 lab=$(mktemp -d)
-registry=ghcr.io/thientr18
+registry=localhost:5000/thientr18
 
 step() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
 ok() { printf '\033[32m✓\033[0m %s\n' "$*"; }
@@ -29,11 +29,68 @@ visit() { curl --silent --max-time 5 --resolve "$1:80:127.0.0.1" "http://$1$2" "
 status() { visit "$@" --output /dev/null --write-out '%{http_code}'; }
 live() { visit "$1" /api/version | jq --raw-output '"\(.commit) \(.slot)"'; }
 script_of() { curl --silent --resolve "$1:8080:127.0.0.1" "http://$1:8080/" | grep -om1 '/assets/[^"]*\.js'; }
+# visitors <host name> <path...>: from here on they keep clicking, five at once on each path
+visitors() {
+  local path
+  rm -f "$lab/stop" "$lab/visits"
+  clicking=()
+  for path in "${@:2}"; do
+    while [[ ! -e $lab/stop ]]; do
+      curl --silent --parallel --parallel-max 5 --max-time 5 --resolve "$1:80:127.0.0.1" \
+        --output /dev/null --write-out '%{http_code}\n' "http://$1$path?[1-100]"
+    done >> "$lab/visits" &
+    clicking+=($!)
+  done
+}
+# nobody_noticed: they stop, and every request must have been answered well
+nobody_noticed() {
+  local total failed
+  touch "$lab/stop"
+  wait "${clicking[@]}" || true
+  total=$(wc -l < "$lab/visits")
+  failed=$(grep --count --invert-match '^200$' "$lab/visits") || true # grep exits 1 when it counts none
+  ((total > 1000 && failed == 0)) || fail "$failed of $total requests failed: $(sort "$lab/visits" | uniq -c)"
+  ok "$total requests, none failed"
+}
 
-step "Docker and Caddy"
-ansible-playbook ansible/server.yml --tags docker,edge
+step "Docker, Caddy and cosign"
+ansible-playbook ansible/server.yml --tags docker,edge,cosign
 
-step "Four releases and one that was never merged"
+step "A registry, and a CA that signs in Sigstore's place"
+docker run --detach --name registry.test --publish 127.0.0.1:5000:5000 \
+  registry:3@sha256:b16f50434f3fc0f545c4b340b166b0d80f229c027859729bff1407396d006586 > /dev/null
+openssl req -x509 -newkey rsa:2048 -nodes -days 2 -keyout "$lab/ca.key" -out "$lab/ca.pem" -subj "/CN=Test CA" 2> /dev/null
+export COSIGN_PASSWORD=""
+cosign signing-config create --out "$lab/signing.json"
+cosign trusted-root create --fulcio "url=https://test.ca,certificate-chain=$lab/ca.pem" --out "$lab/trusted.json"
+# This server trusts the test CA, which keeps no public logs. What a signature must say is the same.
+mkdir "$lab/bin"
+cat > "$lab/bin/cosign" << EOF
+#!/bin/sh
+[ "\$HOME" = /root ] || { echo "cosign would keep the keys it trusts in a folder that anyone can write to" >&2; exit 1; }
+exec /usr/local/bin/cosign "\$@" --trusted-root $lab/trusted.json --insecure-ignore-sct --rekor-threshold 0 --timestamp-threshold 0
+EOF
+chmod 755 "$lab/bin/cosign"
+
+hex() { printf %s "$1" | od -An -v -tx1 | tr -d ' \n'; }
+# sign <branch> <commit>: both images of that commit, the way release.yml on that branch does it
+sign() {
+  local name
+  openssl req -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -keyout "$lab/workflow.key" -subj / 2> /dev/null |
+    openssl x509 -req -CA "$lab/ca.pem" -CAkey "$lab/ca.key" -days 1 -out "$lab/workflow.pem" -extfile <(
+      echo "extendedKeyUsage=codeSigning"
+      echo "subjectAltName=critical,URI:https://github.com/thientr18/roombook-platform/.github/workflows/release.yml@refs/heads/$1"
+      echo "1.3.6.1.4.1.57264.1.1=DER:$(hex https://token.actions.githubusercontent.com)" # who said so: GitHub
+      echo "1.3.6.1.4.1.57264.1.3=DER:$(hex "$2")"                                        # the commit it ran for
+    ) 2> /dev/null
+  cosign import-key-pair --yes --key "$lab/workflow.key" --output-key-prefix "$lab/cosign" 2> /dev/null
+  for name in backend web; do
+    cosign sign --yes --key "$lab/cosign.key" --certificate "$lab/workflow.pem" --signing-config "$lab/signing.json" \
+      "$(docker image inspect "$registry/roombook-$name:sha-$2" --format '{{index .RepoDigests 0}}')" 2> /dev/null
+  done
+}
+
+step "Two good releases, and all those that must not get through"
 git init --quiet --initial-branch main "$lab/repository"
 cp -r deploy "$lab/repository/"
 commit() {
@@ -41,7 +98,9 @@ commit() {
   git -C "$lab/repository" -c user.name=test -c user.email=test@example.com commit --quiet --allow-empty --message "$1"
   git -C "$lab/repository" rev-parse HEAD
 }
-first=$(commit first) second=$(commit second) crashes=$(commit crashes) unready=$(commit unready)
+first=$(commit first) second=$(commit second)
+unsigned=$(commit unsigned) foreign=$(commit foreign) moved=$(commit moved)
+crashes=$(commit crashes) unready=$(commit unready) breaks=$(commit breaks)
 git -C "$lab/repository" switch --quiet --create feature
 unmerged=$(commit unmerged)
 git -C "$lab/repository" switch --quiet main
@@ -50,21 +109,40 @@ for image in backend:backend frontend:web; do
   docker image inspect "roombook-${image#*:}:test" > /dev/null 2>&1 ||
     docker build --quiet --target runtime --tag "roombook-${image#*:}:test" "${image%:*}"
 done
-# release <commit> [Dockerfile lines for the backend] [and for the web image]
-release() {
+# push <commit> [Dockerfile lines for the backend] [and for the web image]
+push() {
   # The cache's certificate comes from the test CA here, and from Amazon's public one on AWS.
   printf 'FROM roombook-backend:test\nENV GIT_SHA=%s NODE_EXTRA_CA_CERTS=/etc/roombook/rds-ca.pem\n%s\n' "$1" "${2-}" | docker build --quiet --tag "$registry/roombook-backend:sha-$1" -
-  printf 'FROM roombook-web:test\n%s\n' "${3-}" | docker build --quiet --tag "$registry/roombook-web:sha-$1" -
+  printf 'FROM roombook-web:test\nLABEL revision=%s\n%s\n' "$1" "${3-}" | docker build --quiet --tag "$registry/roombook-web:sha-$1" -
+  docker push --quiet "$registry/roombook-backend:sha-$1"
+  docker push --quiet "$registry/roombook-web:sha-$1"
+} > /dev/null
+release() {
+  push "$@"
+  sign main "$1"
 }
 release "$first"
 release "$second" "" 'USER root
 RUN cd /usr/share/nginx/html && mv assets/index-*.js assets/index-second.js && sed -i "s#/assets/index-[^.]*[.]js#/assets/index-second.js#" index.html
 USER 101'
+push "$unsigned"
+push "$foreign"
+sign feature "$foreign"
+for name in backend web; do # the tag says one commit, the signature another
+  docker tag "$registry/roombook-$name:sha-$first" "$registry/roombook-$name:sha-$moved"
+  docker push --quiet "$registry/roombook-$name:sha-$moved" > /dev/null
+done
 release "$crashes" 'CMD ["node", "-e", "process.exit(1)"]'
 release "$unready" 'CMD ["node", "-e", "require(\"http\").createServer((q, r) => { r.statusCode = q.url.endsWith(\"/readyz\") ? 503 : 200; r.end(\"{}\") }).listen(3000)"]'
+# Passes every test before the switch, because it fails under staging's public name only.
+release "$breaks" "USER root
+RUN echo 'const { Server } = require(\"http\"), { emit } = Server.prototype; Server.prototype.emit = function (event, q, r) { return event === \"request\" && q.headers.host === \"$staging\" ? r.writeHead(500).end() : emit.apply(this, arguments) }' > /app/breaks.cjs
+ENV NODE_OPTIONS=--require=/app/breaks.cjs
+USER 1000"
+# From here on the server has to pull them, as on AWS.
+docker images --format '{{.Repository}}:{{.Tag}}' | grep "^$registry/" | xargs docker image rm --force > /dev/null
 
 step "PostgreSQL, Valkey and the AWS API"
-openssl req -x509 -newkey rsa:2048 -nodes -days 2 -keyout "$lab/ca.key" -out "$lab/ca.pem" -subj "/CN=Test CA" 2> /dev/null
 for name in database valkey; do
   openssl req -newkey rsa:2048 -nodes -keyout "$lab/$name.key" -subj "/CN=$name.test" 2> /dev/null |
     openssl x509 -req -CA "$lab/ca.pem" -CAkey "$lab/ca.key" -days 2 -out "$lab/$name.pem" \
@@ -120,7 +198,8 @@ cat > "$lab/vars.json" << EOF
   "roombook_rds_ca": "file://$lab/ca.pem",
   "roombook_server_env": {
     "AWS_REGION": "ap-southeast-1", "REGISTRY": "$registry", "REPOSITORY": "$lab/repository",
-    "AWS_ENDPOINT_URL": "$AWS_ENDPOINT_URL", "AWS_ACCESS_KEY_ID": "test", "AWS_SECRET_ACCESS_KEY": "test"
+    "AWS_ENDPOINT_URL": "$AWS_ENDPOINT_URL", "AWS_ACCESS_KEY_ID": "test", "AWS_SECRET_ACCESS_KEY": "test",
+    "PATH": "$lab/bin:$PATH"
   }
 }
 EOF
@@ -148,11 +227,11 @@ for _ in 1 2 3 4 5; do login 203.0.113.1 > /dev/null; done
 ok "the sixth wrong login of one address gets 429, another address still gets 401"
 
 step "A release and a rollback while visitors keep clicking"
-page() { while [[ ! -e $lab/stop ]]; do curl --silent --parallel --parallel-max 5 --max-time 5 --resolve "$rooms:80:127.0.0.1" \
-  --output /dev/null --write-out '%{http_code}\n' "http://$rooms$1?[1-100]"; done; }
-for path in / /api/version "$(script_of production-blue.localhost)"; do page "$path" >> "$lab/visits" & done
+visitors $rooms / /api/version "$(script_of production-blue.localhost)"
 deploy=/opt/roombook/deploy.sh
+$deploy staging "sha-$second" prepare > "$lab/staging.log" & # the other environment, at the same time
 $deploy production "sha-$second" prepare
+wait $! || fail "staging does not get it at the same time: $(cat "$lab/staging.log")"
 [[ $(live $rooms) == "$first blue" ]] || fail "prepare must not switch"
 new=$(script_of production-green.localhost) old=$(script_of production-blue.localhost)
 [[ $new != "$old" && $(status $rooms "$new") == 200 ]] || fail "the other server's new page finds no script here"
@@ -164,19 +243,45 @@ SECONDS=0
 $deploy production "sha-$first"
 [[ $(live $rooms) == "$first blue" ]] || fail "rollback"
 ok "rolled back in $SECONDS seconds"
-touch "$lab/stop" && sleep 1
-total=$(wc -l < "$lab/visits")
-failed=$(grep --count --invert-match '^200$' "$lab/visits") || true # grep exits 1 when it counts none
-((total > 1000 && failed == 0)) || fail "$failed of $total requests failed: $(sort "$lab/visits" | uniq -c)"
-ok "$total requests, none failed"
+nobody_noticed
 
 step "Releases that must not get through"
-for bad in "$crashes" "$unready" "$unmerged"; do
-  if $deploy staging "sha-$bad" > "$lab/bad.log"; then fail "a bad release was accepted"; fi
+# refuse <commit> <why> [step]
+refuse() {
+  if $deploy staging "sha-$1" "${@:3}" > "$lab/bad.log"; then fail "accepted: $2"; fi
   tail -n 1 "$lab/bad.log"
   [[ $(live $staging) == "$first blue" ]] || fail "staging is not on the release before"
-  [[ -z $(docker ps --all --quiet --filter label=com.docker.compose.project=roombook-staging-green) ]] || fail "a bad release was left behind"
-done
-ok "refused: one that crashes, one that never gets ready, one that was never merged"
+}
+nothing_left() {
+  local bad
+  for bad in "$@"; do
+    if docker ps --all --format '{{.Label "roombook.release"}}' | grep --quiet "$bad"; then fail "a bad release was left behind"; fi
+  done
+}
+refuse "$unmerged" "a commit that is not on main"
+refuse "$unsigned" "images without a signature"
+refuse "$foreign" "images that release.yml of another branch has signed"
+refuse "$moved" "signed images of another commit"
+nothing_left "$unmerged" "$unsigned" "$foreign" "$moved"
+ok "refused before it starts: not merged, not signed, signed on a branch, signed for another commit"
+refuse "$crashes" "a release that crashes"
+refuse "$unready" "a release that never gets ready"
+nothing_left "$crashes" "$unready"
+ok "refused before the switch: one that crashes, one that never gets ready"
+# A release passes its tests on all servers, then it is one server's turn after the other.
+$deploy staging "sha-$second" prepare > /dev/null
+docker stop roombook-staging-green-api-1 roombook-staging-green-api-2 > /dev/null
+visitors $staging / /api/version
+refuse "$second" "a release that dies before its turn" activate
+nobody_noticed
+ok "refused before the switch: one that dies while it waits for its turn"
+refuse "$breaks" "a release that fails once it is live"
+ok "taken back after the switch: one that fails once it is live"
 [[ $(status $rooms "/assets/none.js" ) == 404 && $(visit $rooms /assets/none.js --head | tr -d '\r' | grep -i '^cache-control') == *no-store ]] || fail "a missing script can be cached"
 ok "a script that neither release has is a 404 that nobody keeps"
+
+step "A restart needs neither the registry nor Sigstore"
+docker stop registry.test > /dev/null
+systemctl restart roombook
+[[ $(live $rooms) == "$first blue" && $(live $staging) == "$first blue" ]] || fail "the server does not come back"
+ok "production and staging run what they ran before"

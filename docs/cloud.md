@@ -30,7 +30,7 @@ On the laptop, in Ubuntu (on Windows: in WSL):
 
 The scripts also run in Git Bash on Windows.
 
-Optional, for `make tf-check` (CI runs them anyway): `tflint`, `trivy`.
+Optional: Docker, so that `make release` can run its smoke test; `tflint` and `trivy` for `make tf-check` (CI runs them anyway).
 
 ## First time only
 
@@ -85,14 +85,17 @@ Optional, for `make tf-check` (CI runs them anyway): `tflint`, `trivy`.
 6. **GitHub.** In the repository settings:
    - Secrets and variables, Actions, **Variables**: `AWS_ACCOUNT_ID` = your 12-digit account ID. Until it exists, `infra.yml` runs only the checks that need no AWS.
    - Environments, **New environment** `infra`, Deployment protection rules: **Required reviewers** = you; deployment branches: `main` only. On GitHub Free, Pro and Team, required reviewers exist only for public repositories: while this one is private, nothing stops the apply after a merge. So make it public (Settings, General, Danger Zone) before you set `AWS_ACCOUNT_ID`.
-   - Environments `staging` and `production`, both limited to `main`, `production` with you as required reviewer. Each deploy role trusts only its own environment.
+   - Environments `staging` and `production`, both limited to `main`, `production` with you as required reviewer. Each deploy role trusts only its own environment, and only `release.yml` on `main`.
+   - Rules, Rulesets, New ruleset, **Import a ruleset**: [`.github/rulesets/main.json`](../.github/rulesets/main.json). From then on `main` changes only through a pull request with green checks. Production depends on it: the servers run whatever `release.yml` on `main` has signed.
 
-7. **The first release.** `release.yml` builds the images after a merge to `main` that changes the app or `deploy/`. GitHub makes a new package private, and the servers pull without a password, so its first run fails at the last step. Make both packages public once: your GitHub profile, Packages, `roombook-backend`, Package settings, Change visibility; the same for `roombook-web`; then re-run the failed job. Now choose what the servers start with:
+7. **The first release.** `release.yml` has built and signed one after the last merge that changed the app (Actions, `release`). Choose it as what the servers start with; from now on every merge does this for staging:
 
    ```bash
    make release env=staging      # the newest release of main
    make release env=production   # the one that staging has
    ```
+
+   The servers pull without a password, so both packages must be public. If one is not: your GitHub profile, Packages, the package, Package settings, Change visibility.
 
 ## Every session
 
@@ -111,17 +114,36 @@ Working past 23:00: the nightly stop takes the group to zero servers and stops t
 
 ## Releases
 
+A merge to `main` that changes the app, `deploy/` or the workflow itself is a release. [`release.yml`](../.github/workflows/release.yml) does the rest:
+
+1. **Image.** Builds both images, stops if one has a HIGH or CRITICAL vulnerability that can be fixed, pushes them as `sha-<commit>` and signs them, together with the list of what is inside.
+2. **Staging**, at once. The release starts beside the live one on both servers and is tested there: does it get ready, does the page find its script, does a wrong login get its 401 from the database and the cache? Then the servers switch, one after the other, and the smoke test books a room at the public address and cancels it.
+3. **Production**, when you say so: look at staging, open the run, **Review deployments**, **Approve**. The same images, the same steps.
+
+If anything fails, visitors stay on, or go back to, the release before, and the run turns red. Its page says what happened, how long it took and how many requests of a few test visitors failed meanwhile. Why it works this way: [ADR 4](adr/0004-releases.md) and, for the signatures, [ADR 9](adr/0009-supply-chain.md).
+
+The same script by hand, for a rollback above all:
+
 ```bash
+make release env=production tag=sha-<commit>   # that one; an older one is a rollback
 make release env=staging                       # the newest release of main
 make release env=production                    # the one that staging runs
-make release env=production tag=sha-<commit>   # that one; an older one is a rollback
 ```
 
-The release starts beside the live one on both servers and is tested there: does it get ready, does the page find its script, does a wrong login get its 401 from the database and the cache? Then the servers switch, one after the other, and the public address has to answer with it. If anything fails, visitors stay on, or go back to, the release before. Why it works this way: [ADR 4](adr/0004-releases.md).
-
-- While nothing is running, `make release` only saves the choice for the next `make cloud-up`.
+- While nothing is running, a release is only saved for the next `make cloud-up`, and the workflow stops after staging. Bring it to production after that with `make release env=production`, or re-run all jobs of the last `release` run: it finds the images, checks staging and asks you.
 - After `make param-set` has changed a secret, release the same tag again: the containers get their secrets when they are created.
 - A migration runs while the old release still serves, so it may only add.
+
+Who built an image and what is inside, from any computer with [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) 3:
+
+```bash
+image=ghcr.io/thientr18/roombook-backend:sha-<commit>
+workflow=https://github.com/thientr18/roombook-platform/.github/workflows/release.yml@refs/heads/main
+github=https://token.actions.githubusercontent.com
+cosign verify "$image" --certificate-identity "$workflow" --certificate-oidc-issuer "$github"
+cosign verify-attestation "$image" --type cyclonedx --certificate-identity "$workflow" --certificate-oidc-issuer "$github" |
+  jq '.payload | @base64d | fromjson.predicate' > sbom.json   # trivy sbom sbom.json: is it still fine today?
+```
 
 ## Proving it is closed
 
@@ -167,8 +189,13 @@ Before you push, `make tf-check` runs `fmt`, `validate` and the offline `terrafo
 | `terraform apply` waits on `aws_db_instance.main` or `aws_elasticache_replication_group.cache` for 15 minutes or more | Multi-AZ builds two copies in two zones, and a restore copies the snapshot first | Normal; wait |
 | `This AWS account currently does not support creating load balancers` | AWS holds this back in some new accounts | [Support Center](https://console.aws.amazon.com/support/home), Create case, *Account and billing*: free, but it can take days |
 | `terraform apply` gives up on `aws_autoscaling_group.servers` after 15 minutes | The servers' first boot failed, so they never asked for traffic; or no server could launch | `aws autoscaling describe-scaling-activities --auto-scaling-group-name roombook --max-items 5`. If it says `more vCPU capacity than your current vCPU limit`: `make account-check`. A server that failed stays for 15 minutes: `make session`, then `sudo tail -n 50 /var/log/cloud-init-output.log` and `journalctl -u roombook`. After that, `aws ec2 get-console-output --instance-id <id> --latest --output text` |
-| `make release` stops with `not ready on every server` | The release does not start, or fails its test | The lines above it are the reason, from each server. Nothing has changed for visitors |
-| `make release` says the package is private | GitHub creates packages private | First time only, step 7 |
+| A release stops with `not ready on every server` | It does not start, or fails its test | The lines above it are the reason, from each server. Nothing has changed for visitors |
+| A release stops with `is not in GitHub's registry` | The run of `release.yml` for that commit failed or is not finished, or the package is private | Open the run; for the package: step 7 |
+| A release stops with `is not signed`, or a server says `has no signature of release.yml on main` | It is from before December 25, 2026, when `release.yml` began to sign, or its run stopped before the last step | Release a newer one, or re-run that run |
+| `make cloud-up` stops with `the servers would refuse the release` | The same, for a release that was saved | `make release env=staging`, then `make release env=production` |
+| `Not authorized to perform sts:AssumeRoleWithWebIdentity`, after a workflow file got a new name | The roles that can change something trust one workflow file, as it is on `main` (`job_workflow_ref`) | The new name in `foundation/github-oidc.tf`, then `make foundation-apply` |
+| The production job says `Nobody was asked` | The environment has no required reviewer, so GitHub started the job by itself | Step 6, then re-run all jobs |
+| The smoke test gets a 403 from the public address, but your browser does not | Cloudflare's Bot Fight Mode challenges GitHub's runners | Cloudflare dashboard, Security Settings, Bot traffic: turn Bot fight mode off |
 | Cloudflare shows 520 or 525 on both names | The TLS handshake with the load balancer failed: Cloudflare's client certificate does not match the trust store, or it has expired | `make cloud-down`, `make origin-cert`, `make cloud-up` |
 | `make cloud-up` stops with `Cloudflare has no client certificate yet` | `make bootstrap` ran before this step existed | `make origin-cert` |
 | Cloudflare shows 502 or 503 on both names | No healthy server behind the ALB | `aws elbv2 describe-target-health --target-group-arn "$(aws elbv2 describe-target-groups --names roombook-servers --query 'TargetGroups[0].TargetGroupArn' --output text)"` says why each target is unhealthy |

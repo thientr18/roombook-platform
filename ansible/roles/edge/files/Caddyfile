@@ -44,9 +44,11 @@
 	handle /api/* {
 		reverse_proxy roombook-{args[0]}-{vars.live}-api-1:3000 roombook-{args[0]}-{vars.live}-api-2:3000 {
 			lb_policy round_robin
-			# A copy that does not accept the connection: try the other one.
+			# A copy that does not accept the connection: try the other one. Without fail_duration,
+			# because Caddy remembers a failure under the name above, which is the same for both
+			# colours: a dead release under test would close the live one.
 			lb_try_duration 2s
-			fail_duration 5s
+			lb_try_interval 50ms
 			# One address, the visitor's (TRUST_PROXY=1). The login limit counts by it.
 			header_up X-Forwarded-For {client_ip}
 		}

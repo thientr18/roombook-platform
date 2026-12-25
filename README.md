@@ -44,7 +44,7 @@ You need Docker (Docker Desktop on Windows and macOS) and `make` (Windows: `wing
 ```bash
 git clone https://github.com/thientr18/roombook-platform.git && cd roombook-platform
 make up        # builds both images, starts the stack, waits until every service is healthy
-make smoke     # checks it from outside: /api/readyz, /api/version, the web app, /metrics hidden
+make smoke     # checks it from outside, like every release: the page, the api, log in, book a room
 ```
 
 Open http://localhost:8080 and log in as `an.nguyen@roombook.local` / `Demo12345!`. `make` alone lists every command: `make logs`, `make test` (all tests in containers, no Node.js needed), `make down`, `make clean`.
@@ -59,7 +59,7 @@ localhost:8080 ─▶ edge (Caddy) ──/api/*──▶ api ──▶ postgres,
 | `roombook-backend` | [`backend/Dockerfile`](backend/Dockerfile): one image for api, worker, migrate and seed | uid 1000, Node.js as PID 1 | about 300 MB |
 | `roombook-web` | [`frontend/Dockerfile`](frontend/Dockerfile): static files in unprivileged Nginx | uid 101 | about 90 MB |
 
-Every pull request runs [`ci.yml`](.github/workflows/ci.yml): lint, unit and integration tests, both images built for linux/amd64 (the server's CPU) and scanned by Trivy, `make up` on a clean runner, and a plain Ubuntu that turns itself into a server and takes good and broken releases while requests keep coming. After the merge, [`release.yml`](.github/workflows/release.yml) pushes the images to GitHub's registry, and `make release` runs them on the servers.
+Every pull request runs [`ci.yml`](.github/workflows/ci.yml): lint, unit and integration tests, both images built for linux/amd64 (the server's CPU) and scanned by Trivy, `make up` on a clean runner, and a plain Ubuntu that turns itself into a server and takes good and broken releases while requests keep coming. After the merge, [`release.yml`](.github/workflows/release.yml) builds the images of the release, scans and signs them, brings them to staging and, once you have approved it, to production. The servers start nothing that it has not signed.
 
 ## Run it on your laptop without Docker
 

@@ -10,3 +10,7 @@ roombook_rds_ca: https://truststore.pki.rds.amazonaws.com/ap-southeast-1/ap-sout
 # Ubuntu 24.04 does not package the AWS CLI. Change both together.
 roombook_awscli_version: 2.44.8
 roombook_awscli_sha256: 26bcf80dd4a42ea441b4d0e6a993bc517814e4aa2af56d9b943996148cbeae32
+
+# Nor cosign. The checksum is in cosign_checksums.txt of the release. Change both together.
+roombook_cosign_version: 3.1.7
+roombook_cosign_sha256: 51c91de4d1a42872db0067b48518175e8cb08f6c1d53c21bdc8cb1c552f53afe

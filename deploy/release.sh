@@ -13,8 +13,7 @@ set -euo pipefail
 step=$1 environment=$2 tag=$3
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
-export ENVIRONMENT=$environment TAG=$tag
-export REGISTRY=${REGISTRY:-ghcr.io/thientr18}
+export ENVIRONMENT=$environment
 CPU_SHARES=256
 [[ $environment == production ]] && CPU_SHARES=1024
 export CPU_SHARES
@@ -220,7 +219,12 @@ activate() {
   [[ -n $colour ]] || die "$tag does not run here; prepare it first"
   host=$(sed -n 's/^PUBLIC_HOST=//p' "env/$environment.env")
 
-  [[ $colour == "$live" ]] || point_to "$colour"
+  if [[ $colour != "$live" ]]; then
+    # It has passed this test already, but maybe minutes ago: the servers take turns.
+    eventually 5 check "$environment-$colour.localhost" 8080 "$colour" ||
+      die "$tag does not work any more, ${live:-nothing} still serves: $problem"
+    point_to "$colour"
+  fi
   if ! eventually 5 check "$host" 80 "$colour"; then
     [[ $colour != "$live" ]] || die "$tag is live and does not work: $problem"
     if [[ -n $live ]]; then point_to "$live"; else rm "$active"; fi

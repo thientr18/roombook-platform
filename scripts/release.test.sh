@@ -1,0 +1,398 @@
+#!/usr/bin/env bash
+# Tests for release.sh and release-note.sh, and for what cloud-up.sh asks of a saved release, on two
+# servers that exist only in a folder:
+#   bash scripts/release.test.sh
+#
+# aws, curl and docker are replaced. What the servers run, what Parameter Store holds and which
+# images are signed are files in $WORLD; every command that reaches a server is a line in its log.
+set -uo pipefail
+unset GITHUB_ACTIONS GITHUB_OUTPUT GITHUB_STEP_SUMMARY # a test says itself when it plays GitHub Actions
+cd "$(dirname "$0")/.." || exit
+lab=$(mktemp -d)
+trap 'rm -rf "$lab"' EXIT
+export WORLD=$lab/world
+mkdir "$lab/bin"
+
+cat > "$lab/bin/aws" << 'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+option() { # option <name> <arguments...>: the value after that option, if it is there
+  while (($# > 1)); do
+    [[ $2 != "$1" ]] || echo "$3"
+    set -- "$1" "${@:3}"
+  done
+}
+parameter=$WORLD/parameters$(option --name "$@")
+case "$1 $2" in
+  "sts get-caller-identity") echo 123456789012 ;;
+  "configure get") echo "a credential process" ;;
+  "s3 cp") echo "the certificate of Cloudflare" ;;
+  "rds describe-db-instances") exit 1 ;;
+  "rds describe-db-snapshots") echo None ;;
+  "ssm get-parameter") cat "$parameter" ;;
+  "ssm put-parameter")
+    # A server that began to boot a moment ago, with the release that was saved until now.
+    if [[ -e $WORLD/boots ]]; then
+      cp "$parameter" "$WORLD/servers/$(cat "$WORLD/boots")"
+      cat "$WORLD/boots" >> "$WORLD/online"
+      rm "$WORLD/boots"
+    fi
+    option --value "$@" > "$parameter"
+    ;;
+  "ec2 describe-instances") cat "$WORLD/running" ;;
+  "ssm describe-instance-information") cat "$WORLD/online" ;;
+  "ssm send-command")
+    settings=$(option --parameters "$@") at_once=$(option --max-concurrency "$@")
+    tag=${settings#Tag=} step=${settings#*Step=}
+    tag=${tag%%,*}
+    while [[ $1 != --instance-ids ]]; do shift; done
+    shift
+    id=$(($(cat "$WORLD/commands" 2> /dev/null || echo 0) + 1))
+    echo "$id" > "$WORLD/commands"
+    echo Success > "$WORLD/command-$id"
+    while [[ $1 != --* ]]; do
+      result=Success
+      if grep --quiet --line-regexp "$step $tag $1" "$WORLD/broken"; then
+        result=Failed
+        echo Failed > "$WORLD/command-$id"
+      elif [[ $step == activate ]]; then
+        echo "$tag" > "$WORLD/servers/$1"
+      fi
+      echo "$step $tag $1 $result ($at_once at once)" >> "$WORLD/log"
+      jq --null-input --arg status $result --arg text "$step $tag: $result" '{Status: $status, StandardOutputContent: $text}' > "$WORLD/command-$id-$1"
+      [[ $result == Success || $at_once != 1 ]] || break # --max-errors 0: the others never get it
+      shift
+    done
+    echo "$id"
+    ;;
+  "ssm list-commands") cat "$WORLD/command-$(option --command-id "$@")" ;;
+  "ssm get-command-invocation") cat "$WORLD/command-$(option --command-id "$@")-$(option --instance-id "$@")" ;;
+  *) echo "aws $*?" >&2; exit 1 ;;
+esac
+EOF
+
+# The registry, where a signature is an entry under the tag sha256-<digest>, and the public address,
+# where the servers answer in turn.
+cat > "$lab/bin/curl" << 'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+url=${*: -1}
+case $url in
+  https://ghcr.io/token*) echo '{"token": "anonymous"}' ;;
+  https://ghcr.io/v2/*/manifests/sha-*)
+    grep --quiet "${url##*/}" "$WORLD/pushed"
+    printf 'HTTP/2 200\r\ndocker-content-digest: sha256:%s\r\n' "${url##*/sha-}"
+    ;;
+  https://ghcr.io/v2/*/manifests/sha256-*)
+    grep --quiet "sha-${url##*/sha256-}" "$WORLD/signed"
+    echo '{"manifests": [{"digest": "sha256:signature"}]}'
+    ;;
+  https://*/api/version)
+    answers=("$WORLD"/servers/*)
+    visit=$(($(cat "$WORLD/visits" 2> /dev/null || echo 0) + 1))
+    echo "$visit" > "$WORLD/visits"
+    tag=$(cat "${answers[visit % ${#answers[@]}]}")
+    [[ ! -e $WORLD/unreachable ]] || tag=sha-elsewhere
+    jq --null-input --arg commit "${tag#sha-}" '{commit: $commit}'
+    ;;
+  -) # the address comes with --config, so that nobody finds the token in ps
+    [[ ! -e $WORLD/telegram-is-down ]] || exit 22
+    cat > "$WORLD/telegram-address"
+    while [[ $1 != --json ]]; do shift; done
+    jq --raw-output '"to \(.chat_id): \(.text)"' <<< "$2" > "$WORLD/telegram"
+    ;;
+  *) exit 22 ;;
+esac
+EOF
+
+# k6. The smoke test arrives on standard input; its first line says which release it belongs to.
+cat > "$lab/bin/docker" << 'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+[[ ! -e $WORLD/no-docker ]] || exit 1
+case "$*" in
+  info*) ;;
+  *"/tests/visitors.js") echo visitors ;;
+  "stop"*) ;;
+  "logs"*) echo "1234 requests, 0 failed" ;;
+  "rm"*) ;;
+  "compose run"*) read -r _ test
+    echo "smoke test of $test: $*" | grep -o 'smoke test of [a-z]*\|COMMIT=[0-9a-f]*\|URL=[^ ]*' | xargs >> "$WORLD/log"
+    [[ ! -e $WORLD/smoke-fails ]] || exit 99 ;;
+  *) echo "docker $*?" >&2; exit 1 ;;
+esac
+EOF
+printf '#!/bin/sh\n' > "$lab/bin/sleep"
+# As far as cloud-up.sh gets in these tests.
+cat > "$lab/bin/terraform" << 'EOF'
+#!/bin/sh
+case "$*" in
+  *" apply "*) echo "terraform apply" >> "$WORLD/log"; exit 1 ;;
+esac
+EOF
+chmod 755 "$lab"/bin/*
+export PATH=$lab/bin:$PATH
+
+# GitHub has three releases on main, each with its own smoke test. This clone has not heard of the
+# newest one yet.
+git init --quiet --initial-branch main "$lab/github"
+mkdir -p "$lab/github/tests/k6" "$lab/github/deploy" "$lab/github/ansible" "$lab/github/infra/terraform/platform"
+touch "$lab/github/ansible/server.yml" "$lab/github/infra/terraform/platform/main.tf"
+cp -r scripts compose.yaml "$lab/github/"
+cp -r deploy/env "$lab/github/deploy/"
+commit() {
+  cd "$lab/github" || exit
+  echo "// $1" > tests/k6/smoke.js
+  echo "$1" > deploy/release
+  git add --all
+  git -c user.name=test -c user.email=test@example.com commit --quiet --message "$1"
+  git rev-parse HEAD
+}
+old=$(commit old) live=$(commit live)
+git clone --quiet "$lab/github" "$lab/laptop"
+new=$(commit new)
+cd "$lab/laptop" || exit
+
+# world: two servers that run the release "live"; all three releases are signed
+world() {
+  rm -rf "$WORLD"
+  parameters=$WORLD/parameters/roombook
+  mkdir -p "$WORLD/servers" "$parameters/staging" "$parameters/production" "$parameters/operator"
+  echo "i-1 i-2" | tee "$WORLD/running" > "$WORLD/online"
+  echo "sha-$live" | tee "$WORLD/servers/i-1" "$WORLD/servers/i-2" "$parameters/staging/release" > "$parameters/production/release"
+  echo "123:token" > "$parameters/production/telegram-bot-token"
+  echo "-100" > "$parameters/production/telegram-chat-id"
+  echo "token" > "$parameters/operator/cloudflare-api-token"
+  printf 'sha-%s\n' "$old" "$live" "$new" | tee "$WORLD/signed" > "$WORLD/pushed"
+  touch "$WORLD/broken" "$WORLD/log" "$WORLD/output"
+}
+# release <arguments...>: as release.yml runs it; the exit code goes to $code
+release() {
+  GITHUB_ACTIONS=true GITHUB_OUTPUT=$WORLD/output GITHUB_STEP_SUMMARY=$WORLD/summary \
+    scripts/release.sh "$@" > "$WORLD/said" 2>&1
+  code=$?
+}
+
+failed=0 name=""
+test_that() {
+  name=$1
+  world
+  problems=0
+}
+expect() { # expect <what> <want> <got>
+  [[ $2 == "$3" ]] && return
+  printf 'FAIL %s\n  %s\n    want: %s\n    got:  %s\n' "$name" "$1" "${2//$'\n'/$'\n'          }" "${3//$'\n'/$'\n'          }"
+  problems=1 failed=1
+}
+done_testing() {
+  if ((problems)); then sed 's/^/  | /' "$WORLD/said"; else echo "ok   $name"; fi
+}
+runs() { cat "$WORLD/servers/i-1" "$WORLD/servers/i-2" | sed "s/$old/old/; s/$live/live/; s/$new/new/; s/sha-//" | xargs; }
+saved() { sed "s/$old/old/; s/$live/live/; s/$new/new/; s/sha-//" "$parameters/${1:-staging}/release"; }
+story() { sed "s/$old/old/; s/$live/live/; s/$new/new/; s/sha-//" "$WORLD/log"; }
+output() { sed -n "s/^$1=//p" "$WORLD/output"; }
+
+test_that "a release goes to all servers at once, then live on one after the other, then it is tested"
+release staging "sha-$new"
+expect "exit code" 0 $code
+expect "the story" "prepare new i-1 Success (100% at once)
+prepare new i-2 Success (100% at once)
+activate new i-1 Success (1 at once)
+activate new i-2 Success (1 at once)
+smoke test of new URL=https://rooms-staging.tran-thien.id.vn COMMIT=new" "$(story)"
+expect "the servers run" "new new" "$(runs)"
+expect "the next server starts with" new "$(saved)"
+expect "live, for the next job" true "$(output live)"
+expect "the release before, for the release note" "sha-$live" "$(output previous)"
+expect "the summary counts the visitors' requests" 1 "$(grep --count '1234 requests, 0 failed' "$WORLD/summary")"
+done_testing
+
+test_that "without a tag: staging takes the newest release of main"
+release staging
+expect "the servers run" "new new" "$(runs)"
+done_testing
+
+test_that "without a tag: production takes what staging runs"
+echo "sha-$new" > "$parameters/staging/release"
+release production
+expect "the servers run" "new new" "$(runs)"
+expect "the next server starts with" new "$(saved production)"
+done_testing
+
+test_that "production has nothing to take before staging has its first release"
+echo none > "$parameters/staging/release"
+release production
+expect "exit code" 1 $code
+expect "the story" "" "$(story)"
+expect "it says what comes first" 1 "$(grep --count "make release env=staging" "$WORLD/said")"
+done_testing
+
+test_that "a release is possible without Docker, and says that nothing has tested it"
+touch "$WORLD/no-docker"
+release staging "sha-$new"
+expect "exit code" 0 $code
+expect "the servers run" "new new" "$(runs)"
+expect "it says so" 1 "$(grep --count "no smoke test" "$WORLD/said")"
+done_testing
+
+test_that "a release that is not ready on one server goes live on none"
+echo "prepare sha-$new i-2" > "$WORLD/broken"
+release staging "sha-$new"
+expect "exit code" 1 $code
+expect "the servers run" "live live" "$(runs)"
+expect "the next server starts with" live "$(saved)"
+expect "no server is told to switch" 0 "$(grep --count activate "$WORLD/log")"
+expect "live, for the next job" "" "$(output live)"
+expect "the summary counts the visitors' requests" 1 "$(grep --count '1234 requests, 0 failed' "$WORLD/summary")"
+done_testing
+
+test_that "a release that fails on the second server is taken back from the first one"
+echo "activate sha-$new i-2" > "$WORLD/broken"
+release staging "sha-$new"
+expect "exit code" 1 $code
+expect "the servers run" "live live" "$(runs)"
+expect "the next server starts with" live "$(saved)"
+expect "the last two commands" "activate live i-1 Success (100% at once)
+activate live i-2 Success (100% at once)" "$(story | tail -n 2)"
+expect "what the server said is there" 1 "$(grep --count "activate sha-$new: Failed" "$WORLD/said")"
+done_testing
+
+test_that "a release that fails on the first server never reaches the second one"
+echo "activate sha-$new i-1" > "$WORLD/broken"
+release staging "sha-$new"
+expect "exit code" 1 $code
+expect "the servers run" "live live" "$(runs)"
+expect "commands to the second server" "prepare new i-2 Success (100% at once)
+activate live i-2 Success (100% at once)" "$(story | grep i-2)"
+done_testing
+
+test_that "a release that the public address does not show is taken back"
+touch "$WORLD/unreachable"
+release staging "sha-$new"
+expect "exit code" 1 $code
+expect "the servers run" "live live" "$(runs)"
+expect "the next server starts with" live "$(saved)"
+done_testing
+
+test_that "a release that fails the smoke test is taken back"
+touch "$WORLD/smoke-fails"
+release staging "sha-$new"
+expect "exit code" 1 $code
+expect "the servers run" "live live" "$(runs)"
+expect "the next server starts with" live "$(saved)"
+done_testing
+
+test_that "a server that boots during the release gets it too"
+rm "$WORLD/servers/i-2"
+echo i-1 > "$WORLD/online"
+echo i-2 > "$WORLD/boots"
+release staging "sha-$new"
+expect "exit code" 0 $code
+expect "the servers run" "new new" "$(runs)"
+done_testing
+
+test_that "a release that fails on a server that boots during it is taken back everywhere"
+rm "$WORLD/servers/i-2"
+echo i-1 > "$WORLD/online"
+echo i-2 > "$WORLD/boots"
+echo "activate sha-$new i-2" > "$WORLD/broken"
+release staging "sha-$new"
+expect "exit code" 1 $code
+expect "the servers run" "live live" "$(runs)"
+expect "the next server starts with" live "$(saved)"
+done_testing
+
+test_that "while the environment is parked, the release is saved and nothing else happens"
+echo > "$WORLD/running"
+release staging "sha-$new"
+expect "exit code" 0 $code
+expect "the story" "" "$(story)"
+expect "the next make cloud-up starts with" new "$(saved)"
+expect "live, for the next job" false "$(output live)"
+done_testing
+
+test_that "a release without a signature reaches no server"
+grep --invert-match "$new" "$WORLD/pushed" > "$WORLD/signed"
+release staging "sha-$new"
+expect "exit code" 1 $code
+expect "the story" "" "$(story)"
+expect "the next server starts with" live "$(saved)"
+expect "it says why" 1 "$(grep --count 'not signed' "$WORLD/said")"
+done_testing
+
+test_that "GitHub Actions never goes back to an older release"
+release staging "sha-$old"
+expect "exit code" 1 $code
+expect "the story" "" "$(story)"
+expect "it says how to do it" 1 "$(grep --count "make release env=staging tag=sha-$old" "$WORLD/said")"
+done_testing
+
+test_that "a rollback by hand, with the smoke test of that time"
+scripts/release.sh staging "sha-$old" > "$WORLD/said" 2>&1
+expect "exit code" 0 $?
+expect "the servers run" "old old" "$(runs)"
+expect "the last line" "smoke test of old URL=https://rooms-staging.tran-thien.id.vn COMMIT=old" "$(story | tail -n 1)"
+done_testing
+
+test_that "make cloud-up builds nothing for a release that the servers would refuse"
+grep --invert-match "$live" "$WORLD/pushed" > "$WORLD/signed"
+echo "sha-$new" > "$parameters/production/release"
+scripts/cloud-up.sh > "$WORLD/said" 2>&1
+expect "exit code" 1 $?
+expect "the story" "" "$(story)"
+expect "it says how to go on" 1 "$(grep --count "make release env=staging" "$WORLD/said")"
+done_testing
+
+test_that "make cloud-up builds with signed releases, also before staging has its first"
+echo none > "$parameters/staging/release"
+scripts/cloud-up.sh > "$WORLD/said" 2>&1
+expect "the story" "terraform apply" "$(story)"
+done_testing
+
+# note <release before> <release>: as release.yml runs it
+note() {
+  GITHUB_ACTIONS=true GITHUB_STEP_SUMMARY=$WORLD/summary scripts/release-note.sh "$@" > "$WORLD/said" 2>&1
+  code=$?
+}
+told() { sed "s/${new:0:7}/new/" "$WORLD/telegram" 2> /dev/null; }
+
+test_that "Telegram gets the titles of what is new in production"
+note "sha-$old" "sha-$new"
+expect "exit code" 0 $code
+expect "the message" "to -100: RoomBook new is in production
+- new
+- live
+https://rooms.tran-thien.id.vn" "$(told)"
+expect "the address" 'url = "https://api.telegram.org/bot123:token/sendMessage"' "$(cat "$WORLD/telegram-address")"
+expect "the only line with the token tells GitHub to hide it" "::add-mask::123:token" "$(grep 123:token "$WORLD/said")"
+expect "the summary has the message too" 1 "$(grep --count "is in production" "$WORLD/summary")"
+done_testing
+
+test_that "the first release ever has nothing to compare with"
+note none "sha-$new"
+expect "the message" "to -100: RoomBook new is in production
+- new
+https://rooms.tran-thien.id.vn" "$(told)"
+done_testing
+
+test_that "the same release again is no news"
+note "sha-$new" "sha-$new"
+expect "exit code" 0 $code
+expect "the message" "" "$(told)"
+done_testing
+
+test_that "without a bot there is no message, and that is fine"
+echo unset > "$parameters/production/telegram-bot-token"
+note "sha-$live" "sha-$new"
+expect "exit code" 0 $code
+expect "the message" "" "$(told)"
+done_testing
+
+test_that "a release does not fail because Telegram does"
+touch "$WORLD/telegram-is-down"
+note "sha-$live" "sha-$new"
+expect "exit code" 0 $code
+expect "it says so" 1 "$(grep --count warning "$WORLD/said")"
+done_testing
+
+exit $failed

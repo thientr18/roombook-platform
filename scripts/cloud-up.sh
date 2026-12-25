@@ -17,6 +17,11 @@ git fetch --quiet origin
   warn "ansible/ has changes that are not committed: the servers will not have them"
 [[ $(parameter "/$PROJECT/production/release") == sha-* ]] ||
   die "production has no release yet. Run: make release env=production"
+for environment in staging production; do
+  release=$(parameter "/$PROJECT/$environment/release")
+  [[ $release == none ]] || signed "$release" ||
+    die "the servers would refuse the release of $environment. Run: make release env=staging, then: make release env=production"
+done
 
 # The load balancer accepts nobody but a holder of Cloudflare's client certificate.
 bucket=$(state_bucket)
