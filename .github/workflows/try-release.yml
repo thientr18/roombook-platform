@@ -1,0 +1,139 @@
+name: try-release
+
+# Temporary: does the image job of release.yml really sign, with GitHub's and Sigstore's real
+# servers? It pushes to a registry on the runner, so nothing ends up in ghcr.io.
+on:
+  push:
+    branches: [feat/continuous-delivery-try]
+
+permissions:
+  contents: read
+
+env:
+  COSIGN_VERSION: v3.1.7
+  TRIVY_VERSION: v0.77.0
+
+jobs:
+  image:
+    name: image (${{ matrix.image }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # tell Sigstore who signs
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: roombook-backend, context: backend }
+          - { image: roombook-web, context: frontend }
+    env:
+      NAME: localhost:5000/thientr18/${{ matrix.image }}
+      IMAGE: localhost:5000/thientr18/${{ matrix.image }}:sha-${{ github.sha }}
+      VERIFY: ./verify-here.sh
+    services:
+      registry:
+        image: registry:3@sha256:b16f50434f3fc0f545c4b340b166b0d80f229c027859729bff1407396d006586
+        ports: ["5000:5000"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: The same check, for this workflow and branch
+        run: |
+          sed 's#release.yml@refs/heads/main#try-release.yml@refs/heads/feat/continuous-delivery-try#' ansible/roles/roombook/files/verify.sh > verify-here.sh
+          chmod +x verify-here.sh
+          diff ansible/roles/roombook/files/verify.sh verify-here.sh || true
+
+      - name: What GitHub says in the token
+        run: |
+          curl --fail --silent --header "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" |
+            jq -r '.value | split(".")[1] | gsub("-"; "+") | gsub("_"; "/") | @base64d | fromjson | {sub, aud, ref, workflow_ref, job_workflow_ref, workflow_sha, job_workflow_sha, sha}'
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: ${{ env.COSIGN_VERSION }}
+
+      # A release is made once. Running this again, to bring it to an environment that was parked
+      # for example, finds it here.
+      - name: Released already?
+        id: existing
+        run: |
+          if "$VERIFY" "$NAME" "$GITHUB_SHA"; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Not yet: building it now."
+          fi
+
+      - name: Build metadata
+        id: meta
+        run: |
+          echo "version=$(jq -r .version "${{ matrix.context }}/package.json")" >> "$GITHUB_OUTPUT"
+          echo "created=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        if: steps.existing.outputs.found != 'true'
+
+      # No build cache here, unlike ci.yml: a cached layer would hold last week's Alpine packages.
+      - name: Build for linux/amd64
+        if: steps.existing.outputs.found != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          target: runtime
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: ${{ env.IMAGE }}
+          build-args: |
+            APP_VERSION=${{ steps.meta.outputs.version }}
+            GIT_SHA=${{ github.sha }}
+            BUILD_TIME=${{ steps.meta.outputs.created }}
+
+      # Scanned before it is pushed, so an image that fails is never in the registry.
+      - name: Vulnerability gate (Trivy)
+        if: steps.existing.outputs.found != 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          scan-type: image
+          image-ref: ${{ env.IMAGE }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      # The signature comes last. Without it no server takes the image, so a run that stops before
+      # that has released nothing, and the next one starts over.
+      - name: Push, then sign the SBOM and the image
+        if: steps.existing.outputs.found != 'true'
+        env:
+          TOKEN: ${{ github.token }}
+          SBOM: ${{ runner.temp }}/sbom.cdx.json
+        run: |
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+          docker push "$IMAGE"
+          digest=$(docker image inspect "$IMAGE" --format '{{index .RepoDigests 0}}')
+          trivy image --format cyclonedx --output "$SBOM" "$IMAGE"
+          cosign attest --yes --type cyclonedx --predicate "$SBOM" "$digest"
+          cosign sign --yes "$digest"
+          docker logout ghcr.io
+
+      - name: A server would take it
+        run: |
+          image=$("$VERIFY" "$NAME" "$GITHUB_SHA")
+          echo "Signed: \`$image\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: The check of the real servers refuses it, and cosign finds the SBOM
+        run: |
+          if ansible/roles/roombook/files/verify.sh "$NAME" "$GITHUB_SHA"; then echo "::error::accepted"; exit 1; fi
+          curl --silent "http://localhost:5000/v2/thientr18/${{ matrix.image }}/tags/list"
+          cosign verify-attestation --type cyclonedx "$IMAGE" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/try-release.yml@$GITHUB_REF" > sbom.jsonl
+          jq -r '.payload | @base64d | fromjson | .predicateType, (.predicate.components | length)' sbom.jsonl
+
+      - name: Again, now that it is there
+        run: |
+          "$VERIFY" "$NAME" "$GITHUB_SHA"
