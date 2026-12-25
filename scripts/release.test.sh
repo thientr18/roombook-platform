@@ -109,6 +109,7 @@ EOF
 cat > "$lab/bin/docker" << 'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
+[[ ! -e $WORLD/no-docker ]] || exit 1
 case "$*" in
   info*) ;;
   *"/tests/visitors.js") echo visitors ;;
@@ -216,6 +217,22 @@ echo "sha-$new" > "$parameters/staging/release"
 release production
 expect "the servers run" "new new" "$(runs)"
 expect "the next server starts with" new "$(saved production)"
+done_testing
+
+test_that "production has nothing to take before staging has its first release"
+echo none > "$parameters/staging/release"
+release production
+expect "exit code" 1 $code
+expect "the story" "" "$(story)"
+expect "it says what comes first" 1 "$(grep --count "make release env=staging" "$WORLD/said")"
+done_testing
+
+test_that "a release is possible without Docker, and says that nothing has tested it"
+touch "$WORLD/no-docker"
+release staging "sha-$new"
+expect "exit code" 0 $code
+expect "the servers run" "new new" "$(runs)"
+expect "it says so" 1 "$(grep --count "no smoke test" "$WORLD/said")"
 done_testing
 
 test_that "a release that is not ready on one server goes live on none"
