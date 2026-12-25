@@ -24,6 +24,14 @@
     cmd: /var/cache/aws/install --update
     creates: /usr/local/aws-cli/v2/{{ roombook_awscli_version }}
 
+- name: Install cosign, which tells who made an image
+  ansible.builtin.get_url:
+    url: https://github.com/sigstore/cosign/releases/download/v{{ roombook_cosign_version }}/cosign-linux-amd64
+    checksum: sha256:{{ roombook_cosign_sha256 }}
+    dest: /usr/local/bin/cosign
+    mode: "0755"
+  tags: [cosign]
+
 - name: Trust the certificates of RDS
   ansible.builtin.get_url:
     url: "{{ roombook_rds_ca }}"
@@ -44,7 +52,7 @@
     src: "{{ item }}"
     dest: /opt/roombook/
     mode: "0755"
-  loop: [deploy.sh, start.sh]
+  loop: [deploy.sh, start.sh, verify.sh]
 
 - name: Install the unit that runs the releases at boot
   ansible.builtin.copy:

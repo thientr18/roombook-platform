@@ -13,8 +13,7 @@ set -euo pipefail
 step=$1 environment=$2 tag=$3
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
-export ENVIRONMENT=$environment TAG=$tag
-export REGISTRY=${REGISTRY:-ghcr.io/thientr18}
+export ENVIRONMENT=$environment
 CPU_SHARES=256
 [[ $environment == production ]] && CPU_SHARES=1024
 export CPU_SHARES

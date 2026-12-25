@@ -1,13 +1,13 @@
 # One release of one environment on one server, in one of its two colours: roombook-production-blue,
-# for example. release.sh starts it and sets the variables; the image tag and this file come from
-# the same commit.
+# for example. release.sh starts it and sets the variables, except for the two images: deploy.sh
+# names them by digest, after it has checked who signed them.
 #
 # The database and the cache are not here: RDS and ElastiCache, reached over TLS.
 
 name: roombook-${ENVIRONMENT:?}-${COLOUR:?}
 
 x-backend: &backend
-  image: ${REGISTRY:?}/roombook-backend:${TAG:?}
+  image: ${BACKEND_IMAGE:?}
   env_file: env/${ENVIRONMENT}.env
   environment: &backend-env
     APP_ENV: ${ENVIRONMENT}
@@ -40,7 +40,7 @@ services:
       TRUST_PROXY: "1" # Caddy, which passes on the visitor's address alone
 
   web:
-    image: ${REGISTRY}/roombook-web:${TAG}
+    image: ${WEB_IMAGE:?}
     networks: [environment]
     cpu_shares: ${CPU_SHARES}
     mem_limit: 64m
