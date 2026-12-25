@@ -20,6 +20,7 @@ x-backend: &backend
   # Production wins when both environments want the CPU; alone, either may use all of it.
   cpu_shares: ${CPU_SHARES:?}
   mem_limit: 320m
+  pids_limit: 100 # threads count too: a program and its health check have about 20
   read_only: true
   tmpfs: [/tmp]
   cap_drop: [ALL]
@@ -44,6 +45,7 @@ services:
     networks: [environment]
     cpu_shares: ${CPU_SHARES}
     mem_limit: 64m
+    pids_limit: 100
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
