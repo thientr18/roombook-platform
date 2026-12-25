@@ -10,7 +10,7 @@ Two servers behind a load balancer run staging and production. A release must no
 
 **A release is one commit of `main`**: the images tagged with it, and its `deploy/` folder with the Compose file, the settings and the script. They go out together and come back together.
 
-**Each environment has two colours on each server.** `make release` starts the release in the idle colour of every server and tests it there. Only when all of them are ready does the traffic move, one server after the other. Then the public address has to answer with the new release, or every server goes back.
+**Each environment has two colours on each server.** `make release` starts the release in the idle colour of every server and tests it there. Only when all of them are ready does the traffic move, one server after the other. Then the public address has to answer with the new release and pass a smoke test, or every server goes back.
 
 **The switch is a file, not a reload.** Caddy reads the live colour from `/etc/roombook/active/<environment>` on every request.
 

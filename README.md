@@ -59,7 +59,7 @@ localhost:8080 ─▶ edge (Caddy) ──/api/*──▶ api ──▶ postgres,
 | `roombook-backend` | [`backend/Dockerfile`](backend/Dockerfile): one image for api, worker, migrate and seed | uid 1000, Node.js as PID 1 | about 300 MB |
 | `roombook-web` | [`frontend/Dockerfile`](frontend/Dockerfile): static files in unprivileged Nginx | uid 101 | about 90 MB |
 
-Every pull request runs [`ci.yml`](.github/workflows/ci.yml): lint, unit and integration tests, both images built for linux/amd64 (the server's CPU) and scanned by Trivy, `make up` on a clean runner, and a plain Ubuntu that turns itself into a server and takes good and broken releases while requests keep coming. After the merge, [`release.yml`](.github/workflows/release.yml) pushes the images to GitHub's registry, and `make release` runs them on the servers.
+Every pull request runs [`ci.yml`](.github/workflows/ci.yml): lint, unit and integration tests, both images built for linux/amd64 (the server's CPU) and scanned by Trivy, `make up` on a clean runner, and a plain Ubuntu that turns itself into a server and takes good and broken releases while requests keep coming. After the merge, [`release.yml`](.github/workflows/release.yml) builds the images of the release, scans and signs them, brings them to staging and, once you have approved it, to production. The servers start nothing that it has not signed.
 
 ## Run it on your laptop without Docker
 
