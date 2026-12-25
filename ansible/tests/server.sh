@@ -228,9 +228,9 @@ failed=$(grep --count --invert-match '^200$' "$lab/visits") || true # grep exits
 ok "$total requests, none failed"
 
 step "Releases that must not get through"
-# refuse <commit> <why>
+# refuse <commit> <why> [step]
 refuse() {
-  if $deploy staging "sha-$1" > "$lab/bad.log"; then fail "accepted: $2"; fi
+  if $deploy staging "sha-$1" "${@:3}" > "$lab/bad.log"; then fail "accepted: $2"; fi
   tail -n 1 "$lab/bad.log"
   [[ $(live $staging) == "$first blue" ]] || fail "staging is not on the release before"
 }
@@ -250,6 +250,13 @@ refuse "$crashes" "a release that crashes"
 refuse "$unready" "a release that never gets ready"
 nothing_left "$crashes" "$unready"
 ok "refused before the switch: one that crashes, one that never gets ready"
+# A release passes its tests on all servers, then it is one server's turn after the other.
+$deploy staging "sha-$second" prepare > /dev/null
+docker stop roombook-staging-green-api-1 roombook-staging-green-api-2 > /dev/null
+switched=$(stat --format %y /etc/roombook/active/staging)
+refuse "$second" "a release that dies before its turn" activate
+[[ $(stat --format %y /etc/roombook/active/staging) == "$switched" ]] || fail "the visitors were sent to a dead release"
+ok "refused before the switch: one that dies while it waits for its turn"
 refuse "$breaks" "a release that fails once it is live"
 ok "taken back after the switch: one that fails once it is live"
 [[ $(status $rooms "/assets/none.js" ) == 404 && $(visit $rooms /assets/none.js --head | tr -d '\r' | grep -i '^cache-control') == *no-store ]] || fail "a missing script can be cached"
