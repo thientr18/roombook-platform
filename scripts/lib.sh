@@ -14,6 +14,10 @@ export AWS_REGION=${AWS_REGION:-ap-southeast-1}
 export AWS_DEFAULT_REGION=$AWS_REGION
 export AWS_PAGER=""
 
+# A merge that changes one of these is a release: the same paths as in release.yml.
+# shellcheck disable=SC2034 # used by release.sh and release-note.sh
+RELEASE_PATHS=(backend frontend deploy .github/workflows/release.yml)
+
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$ROOT" # Terraform gets relative paths only: Windows builds of terraform do not read /c/...
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Tests for release.sh, on two servers that exist only in a folder: bash scripts/release.test.sh
+# Tests for release.sh and release-note.sh, on two servers that exist only in a folder:
+#   bash scripts/release.test.sh
 #
 # aws, curl and docker are replaced. What the servers run, what Parameter Store holds and which
 # images are signed are files in $WORLD; every command that reaches a server is a line in its log.
@@ -13,11 +14,13 @@ mkdir "$lab/bin"
 cat > "$lab/bin/aws" << 'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
-option() { # option <name> <arguments...>: the value after that option
-  while [[ $2 != "$1" ]]; do set -- "$1" "${@:3}"; done
-  echo "$3"
+option() { # option <name> <arguments...>: the value after that option, if it is there
+  while (($# > 1)); do
+    [[ $2 != "$1" ]] || echo "$3"
+    set -- "$1" "${@:3}"
+  done
 }
-parameter=$WORLD/parameters/$(basename "$(dirname "$(option --name "$@" 2> /dev/null || echo /)")")
+parameter=$WORLD/parameters$(option --name "$@")
 case "$1 $2" in
   "sts get-caller-identity") echo 123456789012 ;;
   "ssm get-parameter") cat "$parameter" ;;
@@ -86,6 +89,12 @@ case $url in
     [[ ! -e $WORLD/unreachable ]] || tag=sha-elsewhere
     jq --null-input --arg commit "${tag#sha-}" '{commit: $commit}'
     ;;
+  -) # the address comes with --config, so that nobody finds the token in ps
+    [[ ! -e $WORLD/telegram-is-down ]] || exit 22
+    cat > "$WORLD/telegram-address"
+    while [[ $1 != --json ]]; do shift; done
+    jq --raw-output '"to \(.chat_id): \(.text)"' <<< "$2" > "$WORLD/telegram"
+    ;;
   *) exit 22 ;;
 esac
 EOF
@@ -132,9 +141,12 @@ cd "$lab/laptop" || exit
 # world: two servers that run the release "live"; all three releases are signed
 world() {
   rm -rf "$WORLD"
-  mkdir -p "$WORLD/servers" "$WORLD/parameters"
+  parameters=$WORLD/parameters/roombook
+  mkdir -p "$WORLD/servers" "$parameters/staging" "$parameters/production"
   echo "i-1 i-2" | tee "$WORLD/running" > "$WORLD/online"
-  echo "sha-$live" | tee "$WORLD/servers/i-1" "$WORLD/servers/i-2" "$WORLD/parameters/staging" > "$WORLD/parameters/production"
+  echo "sha-$live" | tee "$WORLD/servers/i-1" "$WORLD/servers/i-2" "$parameters/staging/release" > "$parameters/production/release"
+  echo "123:token" > "$parameters/production/telegram-bot-token"
+  echo "-100" > "$parameters/production/telegram-chat-id"
   printf 'sha-%s\n' "$old" "$live" "$new" | tee "$WORLD/signed" > "$WORLD/pushed"
   touch "$WORLD/broken" "$WORLD/log" "$WORLD/output"
 }
@@ -160,7 +172,7 @@ done_testing() {
   if ((problems)); then sed 's/^/  | /' "$WORLD/said"; else echo "ok   $name"; fi
 }
 runs() { cat "$WORLD/servers/i-1" "$WORLD/servers/i-2" | sed "s/$old/old/; s/$live/live/; s/$new/new/; s/sha-//" | xargs; }
-saved() { sed "s/$old/old/; s/$live/live/; s/$new/new/; s/sha-//" "$WORLD/parameters/${1:-staging}"; }
+saved() { sed "s/$old/old/; s/$live/live/; s/$new/new/; s/sha-//" "$parameters/${1:-staging}/release"; }
 story() { sed "s/$old/old/; s/$live/live/; s/$new/new/; s/sha-//" "$WORLD/log"; }
 output() { sed -n "s/^$1=//p" "$WORLD/output"; }
 
@@ -185,7 +197,7 @@ expect "the servers run" "new new" "$(runs)"
 done_testing
 
 test_that "without a tag: production takes what staging runs"
-echo "sha-$new" > "$WORLD/parameters/staging"
+echo "sha-$new" > "$parameters/staging/release"
 release production
 expect "the servers run" "new new" "$(runs)"
 expect "the next server starts with" new "$(saved production)"
@@ -277,6 +289,51 @@ scripts/release.sh staging "sha-$old" > "$WORLD/said" 2>&1
 expect "exit code" 0 $?
 expect "the servers run" "old old" "$(runs)"
 expect "the last line" "smoke test of old URL=https://rooms-staging.tran-thien.id.vn COMMIT=old" "$(story | tail -n 1)"
+done_testing
+
+# note <release before> <release>
+note() {
+  scripts/release-note.sh "$@" > "$WORLD/said" 2>&1
+  code=$?
+}
+told() { sed "s/${new:0:7}/new/" "$WORLD/telegram" 2> /dev/null; }
+
+test_that "Telegram gets the titles of what is new in production"
+note "sha-$old" "sha-$new"
+expect "exit code" 0 $code
+expect "the message" "to -100: RoomBook new is in production
+- new
+- live
+https://rooms.tran-thien.id.vn" "$(told)"
+expect "the address" 'url = "https://api.telegram.org/bot123:token/sendMessage"' "$(cat "$WORLD/telegram-address")"
+expect "the token in the log" 0 "$(grep --count 123:token "$WORLD/said")"
+done_testing
+
+test_that "the first release ever has nothing to compare with"
+note none "sha-$new"
+expect "the message" "to -100: RoomBook new is in production
+- new
+https://rooms.tran-thien.id.vn" "$(told)"
+done_testing
+
+test_that "the same release again is no news"
+note "sha-$new" "sha-$new"
+expect "exit code" 0 $code
+expect "the message" "" "$(told)"
+done_testing
+
+test_that "without a bot there is no message, and that is fine"
+echo unset > "$parameters/production/telegram-bot-token"
+note "sha-$live" "sha-$new"
+expect "exit code" 0 $code
+expect "the message" "" "$(told)"
+done_testing
+
+test_that "a release does not fail because Telegram does"
+touch "$WORLD/telegram-is-down"
+note "sha-$live" "sha-$new"
+expect "exit code" 0 $code
+expect "it says so" 1 "$(grep --count warning "$WORLD/said")"
 done_testing
 
 exit $failed

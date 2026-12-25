@@ -23,8 +23,7 @@ if [[ -z $tag && $environment == production ]]; then
   tag=$(parameter "/$PROJECT/staging/release")
   [[ $tag != none ]] || die "staging has no release yet. Run: make release env=staging"
 elif [[ -z $tag ]]; then
-  # The same paths as release.yml: the last merge that it built images for.
-  tag=sha-$(git log -1 --first-parent --format=%H FETCH_HEAD -- backend frontend deploy .github/workflows/release.yml)
+  tag=sha-$(git log -1 --first-parent --format=%H FETCH_HEAD -- "${RELEASE_PATHS[@]}")
 fi
 [[ $tag =~ ^sha-[0-9a-f]{40}$ ]] || die "$tag is not a release: sha- and the full commit ID"
 
