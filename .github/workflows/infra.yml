@@ -17,6 +17,7 @@ name: infra
 on:
   pull_request:
     paths:
+      - ansible/**
       - infra/**
       - scripts/**
       - .terraform-version
@@ -24,6 +25,7 @@ on:
   push:
     branches: [main]
     paths:
+      - ansible/**
       - infra/**
       - scripts/**
       - .terraform-version
@@ -123,6 +125,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0 # which commit changed ansible/ last (scripts/lib.sh)
           persist-credentials: false
 
       - name: Terraform version
@@ -220,6 +223,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0 # which commit changed ansible/ last (scripts/lib.sh)
           persist-credentials: false
 
       - name: Terraform version
@@ -261,6 +265,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0 # which commit changed ansible/ last (scripts/lib.sh)
           persist-credentials: false
 
       - name: Terraform version

@@ -1,5 +1,5 @@
-# Local stack only (compose.yaml). Plain HTTP on :8080; the server's Caddyfile on Day 3 adds TLS,
-# the Cloudflare origin certificate, security headers and blue/green upstreams.
+# Local stack only (compose.yaml). Plain HTTP on :8080. The servers have their own Caddyfile, with
+# two environments, two colours of each and security headers: ansible/roles/edge/files/Caddyfile.
 {
 	admin off
 	auto_https off

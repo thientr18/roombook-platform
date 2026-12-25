@@ -1,0 +1,23 @@
+# Caddy: the only container that the load balancer reaches. It brings the network of each
+# environment with it, so it starts before the first release.
+
+- name: Create the folders
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop: [/opt/roombook/edge, /etc/roombook/active]
+
+- name: Install the configuration
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: /opt/roombook/edge/
+    mode: "0644"
+  loop: [compose.yaml, Caddyfile]
+  register: edge_configuration
+
+- name: Start Caddy
+  ansible.builtin.command:
+    cmd: docker compose up --detach --wait {{ '--force-recreate' if edge_configuration is changed else '' }}
+    chdir: /opt/roombook/edge
+  changed_when: edge_configuration is changed

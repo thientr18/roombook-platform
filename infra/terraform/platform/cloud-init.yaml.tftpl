@@ -1,0 +1,32 @@
+#cloud-config
+# The first boot of a server: get this repository at the commit that Terraform names, and let
+# ansible/server.yml do the rest. The commit is part of the launch template, so all servers are the
+# same, and a change in ansible/ means new servers (servers.tf): a running one is never changed.
+#
+# Ubuntu's AMI already runs the SSM agent (snap amazon-ssm-agent). There is no key pair and no
+# security group opens port 22; the SSH daemon is stopped as well, so nothing listens for it.
+# Each server keeps the host name EC2 gives it (ip-10-20-0-12), so logs and metrics tell the two apart.
+
+timezone: Asia/Ho_Chi_Minh
+apt:
+  conf: |
+    // Only what a package needs. ansible-core alone would bring 500 MB of modules we do not use.
+    APT::Install-Recommends "false";
+package_update: true
+packages: [ansible-core, git]
+
+runcmd:
+  - [systemctl, disable, --now, ssh.socket, ssh.service]
+  - [systemctl, enable, --now, snap.amazon-ssm-agent.amazon-ssm-agent.service]
+  - |
+    set -eu
+    export HOME=/root LC_ALL=C.UTF-8
+    git init --quiet /opt/roombook/server
+    cd /opt/roombook/server
+    git fetch --quiet --depth 1 ${repository} ${commit}
+    git checkout --quiet FETCH_HEAD
+    ansible-playbook ansible/server.yml
+    # Both environments run: now the Auto Scaling group may send traffic here.
+    /usr/local/bin/aws autoscaling complete-lifecycle-action --region ${region} \
+      --auto-scaling-group-name ${group} --lifecycle-hook-name ${hook} \
+      --lifecycle-action-result CONTINUE --instance-id "$(cloud-init query instance_id)"

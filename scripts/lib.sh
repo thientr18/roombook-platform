@@ -81,6 +81,14 @@ tf_env() {
       die "No Cloudflare token. Set it once with: make param-set name=/$PROJECT/operator/$CLOUDFLARE_TOKEN_NAME"
     export CLOUDFLARE_API_TOKEN
   fi
+  if [[ $stack == platform ]]; then
+    # The servers configure themselves from this commit (platform/servers.tf). In a shallow clone
+    # git can name a newer one, and then every server would be replaced for nothing.
+    TF_VAR_server_commit=$(git log -1 --format=%H -- ansible)
+    export TF_VAR_server_commit
+    [[ $(git rev-parse --is-shallow-repository) == false ]] ||
+      warn "this clone has no history, so $TF_VAR_server_commit may not be the last commit of ansible/ (git fetch --unshallow)"
+  fi
   if [[ $stack == foundation ]]; then
     if [[ -z ${TF_VAR_alert_email:-} ]]; then
       TF_VAR_alert_email=$(parameter "/$PROJECT/operator/alert-email") ||

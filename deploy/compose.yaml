@@ -1,0 +1,83 @@
+# One release of one environment on one server, in one of its two colours: roombook-production-blue,
+# for example. release.sh starts it and sets the variables; the image tag and this file come from
+# the same commit.
+#
+# The database and the cache are not here: RDS and ElastiCache, reached over TLS.
+
+name: roombook-${ENVIRONMENT:?}-${COLOUR:?}
+
+x-backend: &backend
+  image: ${REGISTRY:?}/roombook-backend:${TAG:?}
+  env_file: env/${ENVIRONMENT}.env
+  environment: &backend-env
+    APP_ENV: ${ENVIRONMENT}
+    DEPLOY_SLOT: ${COLOUR}
+    DATABASE_URL: ${DATABASE_URL:?}
+    DATABASE_SSL: "true"
+    DATABASE_SSL_CA: /etc/roombook/rds-ca.pem
+  volumes: ["/etc/roombook/rds-ca.pem:/etc/roombook/rds-ca.pem:ro"]
+  networks: [environment]
+  # Production wins when both environments want the CPU; alone, either may use all of it.
+  cpu_shares: ${CPU_SHARES:?}
+  mem_limit: 320m
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  restart: unless-stopped
+  stop_grace_period: 15s # the programs give up on their own after 8 seconds
+
+services:
+  api:
+    <<: *backend
+    # Two copies: one can crash or run out of memory without anyone noticing.
+    # Caddy addresses them by container name, roombook-production-blue-api-1 and -2.
+    deploy: { replicas: 2 }
+    labels: { roombook.release: "${RELEASE:?}" }
+    environment:
+      <<: *backend-env
+      REDIS_URL: ${REDIS_URL:?}
+      JWT_SECRET: ${JWT_SECRET:?}
+      TRUST_PROXY: "1" # Caddy, which passes on the visitor's address alone
+
+  web:
+    image: ${REGISTRY}/roombook-web:${TAG}
+    networks: [environment]
+    cpu_shares: ${CPU_SHARES}
+    mem_limit: 64m
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    restart: unless-stopped
+
+  # Runs in the live colour only.
+  worker:
+    <<: *backend
+    command: ["node", "dist/worker.js"]
+    environment:
+      <<: *backend-env
+      REDIS_URL: ${REDIS_URL}
+      HEALTHCHECK_PORT: "9091"
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID-}
+
+  # One-off jobs, for docker compose run.
+  migrate:
+    <<: *backend
+    profiles: [jobs]
+    command: ["node", "dist/migrate-cli.js", "up"]
+    restart: "no"
+
+  seed:
+    <<: *backend
+    profiles: [jobs]
+    command: ["node", "dist/seed.js"]
+    environment:
+      <<: *backend-env
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD-}
+    restart: "no"
+
+networks:
+  # Made with Caddy, which joins both environments' networks; they cannot reach each other.
+  environment:
+    name: roombook-${ENVIRONMENT}
+    external: true

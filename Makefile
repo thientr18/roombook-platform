@@ -1,6 +1,7 @@
 # RoomBook: every command you need, in one place. `make` alone lists them.
 # Works in Linux, macOS, WSL and Git Bash on Windows (install make: winget install ezwinports.make).
-# On AWS (Day 2 on): cloud-up, cloud-down, cost-check; the first time, aws-profile and bootstrap.
+# On AWS (Day 2 on): cloud-up, cloud-down, cost-check; the first time, account-check, aws-profile
+# and bootstrap.
 
 SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
@@ -73,8 +74,9 @@ build: ## Build the two images for this machine's CPU
 lint: ## Lint the Dockerfiles, shell scripts and the compose file, like CI does
 	docker run --rm -i $(HADOLINT_IMAGE) < backend/Dockerfile
 	docker run --rm -i $(HADOLINT_IMAGE) < frontend/Dockerfile
-	@# Files go in on stdin, not as a mounted folder: Git Bash rewrites paths that start with /.
-	for f in $$(git ls-files '*.sh'); do echo "shellcheck $$f"; docker run --rm -i $(SHELLCHECK_IMAGE) - < "$$f"; done
+	@# All at once, because the scripts in scripts/ share lib.sh. MSYS_NO_PATHCONV: Git Bash would
+	@# turn /repo into a Windows path.
+	MSYS_NO_PATHCONV=1 docker run --rm -v "$$PWD:/repo:ro" -w /repo $(SHELLCHECK_IMAGE) $$(git ls-files '*.sh')
 	$(COMPOSE) config --quiet && echo "compose.yaml is valid"
 
 # --- AWS -------------------------------------------------------------------------------------
@@ -87,6 +89,10 @@ aws-profile: ## Once: the roombook-tf profile that lets Terraform use your aws l
 	aws configure set --profile roombook-tf credential_process "aws configure export-credentials --profile roombook --format process"
 	aws configure set --profile roombook-tf region ap-southeast-1
 	AWS_PROFILE=roombook-tf aws sts get-caller-identity
+
+.PHONY: account-check
+account-check: ## Once per account: may it run this many servers, and a load balancer? Asks AWS if not
+	scripts/account-check.sh
 
 .PHONY: bootstrap
 bootstrap: ## Once per account: state bucket, then plan and apply foundation/
@@ -111,6 +117,10 @@ cloud-up: ## Build the environment on AWS (database from the last snapshot) and 
 .PHONY: cloud-down
 cloud-down: ## Destroy everything that bills by the hour (the database leaves a final snapshot), then cost-check
 	scripts/cloud-down.sh
+
+.PHONY: release
+release: ## Run a release on every server: make release env=staging, then env=production; tag=sha-... rolls back
+	scripts/release.sh "$(env)" $(tag)
 
 .PHONY: cost-check
 cost-check: ## Fail if anything that bills by the hour is left in the region

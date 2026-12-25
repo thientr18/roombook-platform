@@ -153,9 +153,10 @@ run "deploy_roles_stay_in_their_environment" {
     condition = alltrue([
       for env in ["staging", "production"] :
       strcontains(aws_ssm_document.deploy[env].content, "deploy.sh ${env} ") &&
-      jsondecode(aws_ssm_document.deploy[env].content).parameters.Tag.allowedPattern == "^sha-[0-9a-f]{40}$"
+      jsondecode(aws_ssm_document.deploy[env].content).parameters.Tag.allowedPattern == "^sha-[0-9a-f]{40}$" &&
+      jsondecode(aws_ssm_document.deploy[env].content).parameters.Step.allowedValues == ["prepare", "activate"]
     ])
-    error_message = "Each document deploys one environment and accepts nothing but an image tag."
+    error_message = "Each document deploys one environment and accepts nothing but a release and a step."
   }
   assert {
     condition = alltrue([

@@ -36,6 +36,7 @@
           { "context": "image (backend)", "integration_id": 15368 },
           { "context": "image (frontend)", "integration_id": 15368 },
           { "context": "local stack", "integration_id": 15368 },
+          { "context": "server", "integration_id": 15368 },
           { "context": "application code is frozen", "integration_id": 15368 }
         ]
       }

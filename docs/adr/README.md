@@ -7,7 +7,7 @@ Why RoomBook is built the way it is: for each decision the options that lost, wh
 | 1 | [Two EC2 servers in two zones, not Kubernetes](0001-hosting.md) |
 | 2 | [x86 AMD servers](0002-cpu.md) |
 | 3 | [Session Manager instead of SSH](0003-admin-access.md) |
-| 4 | Releases: rolling, blue/green on each server (to be written with the first release) |
+| 4 | [Releases are blue/green on each server, and servers are replaced, not changed](0004-releases.md) |
 | 5 | [Cloudflare in front of a load balancer that trusts only this zone](0005-edge.md) |
 | 6 | [RDS PostgreSQL, Multi-AZ](0006-database.md) |
 | 7 | [Parameter Store for the app secrets](0007-secrets.md) |

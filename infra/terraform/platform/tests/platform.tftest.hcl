@@ -36,6 +36,11 @@ mock_provider "aws" {
     defaults = {
       arn     = "arn:aws:rds:ap-southeast-1:123456789012:db:roombook"
       address = "roombook.abcdefghijkl.ap-southeast-1.rds.amazonaws.com"
+      master_user_secret = [{
+        secret_arn    = "arn:aws:secretsmanager:ap-southeast-1:123456789012:secret:rds!db-0a1b2c3d-AbCdEf"
+        secret_status = "active"
+        kms_key_id    = "arn:aws:kms:ap-southeast-1:123456789012:key/00000000-0000-0000-0000-000000000000"
+      }]
     }
   }
   override_data {
@@ -80,6 +85,10 @@ mock_provider "cloudflare" {
     target = data.cloudflare_zone.main
     values = { zone_id = "0123456789abcdef0123456789abcdef" }
   }
+}
+
+variables {
+  server_commit = "0123456789abcdef0123456789abcdef01234567"
 }
 
 run "edge_admits_only_cloudflare" {
@@ -192,6 +201,25 @@ run "servers_are_closed_and_hardened" {
     error_message = "Every server registers with the load balancer."
   }
   assert {
+    condition = (
+      aws_autoscaling_group.servers.health_check_type == "ELB" &&
+      aws_autoscaling_group.servers.wait_for_elb_capacity == 2
+    )
+    error_message = "A server that stops answering is replaced, and an apply waits for servers that answer."
+  }
+  assert {
+    condition = alltrue([
+      for h in aws_autoscaling_group.servers.initial_lifecycle_hook :
+      h.lifecycle_transition == "autoscaling:EC2_INSTANCE_LAUNCHING" && h.default_result == "ABANDON" &&
+      strcontains(base64decode(aws_launch_template.server.user_data), "--lifecycle-hook-name ${h.name} ")
+    ]) && length(aws_autoscaling_group.servers.initial_lifecycle_hook) == 1
+    error_message = "A server gets traffic only when its own first boot says so."
+  }
+  assert {
+    condition     = strcontains(base64decode(aws_launch_template.server.user_data), "git fetch --quiet --depth 1 https://github.com/thientr18/roombook-platform.git 0123456789abcdef0123456789abcdef01234567")
+    error_message = "Every server of a launch template configures itself from the same commit."
+  }
+  assert {
     condition     = aws_autoscaling_group.servers.instance_refresh[0].preferences[0].min_healthy_percentage == 100
     error_message = "A rolling replacement never drops below two serving servers."
   }
@@ -293,6 +321,42 @@ run "restores_the_snapshot_cloud_up_passes" {
     condition     = aws_db_instance.main.snapshot_identifier == "roombook-final-0a1b2c3d"
     error_message = "PostgreSQL is created from the snapshot cloud-up passes."
   }
+}
+
+run "servers_never_see_the_admin_password" {
+  command = plan
+
+  assert {
+    condition     = length(aws_iam_role_policy.first_build) == 0 && length(aws_ssm_parameter.database_admin_secret) == 0
+    error_message = "Only the session that starts with an empty database may read it."
+  }
+}
+
+run "the_first_build_creates_the_databases" {
+  command   = apply
+  state_key = "first-build"
+
+  variables {
+    first_build = true
+  }
+
+  assert {
+    condition = (
+      one(data.aws_iam_policy_document.first_build[0].statement).resources == toset([aws_db_instance.main.master_user_secret[0].secret_arn]) &&
+      one(data.aws_iam_policy_document.first_build[0].statement).actions == toset(["secretsmanager:GetSecretValue"])
+    )
+    error_message = "The admin password of this one database, and nothing else."
+  }
+}
+
+run "rejects_a_branch_as_server_commit" {
+  command = plan
+
+  variables {
+    server_commit = "main"
+  }
+
+  expect_failures = [var.server_commit]
 }
 
 run "rejects_a_bad_snapshot_name" {

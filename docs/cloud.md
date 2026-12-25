@@ -19,14 +19,16 @@ The state of both stacks lives in `s3://roombook-tfstate-<account ID>/`, version
 
 ## Before you start
 
-On the Windows laptop, in Git Bash:
+On the laptop, in Ubuntu (on Windows: in WSL):
 
 | Tool | Check | Install |
 | --- | --- | --- |
 | AWS CLI 2.32 or newer, signed in with `aws login` | `aws sts get-caller-identity` shows your IAM user, not root | Day 0 |
-| Session Manager plugin for the AWS CLI | `session-manager-plugin --version` | `winget install Amazon.SessionManagerPlugin` |
-| Terraform, the version in [`.terraform-version`](../.terraform-version) | `terraform version` | `winget install Hashicorp.Terraform` |
-| GNU make | `make --version` | `winget install ezwinports.make` |
+| Session Manager plugin for the AWS CLI | `session-manager-plugin --version` | `curl -O https://s3.amazonaws.com/session-manager-downloads/plugin/latest/ubuntu_64bit/session-manager-plugin.deb && sudo dpkg -i session-manager-plugin.deb` |
+| Terraform, the version in [`.terraform-version`](../.terraform-version) | `terraform version` | [HashiCorp's apt repository](https://developer.hashicorp.com/terraform/install) |
+| GNU make and jq | `make --version`, `jq --version` | `sudo apt install make jq` |
+
+The scripts also run in Git Bash on Windows.
 
 Optional, for `make tf-check` (CI runs them anyway): `tflint`, `trivy`.
 
@@ -39,7 +41,15 @@ Optional, for `make tf-check` (CI runs them anyway): `tflint`, `trivy`.
    make aws-profile        # creates roombook-tf and prints your identity through it
    ```
 
-2. **Two Cloudflare API tokens.** In the Cloudflare dashboard, My Profile, API Tokens, Create Token, Custom token. Zone resources for both: *Include, Specific zone, tran-thien.id.vn*.
+2. **What AWS holds back in a new account.** Look now, because AWS can take days to change it:
+
+   ```bash
+   make account-check
+   ```
+
+   Two servers use 4 vCPUs, and a third one runs while one is replaced. A new account may have 5, so this asks AWS for 8. It also creates a load balancer and deletes it at once (about 0.04 USD): some new accounts may not have one until AWS Support allows it, and AWS says so only when you try.
+
+3. **Two Cloudflare API tokens.** In the Cloudflare dashboard, My Profile, API Tokens, Create Token, Custom token. Zone resources for both: *Include, Specific zone, tran-thien.id.vn*.
 
    | Token | Permissions | Who uses it |
    | --- | --- | --- |
@@ -54,7 +64,7 @@ Optional, for `make tf-check` (CI runs them anyway): `tflint`, `trivy`.
    make param-set name=/roombook/operator/alert-email      # where budget and anomaly e-mails go
    ```
 
-3. **State bucket and foundation.** Creates the bucket, gives Cloudflare its client certificate (`make origin-cert`), then shows the plan of `foundation/` and asks for `yes`:
+4. **State bucket and foundation.** Creates the bucket, gives Cloudflare its client certificate (`make origin-cert`), then shows the plan of `foundation/` and asks for `yes`:
 
    ```bash
    make bootstrap
@@ -62,7 +72,7 @@ Optional, for `make tf-check` (CI runs them anyway): `tflint`, `trivy`.
 
    Confirm the budget subscription e-mail AWS sends you.
 
-4. **App secrets.** Random database passwords, admin passwords and JWT secrets for both environments; the Telegram values are typed by you (optional until Day 6):
+5. **App secrets.** Random database passwords, admin passwords and JWT secrets for both environments; the Telegram values are typed by you (optional until Day 6):
 
    ```bash
    make params-generate
@@ -72,23 +82,46 @@ Optional, for `make tf-check` (CI runs them anyway): `tflint`, `trivy`.
 
    The TLS certificate needs nothing from you: every session, `platform/` requests a public ACM certificate for both names and proves the domain through Cloudflare DNS records. Nobody handles its private key, and it needs no renewing. Cloudflare's client certificate is the exception: it lasts two years, and `make cloud-up` warns 30 days before it ends.
 
-5. **GitHub.** In the repository settings:
+6. **GitHub.** In the repository settings:
    - Secrets and variables, Actions, **Variables**: `AWS_ACCOUNT_ID` = your 12-digit account ID. Until it exists, `infra.yml` runs only the checks that need no AWS.
    - Environments, **New environment** `infra`, Deployment protection rules: **Required reviewers** = you; deployment branches: `main` only. On GitHub Free, Pro and Team, required reviewers exist only for public repositories: while this one is private, nothing stops the apply after a merge. So make it public (Settings, General, Danger Zone) before you set `AWS_ACCOUNT_ID`.
    - Environments `staging` and `production`, both limited to `main`, `production` with you as required reviewer. Each deploy role trusts only its own environment.
+
+7. **The first release.** `release.yml` builds the images after a merge to `main` that changes the app or `deploy/`. GitHub makes a new package private, and the servers pull without a password, so its first run fails at the last step. Make both packages public once: your GitHub profile, Packages, `roombook-backend`, Package settings, Change visibility; the same for `roombook-web`; then re-run the failed job. Now choose what the servers start with:
+
+   ```bash
+   make release env=staging      # the newest release of main
+   make release env=production   # the one that staging has
+   ```
 
 ## Every session
 
 ```bash
 aws login --profile roombook
-make cloud-up       # about 25 minutes, most of it RDS and ElastiCache; the database comes from the last final snapshot
+make cloud-up       # about 30 minutes, most of it RDS and ElastiCache; the database comes from the last final snapshot
 make session        # a shell on a server through Session Manager: no SSH, no open port
 make cloud-down     # final snapshot, destroy, then cost-check must say "Nothing billable by the hour is left"
 ```
 
 Both print a timing row for [docs/evidence/day-2/README.md](evidence/day-2/README.md). `make cloud-down` keeps the three newest final snapshots and deletes older ones.
 
+`make cloud-up` ends when both environments answer through Cloudflare. A new server configures itself: cloud-init gets [`ansible/`](../ansible/) from GitHub at the commit that Terraform names, the playbook installs Docker, Caddy and the scripts, and the scripts start the release of each environment. Only then does it ask the Auto Scaling group for traffic. A server that replaces a broken one goes the same way, in about 4 minutes and without anybody.
+
 Working past 23:00: the nightly stop takes the group to zero servers and stops the database, in case `make cloud-down` was forgotten. Run `make cloud-up` again; it starts the database and Terraform brings the servers back. A forgotten session still bills the load balancer and Valkey, about 2.4 USD a day, and RDS starts itself again after 7 days.
+
+## Releases
+
+```bash
+make release env=staging                       # the newest release of main
+make release env=production                    # the one that staging runs
+make release env=production tag=sha-<commit>   # that one; an older one is a rollback
+```
+
+The release starts beside the live one on both servers and is tested there: does it get ready, does the page find its script, does a wrong login get its 401 from the database and the cache? Then the servers switch, one after the other, and the public address has to answer with it. If anything fails, visitors stay on, or go back to, the release before. Why it works this way: [ADR 4](adr/0004-releases.md).
+
+- While nothing is running, `make release` only saves the choice for the next `make cloud-up`.
+- After `make param-set` has changed a secret, release the same tag again: the containers get their secrets when they are created.
+- A migration runs while the old release still serves, so it may only add.
 
 ## Proving it is closed
 
@@ -98,7 +131,7 @@ curl -m 10 "https://$lb"                           # times out: only Cloudflare'
 ip=$(aws ec2 describe-instances --output text --query 'Reservations[0].Instances[0].PublicIpAddress' \
   --filters Name=tag:aws:autoscaling:groupName,Values=roombook Name=instance-state-name,Values=running)
 nmap -Pn -p 22,80,443 "$ip"                        # a server: all filtered (nmap.org, or skip)
-curl -sI https://rooms-staging.tran-thien.id.vn    # answered through Cloudflare and the ALB (502 until Caddy runs)
+curl -sI https://rooms-staging.tran-thien.id.vn    # answered through Cloudflare, the ALB and Caddy
 aws cloudtrail lookup-events --max-results 5 \
   --lookup-attributes AttributeKey=EventName,AttributeValue=StartSession   # your session, with your IAM user
 aws s3 ls "s3://$(scripts/tf.sh foundation output -raw audit_bucket)/session-manager/"   # what was typed in it, once it has ended
@@ -114,7 +147,11 @@ Like any other change:
 
 CI cannot change its own guards: the GitHub roles, the permissions boundary, the audit bucket and the trail. When a plan touches one, the run says so and applies nothing; pull `main` and run `make foundation-apply` on your laptop.
 
-A change to the launch template rolls through the servers one at a time, and a new server is in service before an old one leaves.
+A commit in `ansible/` changes the launch template, as a new instance type does, and the Auto Scaling group replaces the servers one at a time: a new one is in service before an old one leaves, and if it does not come up, the group goes back. This takes about 10 minutes and starts with the apply:
+
+```bash
+aws autoscaling describe-instance-refreshes --auto-scaling-group-name roombook --max-records 1
+```
 
 Before you push, `make tf-check` runs `fmt`, `validate` and the offline `terraform test` of both stacks, plus `tflint` and Trivy when they are installed.
 
@@ -128,10 +165,12 @@ Before you push, `make tf-check` runs `fmt`, `validate` and the offline `terrafo
 | `Not authorized to perform sts:AssumeRoleWithWebIdentity` in a GitHub job | The role's trust policy does not match the token's `sub`, which holds the owner and repository IDs | Compare `github_repository` and `github_ids` in `foundation/terraform.tfvars` with `gh api repos/<owner>/<name> --jq '.owner.id, .id'`, then `make foundation-apply` |
 | `Limit exceeded` on `aws_ce_anomaly_monitor` | The account already has an AWS services monitor | `scripts/tf.sh` looks for it and reuses it; if it still fails, run `aws ce get-anomaly-monitors --region us-east-1` and tell me what it shows |
 | `terraform apply` waits on `aws_db_instance.main` or `aws_elasticache_replication_group.cache` for 15 minutes or more | Multi-AZ builds two copies in two zones, and a restore copies the snapshot first | Normal; wait |
-| `make cloud-up` stops with `no server of roombook is in service` | A launch failed: no capacity for the type in a zone, or a launch template error | Run the command it prints; the group's activities say why |
-| `make cloud-up` waits for Systems Manager for 10 minutes | The SSM agent did not start, or the server has no route out | `aws ec2 get-console-output --instance-id <id> --latest` |
+| `This AWS account currently does not support creating load balancers` | AWS holds this back in some new accounts | [Support Center](https://console.aws.amazon.com/support/home), Create case, *Account and billing*: free, but it can take days |
+| `terraform apply` gives up on `aws_autoscaling_group.servers` after 15 minutes | The servers' first boot failed, so they never asked for traffic; or no server could launch | `aws autoscaling describe-scaling-activities --auto-scaling-group-name roombook --max-items 5`. If it says `more vCPU capacity than your current vCPU limit`: `make account-check`. A server that failed stays for 15 minutes: `make session`, then `sudo tail -n 50 /var/log/cloud-init-output.log` and `journalctl -u roombook`. After that, `aws ec2 get-console-output --instance-id <id> --latest --output text` |
+| `make release` stops with `not ready on every server` | The release does not start, or fails its test | The lines above it are the reason, from each server. Nothing has changed for visitors |
+| `make release` says the package is private | GitHub creates packages private | First time only, step 7 |
 | Cloudflare shows 520 or 525 on both names | The TLS handshake with the load balancer failed: Cloudflare's client certificate does not match the trust store, or it has expired | `make cloud-down`, `make origin-cert`, `make cloud-up` |
 | `make cloud-up` stops with `Cloudflare has no client certificate yet` | `make bootstrap` ran before this step existed | `make origin-cert` |
-| Cloudflare shows 502 on both names | No server answers on port 80 behind the ALB yet | `aws elbv2 describe-target-health --target-group-arn "$(aws elbv2 describe-target-groups --names roombook-servers --query 'TargetGroups[0].TargetGroupArn' --output text)"` says why each target is unhealthy |
+| Cloudflare shows 502 or 503 on both names | No healthy server behind the ALB | `aws elbv2 describe-target-health --target-group-arn "$(aws elbv2 describe-target-groups --names roombook-servers --query 'TargetGroups[0].TargetGroupArn' --output text)"` says why each target is unhealthy |
 | `make cost-check` fails after `cloud-down` | Something outside Terraform, or a destroy that stopped halfway | It prints the resource; run `make cloud-down` again, or delete it by hand if it is not RoomBook's |
 | `Error acquiring the state lock` | A run stopped while it held the lock | Make sure no other run is active, then `scripts/tf.sh <stack> force-unlock <ID>` |

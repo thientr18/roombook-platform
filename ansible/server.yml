@@ -1,0 +1,13 @@
+# Everything on a server that is not part of a release, from a plain Ubuntu 24.04 to one that
+# serves RoomBook. The server runs it on itself; there is no control machine and no SSH.
+#
+#   ansible-playbook ansible/server.yml
+
+- name: RoomBook server
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  roles:
+    - { role: docker, tags: [docker] }
+    - { role: edge, tags: [edge] }
+    - { role: roombook, tags: [roombook] }

@@ -1,0 +1,119 @@
+# HTTP from the load balancer in, the live colour of each environment out.
+#
+# /etc/roombook/active/<environment> holds "blue" or "green", and Caddy reads it on every request.
+# A release switches by replacing that file. A reload would close idle connections, and the load
+# balancer answers 502 when a request is already on its way down one of them.
+{
+	admin off
+	auto_https off
+	servers {
+		# Only the load balancer reaches this server, and only Cloudflare reaches the load balancer,
+		# so the address that Cloudflare saw is the visitor's.
+		trusted_proxies static private_ranges
+		client_ip_headers CF-Connecting-IP
+	}
+}
+
+# (roombook) <environment> <live colour>
+(roombook) {
+	# vars reads the file once for each request (map alone would read it at every use), so a
+	# switch in the middle of a request cannot make both names the same colour.
+	vars live {args[1]}
+	map {vars.live} {other} {
+		blue green
+		green blue
+	}
+
+	# The same ID in this log, the api's log and the answer.
+	request_header X-Request-Id {http.request.uuid}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		Content-Security-Policy "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"
+		X-Frame-Options DENY
+		Permissions-Policy "camera=(), geolocation=(), microphone=()"
+		-Server
+		-Via
+	}
+
+	# For the monitoring agent, never for the internet.
+	handle /metrics* {
+		respond 404
+	}
+
+	handle /api/* {
+		reverse_proxy roombook-{args[0]}-{vars.live}-api-1:3000 roombook-{args[0]}-{vars.live}-api-2:3000 {
+			lb_policy round_robin
+			# A copy that does not accept the connection: try the other one.
+			lb_try_duration 2s
+			fail_duration 5s
+			# One address, the visitor's (TRUST_PROXY=1). The login limit counts by it.
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+
+	# During a release a page from one version can ask for its script when the other is live, here
+	# or on the other server. The colour that is not live still has it.
+	handle /assets/* {
+		reverse_proxy roombook-{args[0]}-{vars.live}-web-1:8080 {
+			@missing status 404
+			handle_response @missing {
+				reverse_proxy roombook-{args[0]}-{other}-web-1:8080
+			}
+		}
+	}
+
+	handle {
+		reverse_proxy roombook-{args[0]}-{vars.live}-web-1:8080
+	}
+
+	# Before the first release after a boot there is no other colour to ask.
+	handle_errors 502 {
+		@asset path /assets/*
+		header @asset Cache-Control no-store
+		respond @asset 404
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}
+
+http://rooms.tran-thien.id.vn {
+	import roombook production {file./etc/roombook/active/production}
+}
+
+http://rooms-staging.tran-thien.id.vn {
+	import roombook staging {file./etc/roombook/active/staging}
+}
+
+# The load balancer's health check, which knows this server only by address: is production alive?
+# Not whether its database answers, or a failover would take both servers out at once.
+http:// {
+	handle /healthz {
+		reverse_proxy roombook-production-{file./etc/roombook/active/production}-api-1:3000 roombook-production-{file./etc/roombook/active/production}-api-2:3000 {
+			lb_try_duration 2s
+		}
+	}
+	handle {
+		respond 404
+	}
+}
+
+# Each colour by name, from this server only: release.sh tests a release here before it is live.
+http://production-blue.localhost:8080 {
+	import roombook production blue
+}
+
+http://production-green.localhost:8080 {
+	import roombook production green
+}
+
+http://staging-blue.localhost:8080 {
+	import roombook staging blue
+}
+
+http://staging-green.localhost:8080 {
+	import roombook staging green
+}

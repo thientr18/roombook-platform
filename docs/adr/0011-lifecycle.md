@@ -20,7 +20,7 @@ This is a portfolio project with real AWS prices: 198 USD a month if left on.
 ## Consequences
 
 - About 0.27 USD an hour, and a full rebuild and restore are rehearsed every session.
-- `make cloud-up` takes about 25 minutes, most of it RDS and ElastiCache.
+- `make cloud-up` takes about 30 minutes, most of it RDS and ElastiCache.
 - A forgotten session is limited by the 23:00 stop and the budget alert.
 
 ## What would change it

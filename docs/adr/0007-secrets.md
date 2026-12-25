@@ -22,7 +22,8 @@ SSM Parameter Store, SecureString, one folder per environment. Terraform creates
 
 - Access is an IAM question, and some defaults are wider than they look: `AmazonSSMManagedInstanceCore` reads every parameter, and `GetParametersByPath` ignores denies below the path it is asked for. Both are closed with explicit denies in `infra/terraform/foundation/`.
 - Refreshing a parameter reads its value, so pull request plans run without a refresh ([ADR 13](0013-ci-permissions.md)).
-- A changed secret takes effect at the next deploy.
+- A container gets its secrets as environment variables when it is created. Docker keeps them with the container, on the server's encrypted disk, where only root reads them.
+- A changed secret takes effect at the next release; the same release again is enough ([ADR 4](0004-releases.md)).
 
 ## What would change it
 
