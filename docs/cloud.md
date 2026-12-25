@@ -183,7 +183,7 @@ Before you push, `make tf-check` runs `fmt`, `validate` and the offline `terrafo
 | --- | --- | --- |
 | `AWS profile roombook-tf is missing` | `make aws-profile` not run on this laptop | Run it |
 | `ExpiredToken` or `aws login` prompts in Terraform | The login session ended (12 hours at most) | `aws login --profile roombook`, run the command again |
-| `/roombook/...` turns into `C:/Program Files/Git/roombook/...` | Git Bash path conversion | The scripts set `MSYS_NO_PATHCONV=1`; in your own commands, prefix it: `MSYS_NO_PATHCONV=1 aws ssm get-parameter --name /roombook/...` |
+| `/roombook/...` turns into `C:/Program Files/Git/roombook/...` | Git Bash path conversion | The scripts set `MSYS_NO_PATHCONV=1` and `make param-set` undoes the conversion; in your own commands, prefix it: `MSYS_NO_PATHCONV=1 aws ssm get-parameter --name /roombook/...` |
 | `Not authorized to perform sts:AssumeRoleWithWebIdentity` in a GitHub job | The role's trust policy does not match the token's `sub`, which holds the owner and repository IDs | Compare `github_repository` and `github_ids` in `foundation/terraform.tfvars` with `gh api repos/<owner>/<name> --jq '.owner.id, .id'`, then `make foundation-apply` |
 | `Limit exceeded` on `aws_ce_anomaly_monitor` | The account already has an AWS services monitor | `scripts/tf.sh` looks for it and reuses it; if it still fails, run `aws ce get-anomaly-monitors --region us-east-1` and tell me what it shows |
 | `terraform apply` waits on `aws_db_instance.main` or `aws_elasticache_replication_group.cache` for 15 minutes or more | Multi-AZ builds two copies in two zones, and a restore copies the snapshot first | Normal; wait |
