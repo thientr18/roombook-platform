@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Tests for release.sh and release-note.sh, on two servers that exist only in a folder:
+# Tests for release.sh and release-note.sh, and for what cloud-up.sh asks of a saved release, on two
+# servers that exist only in a folder:
 #   bash scripts/release.test.sh
 #
 # aws, curl and docker are replaced. What the servers run, what Parameter Store holds and which
@@ -23,6 +24,10 @@ option() { # option <name> <arguments...>: the value after that option, if it is
 parameter=$WORLD/parameters$(option --name "$@")
 case "$1 $2" in
   "sts get-caller-identity") echo 123456789012 ;;
+  "configure get") echo "a credential process" ;;
+  "s3 cp") echo "the certificate of Cloudflare" ;;
+  "rds describe-db-instances") exit 1 ;;
+  "rds describe-db-snapshots") echo None ;;
   "ssm get-parameter") cat "$parameter" ;;
   "ssm put-parameter")
     # A server that began to boot a moment ago, with the release that was saved until now.
@@ -116,13 +121,21 @@ case "$*" in
 esac
 EOF
 printf '#!/bin/sh\n' > "$lab/bin/sleep"
+# As far as cloud-up.sh gets in these tests.
+cat > "$lab/bin/terraform" << 'EOF'
+#!/bin/sh
+case "$*" in
+  *" apply "*) echo "terraform apply" >> "$WORLD/log"; exit 1 ;;
+esac
+EOF
 chmod 755 "$lab"/bin/*
 export PATH=$lab/bin:$PATH
 
 # GitHub has three releases on main, each with its own smoke test. This clone has not heard of the
 # newest one yet.
 git init --quiet --initial-branch main "$lab/github"
-mkdir -p "$lab/github/tests/k6" "$lab/github/deploy"
+mkdir -p "$lab/github/tests/k6" "$lab/github/deploy" "$lab/github/ansible" "$lab/github/infra/terraform/platform"
+touch "$lab/github/ansible/server.yml" "$lab/github/infra/terraform/platform/main.tf"
 cp -r scripts compose.yaml "$lab/github/"
 cp -r deploy/env "$lab/github/deploy/"
 commit() {
@@ -142,11 +155,12 @@ cd "$lab/laptop" || exit
 world() {
   rm -rf "$WORLD"
   parameters=$WORLD/parameters/roombook
-  mkdir -p "$WORLD/servers" "$parameters/staging" "$parameters/production"
+  mkdir -p "$WORLD/servers" "$parameters/staging" "$parameters/production" "$parameters/operator"
   echo "i-1 i-2" | tee "$WORLD/running" > "$WORLD/online"
   echo "sha-$live" | tee "$WORLD/servers/i-1" "$WORLD/servers/i-2" "$parameters/staging/release" > "$parameters/production/release"
   echo "123:token" > "$parameters/production/telegram-bot-token"
   echo "-100" > "$parameters/production/telegram-chat-id"
+  echo "token" > "$parameters/operator/cloudflare-api-token"
   printf 'sha-%s\n' "$old" "$live" "$new" | tee "$WORLD/signed" > "$WORLD/pushed"
   touch "$WORLD/broken" "$WORLD/log" "$WORLD/output"
 }
@@ -211,6 +225,7 @@ expect "the servers run" "live live" "$(runs)"
 expect "the next server starts with" live "$(saved)"
 expect "no server is told to switch" 0 "$(grep --count activate "$WORLD/log")"
 expect "live, for the next job" "" "$(output live)"
+expect "the summary counts the visitors' requests" 1 "$(grep --count '1234 requests, 0 failed' "$WORLD/summary")"
 done_testing
 
 test_that "a release that fails on the second server is taken back from the first one"
@@ -289,6 +304,21 @@ scripts/release.sh staging "sha-$old" > "$WORLD/said" 2>&1
 expect "exit code" 0 $?
 expect "the servers run" "old old" "$(runs)"
 expect "the last line" "smoke test of old URL=https://rooms-staging.tran-thien.id.vn COMMIT=old" "$(story | tail -n 1)"
+done_testing
+
+test_that "make cloud-up builds nothing for a release that the servers would refuse"
+grep --invert-match "$live" "$WORLD/pushed" > "$WORLD/signed"
+echo "sha-$new" > "$parameters/production/release"
+scripts/cloud-up.sh > "$WORLD/said" 2>&1
+expect "exit code" 1 $?
+expect "the story" "" "$(story)"
+expect "it says how to go on" 1 "$(grep --count "make release env=staging" "$WORLD/said")"
+done_testing
+
+test_that "make cloud-up builds with signed releases, also before staging has its first"
+echo none > "$parameters/staging/release"
+scripts/cloud-up.sh > "$WORLD/said" 2>&1
+expect "the story" "terraform apply" "$(story)"
 done_testing
 
 # note <release before> <release>

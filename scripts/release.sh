@@ -145,7 +145,11 @@ while true; do
   ((${#new[@]} > 0)) || break
 
   ((${#ready[@]} > 0)) || visitors_come
-  on_servers prepare "$tag" 100% "${new[@]}" || die "$tag is not ready on every server. Nothing has changed for the visitors"
+  if ! on_servers prepare "$tag" 100% "${new[@]}"; then
+    visitors_leave
+    report "$environment does not run $tag: it is not ready on every server. Nothing has changed for the visitors.$requests"
+    exit 1
+  fi
   ready+=("${new[@]}")
   if ! on_servers activate "$tag" 1 "${new[@]}" || ! public || ! smoke; then
     [[ $previous == sha-* && $previous != "$tag" ]] || die "$tag failed, and there is no release before it"
