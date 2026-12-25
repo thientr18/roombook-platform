@@ -147,7 +147,7 @@ while true; do
   ((${#ready[@]} > 0)) || visitors_come
   if ! on_servers prepare "$tag" 100% "${new[@]}"; then
     visitors_leave
-    report "$environment does not run $tag: it is not ready on every server. Nothing has changed for the visitors.$requests"
+    report "$environment stays as it is: $tag is not ready on every server.$requests"
     exit 1
   fi
   ready+=("${new[@]}")
