@@ -48,7 +48,7 @@ A release that fails only once it is live costs what one server answers in about
 
 **Signing, for real:** a [test run on GitHub](https://github.com/thientr18/roombook-platform/actions/runs/51732870816) signed both images and their SBOMs with keyless cosign, in a registry on the runner. `verify.sh` found the signatures and refused them, because another workflow on another branch had made them. `ansible/tests/server.sh` repeats that part with a test CA for every pull request: not signed, signed on a branch, signed for another commit.
 
-`scripts/release.test.sh` plays the 20 paths through the script on two made-up servers in a few seconds, also for every pull request.
+`scripts/release.test.sh` plays the 21 paths through the script on two made-up servers in a few seconds, also for every pull request.
 
 ## Found while building it
 

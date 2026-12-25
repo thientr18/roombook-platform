@@ -6,6 +6,7 @@
 # aws, curl and docker are replaced. What the servers run, what Parameter Store holds and which
 # images are signed are files in $WORLD; every command that reaches a server is a line in its log.
 set -uo pipefail
+unset GITHUB_ACTIONS GITHUB_OUTPUT GITHUB_STEP_SUMMARY # a test says itself when it plays GitHub Actions
 cd "$(dirname "$0")/.." || exit
 lab=$(mktemp -d)
 trap 'rm -rf "$lab"' EXIT
@@ -273,6 +274,17 @@ expect "exit code" 0 $code
 expect "the servers run" "new new" "$(runs)"
 done_testing
 
+test_that "a release that fails on a server that boots during it is taken back everywhere"
+rm "$WORLD/servers/i-2"
+echo i-1 > "$WORLD/online"
+echo i-2 > "$WORLD/boots"
+echo "activate sha-$new i-2" > "$WORLD/broken"
+release staging "sha-$new"
+expect "exit code" 1 $code
+expect "the servers run" "live live" "$(runs)"
+expect "the next server starts with" live "$(saved)"
+done_testing
+
 test_that "while the environment is parked, the release is saved and nothing else happens"
 echo > "$WORLD/running"
 release staging "sha-$new"
@@ -299,7 +311,6 @@ expect "it says how to do it" 1 "$(grep --count "make release env=staging tag=sh
 done_testing
 
 test_that "a rollback by hand, with the smoke test of that time"
-unset GITHUB_OUTPUT GITHUB_STEP_SUMMARY
 scripts/release.sh staging "sha-$old" > "$WORLD/said" 2>&1
 expect "exit code" 0 $?
 expect "the servers run" "old old" "$(runs)"
@@ -321,9 +332,9 @@ scripts/cloud-up.sh > "$WORLD/said" 2>&1
 expect "the story" "terraform apply" "$(story)"
 done_testing
 
-# note <release before> <release>
+# note <release before> <release>: as release.yml runs it
 note() {
-  scripts/release-note.sh "$@" > "$WORLD/said" 2>&1
+  GITHUB_ACTIONS=true GITHUB_STEP_SUMMARY=$WORLD/summary scripts/release-note.sh "$@" > "$WORLD/said" 2>&1
   code=$?
 }
 told() { sed "s/${new:0:7}/new/" "$WORLD/telegram" 2> /dev/null; }
@@ -336,7 +347,8 @@ expect "the message" "to -100: RoomBook new is in production
 - live
 https://rooms.tran-thien.id.vn" "$(told)"
 expect "the address" 'url = "https://api.telegram.org/bot123:token/sendMessage"' "$(cat "$WORLD/telegram-address")"
-expect "the token in the log" 0 "$(grep --count 123:token "$WORLD/said")"
+expect "the only line with the token tells GitHub to hide it" "::add-mask::123:token" "$(grep 123:token "$WORLD/said")"
+expect "the summary has the message too" 1 "$(grep --count "is in production" "$WORLD/summary")"
 done_testing
 
 test_that "the first release ever has nothing to compare with"
