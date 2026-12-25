@@ -14,6 +14,7 @@ environment=${1-} tag=${2-} step=${3-}
 }
 exec 2>&1                     # one log, in order
 export PATH=/usr/local/bin:$PATH # the AWS CLI, whatever the shell of Systems Manager looks for
+export HOME=/root # cosign keeps Sigstore's keys there; without HOME, in /tmp, where anyone can write
 
 set -a
 # shellcheck source=/dev/null # AWS_REGION, REGISTRY and REPOSITORY, written by Ansible

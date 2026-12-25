@@ -67,6 +67,7 @@ cosign trusted-root create --fulcio "url=https://test.ca,certificate-chain=$lab/
 mkdir "$lab/bin"
 cat > "$lab/bin/cosign" << EOF
 #!/bin/sh
+[ "\$HOME" = /root ] || { echo "cosign would keep the keys it trusts in a folder that anyone can write to" >&2; exit 1; }
 exec /usr/local/bin/cosign "\$@" --trusted-root $lab/trusted.json --insecure-ignore-sct --rekor-threshold 0 --timestamp-threshold 0
 EOF
 chmod 755 "$lab/bin/cosign"
