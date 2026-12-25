@@ -1,0 +1,117 @@
+name: release
+
+# A merge to main that changes the app, its images or the way they run becomes a release: two
+# images in GitHub's registry, tagged sha-<commit>. Every environment runs these same images;
+# nothing is built again for production.
+#
+# A tag is written once: running this again for a released commit finds its images and stops.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - backend/**
+      - frontend/**
+      - deploy/**
+      - .github/workflows/release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false # a newer merge waits; a push is never cut off halfway
+
+env:
+  TRIVY_VERSION: v0.77.0
+
+jobs:
+  image:
+    name: image (${{ matrix.image }})
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write # push to ghcr.io
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: roombook-backend, context: backend }
+          - { image: roombook-web, context: frontend }
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:sha-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Log in to the registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+
+      - name: Released already?
+        id: existing
+        run: |
+          if docker buildx imagetools inspect "$IMAGE"; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Not yet: building it now."
+          fi
+
+      - name: Build metadata
+        id: meta
+        run: |
+          echo "version=$(jq -r .version "${{ matrix.context }}/package.json")" >> "$GITHUB_OUTPUT"
+          echo "created=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        if: steps.existing.outputs.found != 'true'
+
+      # No build cache here, unlike ci.yml: a cached layer would hold last week's Alpine packages.
+      - name: Build for linux/amd64
+        if: steps.existing.outputs.found != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          target: runtime
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: ${{ env.IMAGE }}
+          build-args: |
+            APP_VERSION=${{ steps.meta.outputs.version }}
+            GIT_SHA=${{ github.sha }}
+            BUILD_TIME=${{ steps.meta.outputs.created }}
+
+      # Scanned before it is pushed, so an image that fails is never in the registry.
+      - name: Vulnerability gate (Trivy)
+        if: steps.existing.outputs.found != 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          scan-type: image
+          image-ref: ${{ env.IMAGE }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Push
+        if: steps.existing.outputs.found != 'true'
+        run: docker push "$IMAGE"
+
+      # GitHub creates a package private, and only its owner can change that, by hand, once.
+      - name: Servers can pull it without a password
+        env:
+          SETTINGS: https://github.com/users/${{ github.repository_owner }}/packages/container/${{ matrix.image }}/settings
+        run: |
+          docker logout ghcr.io
+          if ! digest=$(docker buildx imagetools inspect "$IMAGE" --format '{{.Manifest.Digest}}'); then
+            echo "::error title=${{ matrix.image }} is private::Open $SETTINGS, Change visibility, Public. Then re-run this job."
+            exit 1
+          fi
+          echo "\`$IMAGE\` is \`$digest\`" >> "$GITHUB_STEP_SUMMARY"
