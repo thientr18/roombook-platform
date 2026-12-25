@@ -44,7 +44,7 @@ You need Docker (Docker Desktop on Windows and macOS) and `make` (Windows: `wing
 ```bash
 git clone https://github.com/thientr18/roombook-platform.git && cd roombook-platform
 make up        # builds both images, starts the stack, waits until every service is healthy
-make smoke     # checks it from outside: /api/readyz, /api/version, the web app, /metrics hidden
+make smoke     # checks it from outside, like every release: the page, the api, log in, book a room
 ```
 
 Open http://localhost:8080 and log in as `an.nguyen@roombook.local` / `Demo12345!`. `make` alone lists every command: `make logs`, `make test` (all tests in containers, no Node.js needed), `make down`, `make clean`.

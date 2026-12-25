@@ -180,6 +180,14 @@ services:
     build: { context: ./frontend, target: test }
     network_mode: none
 
+  # ---- k6: the smoke test, for make smoke and for every release (scripts/release.sh) -------------
+  k6:
+    profiles: [test]
+    image: grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276
+    entrypoint: ["k6", "run", "--quiet", "--no-usage-report"]
+    volumes: ["./tests/k6:/tests:ro"]
+    networks: [frontend]
+
 networks:
   # internal: no route to the internet and none from it. Only edge joins both networks.
   backend: { internal: true }

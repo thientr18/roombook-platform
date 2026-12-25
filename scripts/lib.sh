@@ -49,6 +49,32 @@ account_id() {
   echo "$_account_id"
 }
 
+# signed <sha-commit>: does GitHub's registry have both images of this release, with a signature?
+# Asked without a password, like the servers do. Who signed them is for the servers to find out
+# (ansible/roles/roombook/files/verify.sh); this only says early what they would refuse.
+signed() {
+  local image registry token digest place
+  for image in thientr18/roombook-backend thientr18/roombook-web; do
+    registry=https://ghcr.io/v2/$image
+    token=$(curl --fail --silent "https://ghcr.io/token?scope=repository:$image:pull" | jq --raw-output .token) || return 1
+    ask() {
+      curl --fail --silent --header "Authorization: Bearer $token" \
+        --header "Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json" "$@"
+    }
+    digest=$(ask --head "$registry/manifests/$1" | tr -d '\r' | awk 'tolower($1) == "docker-content-digest:" {print $2}') || {
+      warn "$image:$1 is not in GitHub's registry; see the run of release.yml"
+      return 1
+    }
+    # cosign lists the signatures of an image as its referrers or, in a registry without that API
+    # like this one today, under a tag made of the digest.
+    for place in "referrers/$digest" "manifests/${digest/:/-}"; do
+      ask "$registry/$place" | jq --exit-status '.manifests | length > 0' > /dev/null && continue 2
+    done
+    warn "$image:$1 is not signed"
+    return 1
+  done
+}
+
 state_bucket() { echo "$PROJECT-tfstate-$(account_id)"; }
 
 parameter() { aws_text ssm get-parameter --name "$1" --with-decryption --query Parameter.Value; }

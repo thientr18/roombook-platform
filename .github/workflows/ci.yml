@@ -56,6 +56,9 @@ jobs:
       - name: Freeze guard tests
         run: bash .github/scripts/check-app-freeze.test.sh
 
+      - name: Release script tests (two servers that exist only in a folder)
+        run: bash scripts/release.test.sh
+
       - name: Dockerfiles (hadolint)
         run: |
           for f in backend/Dockerfile frontend/Dockerfile; do
@@ -238,12 +241,6 @@ jobs:
           echo "SECONDS_TO_HEALTHY=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
       - name: make smoke
         run: make smoke
-      - name: Log in and book through the proxy
-        run: |
-          token=$(curl -fsS localhost:8080/api/auth/login -H 'content-type: application/json' \
-            -d '{"email":"an.nguyen@roombook.local","password":"Demo12345!"}' | jq -r .token)
-          curl -fsS localhost:8080/api/rooms -H "authorization: Bearer $token" | jq -e '.rooms | length == 6' > /dev/null
-          echo "Logged in and listed 6 rooms."
       - name: Report
         if: always()
         run: |

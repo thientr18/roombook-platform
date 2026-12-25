@@ -50,14 +50,9 @@ ps: ## Show the services and their health
 	$(COMPOSE) ps --all
 
 .PHONY: smoke
-smoke: ## Check the running stack from outside, like a user would
-	@curl -fsS $(URL)/api/readyz && echo
+smoke: ## Check the running stack from outside, with the smoke test that every release has to pass
 	@curl -fsS $(URL)/api/version && echo
-	@curl -fsS -o /dev/null -w 'web: HTTP %{http_code}\n' $(URL)/
-	@code=$$(curl -s -o /dev/null -w '%{http_code}' $(URL)/metrics); \
-	  if [[ $$code == 404 ]]; then echo "metrics: hidden (404)"; else echo "metrics: exposed ($$code)"; exit 1; fi
-	@curl -s -D - -o /dev/null $(URL)/assets/missing.js | tr -d '\r' | grep -qix 'cache-control: no-store' \
-	  && echo "missing asset: never cached" || { echo "missing asset: a cache could keep the 404"; exit 1; }
+	@MSYS_NO_PATHCONV=1 $(COMPOSE) --progress quiet run --rm k6 --env URL=http://edge:8080 /tests/smoke.js
 
 .PHONY: test
 test: ## Run every backend and frontend test in containers (no local Node.js needed)

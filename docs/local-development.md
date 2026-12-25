@@ -18,7 +18,7 @@ The fastest way, and the closest to a server: `make up` in the repository root b
 | Command | What it does |
 | --- | --- |
 | `make up` | Build, start, and wait until every service is healthy; migrate and seed must exit 0 first |
-| `make smoke` | `/api/readyz`, `/api/version`, the web app and a hidden `/metrics`, through the proxy |
+| `make smoke` | The smoke test that every release has to pass ([`tests/k6/smoke.js`](../tests/k6/smoke.js)): readiness, the page and its script, a hidden `/metrics`, then log in, book a room and cancel |
 | `make logs` / `make logs s=api` | Follow the logs |
 | `make test` | Frontend lint, typecheck and tests; backend lint, typecheck, unit and integration tests against a throwaway PostgreSQL and Redis on tmpfs |
 | `make lint` | hadolint, ShellCheck and the compose file, as CI does |
