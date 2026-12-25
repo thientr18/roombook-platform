@@ -194,7 +194,20 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      actions: read # who has approved this run
     steps:
+      # An environment without a required reviewer asks nobody, and GitHub does not say so.
+      - name: Approved by a person?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" \
+            --jq '.[] | select(.state == "approved" and any(.environments[]; .name == "production")) | "Production: approved by \(.user.login)."' |
+            tee -a "$GITHUB_STEP_SUMMARY" | grep . || {
+            echo "::error::Nobody was asked. Give the environment production a required reviewer (docs/cloud.md, step 6)."
+            exit 1
+          }
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
