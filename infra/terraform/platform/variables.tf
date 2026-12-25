@@ -51,6 +51,22 @@ variable "server_count" {
   }
 }
 
+variable "repository" {
+  description = "Git repository that a server gets its configuration from (ansible/). Public: a server has no GitHub credentials."
+  type        = string
+  default     = "https://github.com/thientr18/roombook-platform.git"
+}
+
+variable "server_commit" {
+  description = "Commit that a server configures itself from. scripts/lib.sh passes the last one that changed ansible/, so only such a change makes new servers."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[0-9a-f]{40}$", var.server_commit))
+    error_message = "server_commit must be a full commit ID."
+  }
+}
+
 variable "instance_type" {
   description = "x86 (AMD): 2 vCPU, 4 GB. ADR 2 explains why not Intel or Graviton."
   type        = string
@@ -95,6 +111,12 @@ variable "restore_snapshot" {
     condition     = var.restore_snapshot == "" || can(regex("^[a-zA-Z][a-zA-Z0-9-]{0,254}$", var.restore_snapshot))
     error_message = "restore_snapshot must be an RDS snapshot identifier, or empty."
   }
+}
+
+variable "first_build" {
+  description = "The database starts empty in this session: let the servers use its admin password to create the roles and databases. scripts/cloud-up.sh decides."
+  type        = bool
+  default     = false
 }
 
 variable "nightly_stop" {

@@ -33,7 +33,7 @@ PostgreSQL + Redis ready  ──▶  migrate (one-off, must exit 0)  ──▶  
 | Path | Goes to | Notes |
 | --- | --- | --- |
 | `/api/` | api, port 3000, **path unchanged** (`/api/rooms` stays `/api/rooms`) | Set `X-Forwarded-For`, `X-Forwarded-Proto`, `Host`; set `TRUST_PROXY=1` on the api |
-| `/assets/` | static files | Content-hashed names: cache for a year (`Cache-Control: public, max-age=31536000, immutable`) |
+| `/assets/` | static files | Content-hashed names: cache for a year (`Cache-Control: public, max-age=31536000, immutable`). **Never cache a 404 here** (`no-store`): while two versions run side by side, one is asked for the other's files |
 | `/` and everything else | `index.html` | **Never cache `index.html`** (`Cache-Control: no-cache`), or users keep the old JS after a deploy |
 | `/metrics` | nowhere | Do not expose metrics publicly |
 

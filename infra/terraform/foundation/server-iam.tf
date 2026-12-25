@@ -50,6 +50,13 @@ data "aws_iam_policy_document" "server" {
     )
   }
 
+  # At the end of its first boot a server asks for traffic (platform/servers.tf).
+  statement {
+    sid       = "JoinTheGroup"
+    actions   = ["autoscaling:CompleteLifecycleAction"]
+    resources = ["arn:${local.partition}:autoscaling:${var.region}:${local.account_id}:autoScalingGroup:*:autoScalingGroupName/${var.project}"]
+  }
+
   # The SSM agent uploads shell logs and deploy output. It can add a log, not read or delete one.
   statement {
     sid       = "WriteOwnLogs"

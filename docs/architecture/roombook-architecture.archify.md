@@ -2,7 +2,7 @@
 
 RoomBook's architecture in three diagrams: the whole platform, the DevOps part and the app part.
 
-@answer scope="Target design. Terraform is built; the server configuration, releases and monitoring are in progress."
+@answer scope="Target design. Terraform, the server configuration and the releases, signed images included, are built; monitoring is in progress."
 @meta locale=en feedback_links=false
 
 ## Whole platform {#whole-section}

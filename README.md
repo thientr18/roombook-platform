@@ -21,8 +21,10 @@ browser ──HTTPS──▶ reverse proxy ──▶ /        static files (fron
 | [`frontend/`](frontend/) | Single-page web app that works in desktop, tablet and phone browsers: day schedule of all rooms, booking form, "my bookings", room admin | React 19, TypeScript, Vite. Fonts are bundled, no CDN. Builds to static files in `frontend/dist/` |
 | [`backend/`](backend/) | Three programs from one code base: **api** (REST API), **worker** (notifications and reminders), **migrate** (database schema) | Node.js 22+ (26 recommended), TypeScript, Express 5 |
 | [`backend/migrations/`](backend/migrations/) | Database schema as numbered SQL files | PostgreSQL 16+ |
+| [`deploy/`](deploy/) | What a release is besides its images: the servers' Compose file, the settings of staging and production, and the script that switches from one release to the next | Docker Compose, Bash |
+| [`ansible/`](ansible/) | What a server is besides its releases: Docker, Caddy and the start at boot, and the test that builds one without AWS | Ansible, Caddy |
 | [`infra/terraform/`](infra/terraform/) | The AWS side: `foundation/` (kept) and `platform/` (built and destroyed every session) | Terraform, AWS and Cloudflare providers |
-| [`scripts/`](scripts/) | `make cloud-up`, `cloud-down`, `cost-check`, Parameter Store helpers | Bash, AWS CLI |
+| [`scripts/`](scripts/) | `make cloud-up`, `cloud-down`, `release`, `cost-check`, Parameter Store helpers | Bash, AWS CLI |
 | [`docs/`](docs/) | How it works and how to run it | |
 
 ## Features
@@ -42,7 +44,7 @@ You need Docker (Docker Desktop on Windows and macOS) and `make` (Windows: `wing
 ```bash
 git clone https://github.com/thientr18/roombook-platform.git && cd roombook-platform
 make up        # builds both images, starts the stack, waits until every service is healthy
-make smoke     # checks it from outside: /api/readyz, /api/version, the web app, /metrics hidden
+make smoke     # checks it from outside, like every release: the page, the api, log in, book a room
 ```
 
 Open http://localhost:8080 and log in as `an.nguyen@roombook.local` / `Demo12345!`. `make` alone lists every command: `make logs`, `make test` (all tests in containers, no Node.js needed), `make down`, `make clean`.
@@ -57,7 +59,7 @@ localhost:8080 ─▶ edge (Caddy) ──/api/*──▶ api ──▶ postgres,
 | `roombook-backend` | [`backend/Dockerfile`](backend/Dockerfile): one image for api, worker, migrate and seed | uid 1000, Node.js as PID 1 | about 300 MB |
 | `roombook-web` | [`frontend/Dockerfile`](frontend/Dockerfile): static files in unprivileged Nginx | uid 101 | about 90 MB |
 
-Every pull request runs [`ci.yml`](.github/workflows/ci.yml): lint, unit and integration tests, both images built for linux/amd64 (the server's CPU) and scanned by Trivy, and `make up` on a clean runner.
+Every pull request runs [`ci.yml`](.github/workflows/ci.yml): lint, unit and integration tests, both images built for linux/amd64 (the server's CPU) and scanned by Trivy, `make up` on a clean runner, and a plain Ubuntu that turns itself into a server and takes good and broken releases while requests keep coming. After the merge, [`release.yml`](.github/workflows/release.yml) builds the images of the release, scans and signs them, brings them to staging and, once you have approved it, to production. The servers start nothing that it has not signed.
 
 ## Run it on your laptop without Docker
 
@@ -103,5 +105,5 @@ Log in as `an.nguyen@roombook.local` / `Demo12345!` (employee) or with `ADMIN_EM
 | [docs/configuration.md](docs/configuration.md) | See every environment variable of every program |
 | [docs/api.md](docs/api.md) | See every HTTP endpoint, including health checks and metrics |
 | [docs/local-development.md](docs/local-development.md) | Run and test everything on your laptop |
-| [docs/cloud.md](docs/cloud.md) | **Build it on AWS** with `make cloud-up`, destroy it with `make cloud-down`, and set it up the first time |
+| [docs/cloud.md](docs/cloud.md) | **Build it on AWS** with `make cloud-up`, release with `make release`, destroy it with `make cloud-down`, and set it up the first time |
 | [docs/operations.md](docs/operations.md) | **Run it in production**: build, start order, migrations, health checks, reverse proxy, backups, logs, troubleshooting |

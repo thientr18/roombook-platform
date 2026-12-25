@@ -8,10 +8,12 @@
 # would have to send a value again, so the apply fails. Leave them as they are once they exist.
 #
 #   /roombook/<env>/...       the app secrets of staging and production; the servers read them
-#   /roombook/<env>/release   the image digest each environment should run (release.yml)
+#   /roombook/<env>/release   the release each environment should run, sha-<commit> (make release)
 #   /roombook/operator/...    for you and CI only, never the servers: the Cloudflare edit token
-#                             (apply), the Cloudflare read token (plan) and the alert e-mail.
-#                             Created by hand before the first apply (docs/cloud.md).
+#                             (apply), the Cloudflare read token (plan) and the alert e-mail,
+#                             created by hand before the first apply (docs/cloud.md), and
+#                             "databases", which make cloud-up writes once both environments
+#                             have answered: the end of the first build (platform/first-build.tf).
 #
 # platform/ adds, every session, what the servers need to reach the data services:
 # /roombook/<env>/database-host, valkey-host and valkey-auth-token (platform/parameters.tf).

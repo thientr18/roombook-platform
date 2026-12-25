@@ -2,6 +2,14 @@
 # launch template: Ubuntu 24.04 LTS on x86, no SSH key, reached only through Systems Manager.
 # When a server or its zone fails, the load balancer takes it out of rotation within 30 seconds
 # and the group launches a replacement in a healthy zone, while the other server carries the load.
+#
+# The first build of a session, a replacement and a changed configuration all take the same way:
+# a new server from this launch template, which configures itself and gets traffic once it runs
+# both environments. Nobody configures a running server.
+
+locals {
+  first_boot_hook = "first-boot"
+}
 
 # Canonical publishes the current AMI ID of each release in a public Parameter Store path, so a
 # rebuild always starts from the latest patched image.
@@ -62,7 +70,13 @@ resource "aws_launch_template" "server" {
     }
   }
 
-  user_data = filebase64("${path.module}/cloud-init.yaml")
+  user_data = base64encode(templatefile("${path.module}/cloud-init.yaml.tftpl", {
+    repository = var.repository
+    commit     = var.server_commit
+    region     = var.region
+    group      = var.project
+    hook       = local.first_boot_hook
+  }))
 
   tag_specifications {
     resource_type = "instance"
@@ -89,29 +103,41 @@ resource "aws_autoscaling_group" "servers" {
   desired_capacity    = var.server_count
   target_group_arns   = [aws_lb_target_group.servers.arn]
 
-  # EC2 status checks replace a server whose instance, host or zone fails. ELB checks would also
-  # replace one whose web stack stops answering; they are switched on with the Caddy
-  # configuration, because until a server answers /healthz they would replace it every 10 minutes.
-  health_check_type         = "EC2"
-  health_check_grace_period = 600
+  # The load balancer's checks count too: a server whose instance runs but whose web stack no longer
+  # answers /healthz is replaced as well.
+  health_check_type         = "ELB"
+  health_check_grace_period = 120 # from the first traffic on; two good checks take 20 seconds
+
+  # cloud-init completes this hook at the end of the first boot, about 4 minutes after the launch.
+  # Until then the load balancer does not know the server. When the boot fails, there is time to
+  # look at it (make session), and then the group gives it up and launches another one.
+  initial_lifecycle_hook {
+    name                 = local.first_boot_hook
+    lifecycle_transition = "autoscaling:EC2_INSTANCE_LAUNCHING"
+    heartbeat_timeout    = 900
+    default_result       = "ABANDON"
+  }
 
   launch_template {
     id      = aws_launch_template.server.id
     version = aws_launch_template.server.latest_version
   }
 
-  # A new launch template version (cloud-init, instance type) rolls through the group one server
-  # at a time, and each new server is in service before an old one leaves, so two always serve.
+  # A new launch template version (a commit in ansible/, the instance type) rolls through the group
+  # one server at a time, and each new server is in service before an old one leaves, so two always
+  # serve. If the new ones do not come up, the group goes back to the version before.
   instance_refresh {
     strategy = "Rolling"
     preferences {
       min_healthy_percentage = 100
       max_healthy_percentage = 150
-      instance_warmup        = 300
+      instance_warmup        = 60
+      auto_rollback          = true
     }
   }
 
-  # terraform apply returns once the servers are in service.
+  # terraform apply returns once the load balancer sends traffic to every server.
+  wait_for_elb_capacity     = var.server_count
   wait_for_capacity_timeout = "15m"
 
   dynamic "tag" {
@@ -131,6 +157,8 @@ resource "aws_autoscaling_group" "servers" {
     aws_ssm_parameter.database_host,
     aws_ssm_parameter.valkey_host,
     aws_ssm_parameter.valkey_auth_token,
+    aws_ssm_parameter.database_admin_secret,
+    aws_iam_role_policy.first_build,
   ]
 }
 

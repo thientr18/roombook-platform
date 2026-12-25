@@ -68,6 +68,13 @@ run "ci_roles_trust_only_this_repository" {
     error_message = "No trust policy may accept another repository or a wildcard."
   }
   assert {
+    condition = alltrue([
+      for role, workflow in { plan-main = "infra", apply = "infra", deploy-staging = "release", deploy-production = "release" } :
+      one([for c in data.aws_iam_policy_document.github_trust[role].statement[0].condition : one(c.values) if c.variable == "token.actions.githubusercontent.com:job_workflow_ref"]) == "thientr18/roombook-platform/.github/workflows/${workflow}.yml@refs/heads/main"
+    ])
+    error_message = "release.yml has a token for main too, and must not get the role that plans with it; nor may any other workflow."
+  }
+  assert {
     condition     = alltrue(flatten([for d in data.aws_iam_policy_document.github_trust : [for c in d.statement[0].condition : c.test == "StringEquals"]]))
     error_message = "sub must be compared exactly (StringEquals), never with wildcards."
   }
@@ -153,9 +160,10 @@ run "deploy_roles_stay_in_their_environment" {
     condition = alltrue([
       for env in ["staging", "production"] :
       strcontains(aws_ssm_document.deploy[env].content, "deploy.sh ${env} ") &&
-      jsondecode(aws_ssm_document.deploy[env].content).parameters.Tag.allowedPattern == "^sha-[0-9a-f]{40}$"
+      jsondecode(aws_ssm_document.deploy[env].content).parameters.Tag.allowedPattern == "^sha-[0-9a-f]{40}$" &&
+      jsondecode(aws_ssm_document.deploy[env].content).parameters.Step.allowedValues == ["prepare", "activate"]
     ])
-    error_message = "Each document deploys one environment and accepts nothing but an image tag."
+    error_message = "Each document deploys one environment and accepts nothing but a release and a step."
   }
   assert {
     condition = alltrue([
@@ -163,6 +171,14 @@ run "deploy_roles_stay_in_their_environment" {
       !anytrue([for s in doc.statement : anytrue([for r in s.resources : strcontains(r, "AWS-RunShellScript")])])
     ])
     error_message = "No deploy role may run arbitrary shell commands."
+  }
+  assert {
+    condition = alltrue([
+      for env, extra in { staging = [], production = ["production/telegram-bot-token", "production/telegram-chat-id"] } :
+      toset(flatten([for s in data.aws_iam_policy_document.github_deploy[env].statement : s.resources if contains(s.actions, "ssm:GetParameter")])) ==
+      toset([for name in concat(["${env}/release"], extra) : "arn:aws:ssm:ap-southeast-1:123456789012:parameter/roombook/${name}"])
+    ])
+    error_message = "A deploy role reads its own release and, for the release note, production's bot. No other secret."
   }
 }
 

@@ -1,0 +1,229 @@
+name: release
+
+# A merge to main that changes the app, its images or the way they run becomes a release:
+#
+#   image       builds both images, stops on a vulnerability that has a fix, pushes them as
+#               sha-<commit> and signs them, with a list of what is inside (SBOM)
+#   staging     runs the release there at once, with the command behind make release
+#   production  runs the same images with the same command, after you approve it
+#
+# There is no key and no password here. AWS and Sigstore look at the token that GitHub gives this
+# run: which workflow, branch and environment it is for. The servers do the same with the signature,
+# so an image from anywhere else does not start, whoever pushed it (docs/adr/0009).
+#
+# While the environment is parked, staging saves the release for the next make cloud-up, and
+# production is not asked. Repository variable AWS_ACCOUNT_ID turns both on, as in infra.yml.
+
+on:
+  push:
+    branches: [main]
+    paths: # the same as RELEASE_PATHS in scripts/lib.sh
+      - backend/**
+      - frontend/**
+      - deploy/**
+      - .github/workflows/release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: ap-southeast-1
+  COSIGN_VERSION: v3.1.7 # as on the servers (ansible/roles/roombook/defaults/main.yml)
+  TRIVY_VERSION: v0.77.0
+
+jobs:
+  image:
+    name: image (${{ matrix.image }})
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write # push to ghcr.io
+      id-token: write # tell Sigstore who signs
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: roombook-backend, context: backend }
+          - { image: roombook-web, context: frontend }
+    env:
+      NAME: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
+      IMAGE: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:sha-${{ github.sha }}
+      VERIFY: ansible/roles/roombook/files/verify.sh # what a server runs before it takes a release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: ${{ env.COSIGN_VERSION }}
+
+      # A release is made once. Running this again, to bring it to an environment that was parked
+      # for example, finds it here.
+      - name: Released already?
+        id: existing
+        run: |
+          if "$VERIFY" "$NAME" "$GITHUB_SHA"; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Not yet: building it now."
+          fi
+
+      - name: Build metadata
+        id: meta
+        run: |
+          echo "version=$(jq -r .version "${{ matrix.context }}/package.json")" >> "$GITHUB_OUTPUT"
+          echo "created=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        if: steps.existing.outputs.found != 'true'
+
+      # No build cache here, unlike ci.yml: a cached layer would hold last week's Alpine packages.
+      - name: Build for linux/amd64
+        if: steps.existing.outputs.found != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          target: runtime
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: ${{ env.IMAGE }}
+          build-args: |
+            APP_VERSION=${{ steps.meta.outputs.version }}
+            GIT_SHA=${{ github.sha }}
+            BUILD_TIME=${{ steps.meta.outputs.created }}
+
+      # Scanned before it is pushed, so an image that fails is never in the registry.
+      - name: Vulnerability gate (Trivy)
+        if: steps.existing.outputs.found != 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          scan-type: image
+          image-ref: ${{ env.IMAGE }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      # The signature comes last. Without it no server takes the image, so a run that stops before
+      # that has released nothing, and the next one starts over.
+      - name: Push, then sign the SBOM and the image
+        if: steps.existing.outputs.found != 'true'
+        env:
+          TOKEN: ${{ github.token }}
+          SBOM: ${{ runner.temp }}/sbom.cdx.json
+        run: |
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+          docker push "$IMAGE"
+          digest=$(docker image inspect "$IMAGE" --format '{{index .RepoDigests 0}}')
+          trivy image --format cyclonedx --output "$SBOM" "$IMAGE"
+          cosign attest --yes --type cyclonedx --predicate "$SBOM" "$digest"
+          cosign sign --yes "$digest"
+          docker logout ghcr.io
+
+      - name: A server would take it
+        run: |
+          image=$("$VERIFY" "$NAME" "$GITHUB_SHA")
+          echo "Signed: \`$image\`" >> "$GITHUB_STEP_SUMMARY"
+
+  staging:
+    name: staging
+    needs: image
+    if: vars.AWS_ACCOUNT_ID != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment:
+      name: staging
+      url: https://rooms-staging.tran-thien.id.vn
+    # One release at a time, and never cut off halfway. When several merges wait, the newest goes.
+    concurrency:
+      group: release-staging
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # exchange the GitHub token for AWS credentials
+      actions: write # cancel older releases that wait for an approval
+    outputs:
+      live: ${{ steps.release.outputs.live }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # which release came first (scripts/release.sh)
+          persist-credentials: false
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/roombook-gha-deploy-staging
+          role-session-name: release-${{ github.run_id }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Release
+        id: release
+        run: scripts/release.sh staging "sha-$GITHUB_SHA"
+
+      # What waited until now is older, and part of this release.
+      - name: Only this release asks for an approval
+        if: steps.release.outputs.live == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for run in $(gh run list --workflow release.yml --status waiting --json databaseId --jq '.[].databaseId'); do
+            gh run cancel "$run"
+          done
+
+  production:
+    name: production
+    needs: staging
+    if: needs.staging.outputs.live == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    # This environment has you as required reviewer, and the AWS role trusts only this environment:
+    # nothing happens before you press Approve.
+    environment:
+      name: production
+      url: https://rooms.tran-thien.id.vn
+    concurrency:
+      group: release-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+      actions: read # who has approved this run
+    steps:
+      # An environment without a required reviewer asks nobody, and GitHub does not say so.
+      - name: Approved by a person?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" \
+            --jq '.[] | select(.state == "approved" and any(.environments[]; .name == "production")) | "Production: approved by \(.user.login)."' |
+            tee -a "$GITHUB_STEP_SUMMARY" | grep . || {
+            echo "::error::Nobody was asked. Give the environment production a required reviewer (docs/cloud.md, step 6)."
+            exit 1
+          }
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/roombook-gha-deploy-production
+          role-session-name: release-${{ github.run_id }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Release
+        id: release
+        run: scripts/release.sh production "sha-$GITHUB_SHA"
+
+      - name: Release note
+        env:
+          PREVIOUS: ${{ steps.release.outputs.previous }}
+        run: scripts/release-note.sh "$PREVIOUS" "sha-$GITHUB_SHA"

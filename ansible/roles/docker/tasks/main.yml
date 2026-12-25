@@ -1,0 +1,55 @@
+# Docker Engine and Compose from Docker's own repository. The major version is fixed; each new
+# server gets the newest patch of it, as it does for Ubuntu itself.
+
+- name: Create the configuration folder
+  ansible.builtin.file:
+    path: /etc/docker
+    state: directory
+    mode: "0755"
+
+# Before the package, so that the first start reads it already.
+- name: Configure the Docker daemon
+  ansible.builtin.copy:
+    src: daemon.json
+    dest: /etc/docker/daemon.json
+    mode: "0644"
+  notify: Restart Docker
+
+- name: Trust Docker's signing key
+  ansible.builtin.copy:
+    src: docker.asc
+    dest: /etc/apt/keyrings/docker.asc
+    mode: "0644"
+
+- name: Add Docker's repository
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/docker.sources
+    content: |
+      Types: deb
+      URIs: https://download.docker.com/linux/ubuntu
+      Suites: noble
+      Components: stable
+      Architectures: amd64
+      Signed-By: /etc/apt/keyrings/docker.asc
+    mode: "0644"
+
+- name: Install Docker Engine and Compose
+  ansible.builtin.apt:
+    name:
+      - docker-ce=5:29.*
+      - docker-ce-cli=5:29.*
+      - containerd.io
+      - docker-compose-plugin
+    update_cache: true
+    lock_timeout: 600 # Ubuntu's own upgrades may hold the lock right after boot
+
+- name: Restart Docker now if its configuration changed
+  ansible.builtin.meta: flush_handlers
+
+- name: Delete unused images of more than a week ago every night
+  ansible.builtin.copy:
+    dest: /etc/cron.daily/docker-image-prune
+    content: |
+      #!/bin/sh
+      exec docker image prune --all --force --filter until=168h > /dev/null
+    mode: "0755"

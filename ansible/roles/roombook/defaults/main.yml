@@ -1,0 +1,16 @@
+# What deploy.sh and start.sh need to know about the outside (/etc/roombook/server.env).
+roombook_server_env:
+  AWS_REGION: ap-southeast-1
+  REGISTRY: ghcr.io/thientr18
+  REPOSITORY: https://github.com/thientr18/roombook-platform.git
+
+# The CA certificates of RDS in this region. AWS adds new ones to the same address.
+roombook_rds_ca: https://truststore.pki.rds.amazonaws.com/ap-southeast-1/ap-southeast-1-bundle.pem
+
+# Ubuntu 24.04 does not package the AWS CLI. Change both together.
+roombook_awscli_version: 2.44.8
+roombook_awscli_sha256: 26bcf80dd4a42ea441b4d0e6a993bc517814e4aa2af56d9b943996148cbeae32
+
+# Nor cosign. The checksum is in cosign_checksums.txt of the release. Change both together.
+roombook_cosign_version: 3.1.7
+roombook_cosign_sha256: 51c91de4d1a42872db0067b48518175e8cb08f6c1d53c21bdc8cb1c552f53afe

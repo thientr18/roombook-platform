@@ -8,14 +8,14 @@ GitHub Actions plans, applies and deploys. A pull request runs code nobody has r
 
 ## Decision
 
-No stored AWS key: every job gets a short-lived role through OIDC, and each role trusts one event, branch or environment of this repository.
+No stored AWS key: every job gets a short-lived role through OIDC, and each role trusts one event, branch or environment of this repository. Where a role can change something, it also trusts only one workflow file, as it is on `main`.
 
 | Role | Trusts | Can |
 | --- | --- | --- |
 | `gha-plan` | pull requests | Read, but no secret and no audit log |
-| `gha-plan-main` | `main` | Read, and save a plan |
-| `gha-apply` | the `infra` environment, after approval | Change everything but identities outside the project and its own guards |
-| `gha-deploy-staging`, `gha-deploy-production` | that environment | Send that environment's deploy document, which runs `deploy.sh <env> <tag>` and nothing else |
+| `gha-plan-main` | `infra.yml` on `main` | Read, and save a plan |
+| `gha-apply` | `infra.yml` on `main`, in the `infra` environment, after approval | Change everything but identities outside the project and its own guards |
+| `gha-deploy-staging`, `gha-deploy-production` | `release.yml` on `main`, in that environment; production after approval | Send that environment's deploy document, which runs `deploy.sh <env> <tag> <step>` and nothing else |
 
 - **The approved plan is the applied plan.** `main` saves the plan file in the state bucket, and its checksum travels through the workflow. The apply job runs that file or fails.
 - **A permissions boundary on every `roombook-*` role.** A role without it cannot be created or given a policy, and no role can change the boundary, the GitHub roles or the audit trail. Those change from the laptop only.

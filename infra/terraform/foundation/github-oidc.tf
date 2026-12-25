@@ -1,6 +1,8 @@
 # GitHub Actions gets short-lived AWS credentials through OIDC: no AWS key is stored anywhere.
 # Each role trusts only this repository, and only the branch, event or environment that needs it
 # (the token's sub claim). Without that pin, any GitHub repository could assume the role.
+# And only one workflow (job_workflow_ref): release.yml has a token for main as well, to sign the
+# images, and an action in it that turns bad must not read secrets with the role that plans.
 #
 #   roombook-gha-plan               pull requests: read-only and no secrets, for the plan comment
 #   roombook-gha-plan-main          main: read-only, saves the plan that you approve
@@ -29,11 +31,15 @@ resource "aws_iam_openid_connect_provider" "github" {
 data "aws_iam_policy_document" "github_trust" {
   for_each = merge(
     {
-      plan      = "${local.repo_sub}:pull_request"
-      plan-main = "${local.repo_sub}:ref:refs/heads/main"
-      apply     = "${local.repo_sub}:environment:infra"
+      # The workflow of a pull request is named after its number, so nothing to compare with.
+      plan      = { sub = "${local.repo_sub}:pull_request", workflow = [] }
+      plan-main = { sub = "${local.repo_sub}:ref:refs/heads/main", workflow = ["infra.yml"] }
+      apply     = { sub = "${local.repo_sub}:environment:infra", workflow = ["infra.yml"] }
     },
-    { for env in var.environments : "deploy-${env}" => "${local.repo_sub}:environment:${env}" },
+    {
+      for env in var.environments :
+      "deploy-${env}" => { sub = "${local.repo_sub}:environment:${env}", workflow = ["release.yml"] }
+    },
   )
 
   statement {
@@ -50,7 +56,15 @@ data "aws_iam_policy_document" "github_trust" {
     condition {
       test     = "StringEquals"
       variable = "${local.oidc_host}:sub"
-      values   = [each.value]
+      values   = [each.value.sub]
+    }
+    dynamic "condition" {
+      for_each = each.value.workflow
+      content {
+        test     = "StringEquals"
+        variable = "${local.oidc_host}:job_workflow_ref"
+        values   = ["${var.github_repository}/.github/workflows/${condition.value}@refs/heads/main"]
+      }
     }
   }
 }
@@ -226,6 +240,19 @@ data "aws_iam_policy_document" "github_deploy" {
     sid       = "OwnRelease"
     actions   = ["ssm:GetParameter", "ssm:PutParameter"]
     resources = ["${local.param_arn}/${each.key}/release"]
+  }
+
+  # Production tells Telegram what is new (scripts/release-note.sh).
+  dynamic "statement" {
+    for_each = each.key == "production" ? ["ReleaseNote"] : []
+    content {
+      sid     = statement.value
+      actions = ["ssm:GetParameter"]
+      resources = [
+        "${local.param_arn}/${each.key}/telegram-bot-token",
+        "${local.param_arn}/${each.key}/telegram-chat-id",
+      ]
+    }
   }
 }
 

@@ -1,0 +1,28 @@
+# Caddy, the only container that the load balancer reaches. It joins the network of each
+# environment; the two do not reach each other.
+
+name: roombook-edge
+
+services:
+  caddy:
+    # Docker's official image, from AWS's copy of it: Docker Hub counts anonymous pulls by address,
+    # and strangers have used a new server's address before.
+    image: public.ecr.aws/docker/library/caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    ports:
+      - "80:80"
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # The folder and not its files: a file that is replaced would stay the old one in here.
+      - /etc/roombook/active:/etc/roombook/active:ro
+    networks: [production, staging]
+    mem_limit: 256m
+    read_only: true
+    tmpfs: [/config, /data, /tmp]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    restart: unless-stopped
+
+networks:
+  production: { name: roombook-production }
+  staging: { name: roombook-staging }
