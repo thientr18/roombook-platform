@@ -29,6 +29,29 @@ visit() { curl --silent --max-time 5 --resolve "$1:80:127.0.0.1" "http://$1$2" "
 status() { visit "$@" --output /dev/null --write-out '%{http_code}'; }
 live() { visit "$1" /api/version | jq --raw-output '"\(.commit) \(.slot)"'; }
 script_of() { curl --silent --resolve "$1:8080:127.0.0.1" "http://$1:8080/" | grep -om1 '/assets/[^"]*\.js'; }
+# visitors <host name> <path...>: from here on they keep clicking, five at once on each path
+visitors() {
+  local path
+  rm -f "$lab/stop" "$lab/visits"
+  clicking=()
+  for path in "${@:2}"; do
+    while [[ ! -e $lab/stop ]]; do
+      curl --silent --parallel --parallel-max 5 --max-time 5 --resolve "$1:80:127.0.0.1" \
+        --output /dev/null --write-out '%{http_code}\n' "http://$1$path?[1-100]"
+    done >> "$lab/visits" &
+    clicking+=($!)
+  done
+}
+# nobody_noticed: they stop, and every request must have been answered well
+nobody_noticed() {
+  local total failed
+  touch "$lab/stop"
+  wait "${clicking[@]}" || true
+  total=$(wc -l < "$lab/visits")
+  failed=$(grep --count --invert-match '^200$' "$lab/visits") || true # grep exits 1 when it counts none
+  ((total > 1000 && failed == 0)) || fail "$failed of $total requests failed: $(sort "$lab/visits" | uniq -c)"
+  ok "$total requests, none failed"
+}
 
 step "Docker, Caddy and cosign"
 ansible-playbook ansible/server.yml --tags docker,edge,cosign
@@ -203,9 +226,7 @@ for _ in 1 2 3 4 5; do login 203.0.113.1 > /dev/null; done
 ok "the sixth wrong login of one address gets 429, another address still gets 401"
 
 step "A release and a rollback while visitors keep clicking"
-page() { while [[ ! -e $lab/stop ]]; do curl --silent --parallel --parallel-max 5 --max-time 5 --resolve "$rooms:80:127.0.0.1" \
-  --output /dev/null --write-out '%{http_code}\n' "http://$rooms$1?[1-100]"; done; }
-for path in / /api/version "$(script_of production-blue.localhost)"; do page "$path" >> "$lab/visits" & done
+visitors $rooms / /api/version "$(script_of production-blue.localhost)"
 deploy=/opt/roombook/deploy.sh
 $deploy staging "sha-$second" prepare > "$lab/staging.log" & # the other environment, at the same time
 $deploy production "sha-$second" prepare
@@ -221,11 +242,7 @@ SECONDS=0
 $deploy production "sha-$first"
 [[ $(live $rooms) == "$first blue" ]] || fail "rollback"
 ok "rolled back in $SECONDS seconds"
-touch "$lab/stop" && sleep 1
-total=$(wc -l < "$lab/visits")
-failed=$(grep --count --invert-match '^200$' "$lab/visits") || true # grep exits 1 when it counts none
-((total > 1000 && failed == 0)) || fail "$failed of $total requests failed: $(sort "$lab/visits" | uniq -c)"
-ok "$total requests, none failed"
+nobody_noticed
 
 step "Releases that must not get through"
 # refuse <commit> <why> [step]
@@ -253,9 +270,9 @@ ok "refused before the switch: one that crashes, one that never gets ready"
 # A release passes its tests on all servers, then it is one server's turn after the other.
 $deploy staging "sha-$second" prepare > /dev/null
 docker stop roombook-staging-green-api-1 roombook-staging-green-api-2 > /dev/null
-switched=$(stat --format %y /etc/roombook/active/staging)
+visitors $staging / /api/version
 refuse "$second" "a release that dies before its turn" activate
-[[ $(stat --format %y /etc/roombook/active/staging) == "$switched" ]] || fail "the visitors were sent to a dead release"
+nobody_noticed
 ok "refused before the switch: one that dies while it waits for its turn"
 refuse "$breaks" "a release that fails once it is live"
 ok "taken back after the switch: one that fails once it is live"
