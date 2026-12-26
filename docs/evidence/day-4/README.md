@@ -16,13 +16,13 @@ Every job of the `release` run writes its result on the page of the run.
 
 ## Every failure, on purpose
 
-| Failure | How to cause it | What has to happen |
-| --- | --- | --- |
-| A test fails | A pull request that deletes the line `save "$previous"` in `scripts/release.sh` | `repo checks` is red: the next server would start with the broken release. Merging is blocked |
-| A CRITICAL vulnerability that has a fix | A pull request that deletes `RUN apk upgrade --no-cache` in `frontend/Dockerfile` | `image (frontend)` is red: on December 25, 2026 the base image had 1 CRITICAL and 32 HIGH ones. `release.yml` has the same gate before the push |
-| The api cannot start | `make param-set name=/roombook/staging/jwt-secret`, type `too-short`, then `make release env=staging` | Both servers refuse it and show why: "must be at least 32 characters". Staging never stops |
-| It fails after the switch | In staging, log in as the admin and close every room. Then `make release env=staging tag=<the release before>` | The smoke test finds no room to book, and both servers go back |
-| It fails on one server only | `make session`, then `sudo chattr +i /etc/roombook/active/staging`: this server cannot switch any more. Then the same release | The other server goes back too. If this one was first, the other one never started |
+| Failure | How to cause it | What has to happen | What happened |
+| --- | --- | --- | --- |
+| A test fails | A pull request that deletes the line `save "$previous"` in `scripts/release.sh` | `repo checks` is red: the next server would start with the broken release. Merging is blocked | December 26, 2026, [#13](https://github.com/thientr18/roombook-platform/pull/13): "FAIL a release that fails on a server that boots during it is taken back everywhere". Merging was blocked |
+| A CRITICAL vulnerability that has a fix | A pull request that deletes `RUN apk upgrade --no-cache` in `frontend/Dockerfile` | `image (frontend)` is red: on December 25, 2026 the base image had 1 CRITICAL and 32 HIGH ones. `release.yml` has the same gate before the push | The same pull request, red as well. The other six required checks were green |
+| The api cannot start | `make param-set name=/roombook/staging/jwt-secret`, type `too-short`, then `make release env=staging` | Both servers refuse it and show why: "must be at least 32 characters". Staging never stops | _fill in_ |
+| It fails after the switch | In staging, log in as the admin and close every room. Then `make release env=staging tag=<the release before>` | The smoke test finds no room to book, and both servers go back | _fill in_ |
+| It fails on one server only | `make session`, then `sudo chattr +i /etc/roombook/active/staging`: this server cannot switch any more. Then the same release | The other server goes back too. If this one was first, the other one never started | _fill in_ |
 
 Afterwards: for the secret, set it to `unset`, then `make params-generate` and `make release env=staging`; open the rooms again; `sudo chattr -i /etc/roombook/active/staging`.
 
@@ -71,12 +71,13 @@ A release that fails only once it is live costs what one server answers in about
 | A smoke test that breaks off halfway passes | k6 exits with 0 when the script throws | The script counts its own end, and a threshold asks for that count |
 | A tag that was moved to another signed image | `cosign verify` was content with any image of the workflow | `--certificate-github-workflow-sha`: the signature has to be for the commit that is released |
 | An environment without a reviewer asks nobody. GitHub creates one like that when a workflow names it first | Documentation of GitHub Environments | The production job looks for the approval of its own run and stops without one |
+| The plan on a pull request failed, although it waited for the state lock | [#13](https://github.com/thientr18/roombook-platform/pull/13): the run on `main` let go of the lock between Terraform's two requests, and Terraform does not try again after that | Nobody applies that plan, so it takes no lock any more, and its role cannot write one |
 | Any workflow on `main` could use the role that plans the infrastructure, once `release.yml` had a token too | Review of the trust policies | The roles also check `job_workflow_ref` |
 
 ## Screenshots to add
 
 - [ ] The `release` run from the merge to production, with the approval in the middle
 - [ ] Its summary: both signed digests, the time since the merge, the failed requests
-- [ ] The two red pull requests, with merging blocked
+- [ ] The red pull request, with merging blocked
 - [ ] A server that refuses the unsigned image
 - [ ] The release note in Telegram
