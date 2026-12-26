@@ -155,7 +155,6 @@ while true; do
     [[ $previous == sha-* && $previous != "$tag" ]] || die "$tag failed, and there is no release before it"
     warn "$tag failed: back to $previous on every server"
     failed=$(date +%s)
-    save "$previous"
     on_servers activate "$previous" 100% "${ready[@]}" || die "not every server is back on $previous"
     visitors_leave
     report "$environment does not run $tag: it failed, and $(since "$failed") later every server was back on $previous.$requests"
