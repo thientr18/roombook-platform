@@ -8,6 +8,8 @@ set -euo pipefail
 # C:/Program Files/Git/roombook/...). Parameter names and S3 keys must stay as they are.
 export MSYS_NO_PATHCONV=1
 export CHECKPOINT_DISABLE=1 # no update check from Terraform
+# Another run may hold the state for a while, such as the plan on main: wait for it.
+export TF_CLI_ARGS_plan=-lock-timeout=5m TF_CLI_ARGS_apply=-lock-timeout=5m TF_CLI_ARGS_destroy=-lock-timeout=5m
 
 PROJECT=roombook
 export AWS_REGION=${AWS_REGION:-ap-southeast-1}

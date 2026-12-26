@@ -94,12 +94,6 @@ resource "aws_iam_role_policy_attachment" "github_plan_read_only" {
 
 data "aws_iam_policy_document" "github_plan_common" {
   statement {
-    sid       = "StateLockFile"
-    actions   = ["s3:PutObject", "s3:DeleteObject"]
-    resources = ["${aws_s3_bucket.state.arn}/*.tflock"]
-  }
-
-  statement {
     sid       = "NoParametersByPath"
     effect    = "Deny"
     actions   = ["ssm:GetParametersByPath"]
@@ -138,6 +132,12 @@ data "aws_iam_policy_document" "github_plan" {
 # Merged code only. It refreshes every resource, and it writes the plan that the apply job runs.
 data "aws_iam_policy_document" "github_plan_main" {
   source_policy_documents = [data.aws_iam_policy_document.github_plan_common.json]
+
+  statement {
+    sid       = "StateLockFile"
+    actions   = ["s3:PutObject", "s3:DeleteObject"]
+    resources = ["${aws_s3_bucket.state.arn}/*.tflock"]
+  }
 
   statement {
     sid       = "SavedPlans"

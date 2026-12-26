@@ -197,4 +197,4 @@ Before you push, `make tf-check` runs `fmt`, `validate` and the offline `terrafo
 | `make cloud-up` stops with `Cloudflare has no client certificate yet` | `make bootstrap` ran before this step existed | `make origin-cert` |
 | Cloudflare shows 502 or 503 on both names | No healthy server behind the ALB | `aws elbv2 describe-target-health --target-group-arn "$(aws elbv2 describe-target-groups --names roombook-servers --query 'TargetGroups[0].TargetGroupArn' --output text)"` says why each target is unhealthy |
 | `make cost-check` fails after `cloud-down` | Something outside Terraform, or a destroy that stopped halfway | It prints the resource; run `make cloud-down` again, or delete it by hand if it is not RoomBook's |
-| `Error acquiring the state lock` | A run stopped while it held the lock | Make sure no other run is active, then `scripts/tf.sh <stack> force-unlock <ID>` |
+| `Error acquiring the state lock` | Another run has held the lock for five minutes, or one stopped while it held it | Look for it: a run of `infra`, another terminal. Only if there is none: `scripts/tf.sh <stack> force-unlock <ID>` |
