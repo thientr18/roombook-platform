@@ -27,8 +27,9 @@ case "$1 $2" in
   "sts get-caller-identity") echo 123456789012 ;;
   "configure get") echo "a credential process" ;;
   "s3 cp") echo "the certificate of Cloudflare" ;;
-  "rds describe-db-instances") exit 1 ;;
-  "rds describe-db-snapshots") echo None ;;
+  "rds describe-db-instances") cat "$WORLD/database" 2> /dev/null ;;
+  "rds describe-db-snapshots") cat "$WORLD/snapshot" 2> /dev/null || echo None ;;
+  "rds start-db-instance" | "rds wait") echo "$1 $2" >> "$WORLD/log" ;;
   "ssm get-parameter") cat "$parameter" ;;
   "ssm put-parameter")
     # A server that began to boot a moment ago, with the release that was saved until now.
@@ -358,7 +359,7 @@ done_testing
 state() {
   jq --null-input '{values: {root_module: {resources: [$ARGS.positional[]
     | ltrimstr("tainted:") as $address
-    | {address: $address, tainted: startswith("tainted:")}
+    | {address: $address, tainted: startswith("tainted:"), values: {hex: "0a1b2c3d"}}
       + ($address | capture("^(?<type>\\w+)\\.(?<name>\\w+)(\\[\"(?<index>\\w+)\"\\])?$"))]}}}' --args "$@" > "$WORLD/state"
 }
 cache=aws_elasticache_replication_group.cache token=aws_ssm_parameter.valkey_auth_token
@@ -377,6 +378,36 @@ state random_id.final_snapshot aws_db_instance.main "${cache}[\"production\"]" "
   "${token}[\"production\"]" "${token}[\"staging\"]"
 scripts/cloud-up.sh > "$WORLD/said" 2>&1
 expect "the story" "terraform apply" "$(story)"
+done_testing
+
+test_that "after a cloud-down that broke off, the next final snapshot gets a name of its own"
+echo roombook-final-0a1b2c3d > "$WORLD/snapshot"
+state random_id.final_snapshot aws_db_instance.main
+scripts/cloud-up.sh > "$WORLD/said" 2>&1
+expect "the story" "terraform apply
+-replace=random_id.final_snapshot" "$(story)"
+done_testing
+
+test_that "make cloud-up waits for a database that RDS is still creating"
+echo creating > "$WORLD/database"
+scripts/cloud-up.sh > "$WORLD/said" 2>&1
+expect "the story" "rds wait
+terraform apply" "$(story)"
+done_testing
+
+test_that "make cloud-up starts the database that the nightly stop has stopped"
+echo stopped > "$WORLD/database"
+scripts/cloud-up.sh > "$WORLD/said" 2>&1
+expect "the story" "rds start-db-instance
+rds wait
+terraform apply" "$(story)"
+done_testing
+
+test_that "make cloud-up does not build on a database that is going away"
+echo deleting > "$WORLD/database"
+scripts/cloud-up.sh > "$WORLD/said" 2>&1
+expect "exit code" 1 $?
+expect "the story" "" "$(story)"
 done_testing
 
 for script in cloud-up cloud-down; do
