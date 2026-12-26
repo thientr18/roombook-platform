@@ -209,6 +209,11 @@ ansible-playbook ansible/server.yml --extra-vars "@$lab/vars.json"
 [[ $(live $rooms) == "$first blue" ]] || fail "production runs $(live $rooms)"
 [[ $(live $staging) == "$first blue" ]] || fail "staging does not run"
 ok "production and staging run the first release"
+# They share the server: what runs wild in staging must not take it all.
+greedy=$(docker ps --quiet --filter name=roombook-production- --filter name=roombook-staging- | xargs docker inspect |
+  jq --raw-output '.[] | select(.HostConfig.Memory == 0 or (.HostConfig.PidsLimit // 0) < 1).Name')
+[[ -z $greedy ]] || fail "no limit on memory or on processes: $greedy"
+ok "no container can take all the memory or all the processes of the server"
 [[ $(status 10.20.0.12 /healthz) == 200 && $(status 10.20.0.12 /) == 404 ]] || fail "the load balancer's health check"
 ok "the load balancer's health check answers by address, and nothing else does"
 [[ $(status $rooms /metrics) == 404 ]] || fail "/metrics is public"
