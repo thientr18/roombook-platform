@@ -21,8 +21,8 @@ resource "aws_elasticache_subnet_group" "main" {
 
 # A new AUTH token for each environment at every cloud-up, kept out of the state file:
 # Terraform hands the same value, once, to the cache and to the parameter the servers read it
-# from (parameters.tf). If an apply stops between the two, make cloud-down and make cloud-up
-# start over with a new token.
+# from (parameters.tf). If an apply breaks off between the two, nobody knows the token any more,
+# and the next make cloud-up builds that cache again.
 ephemeral "random_password" "valkey_auth_token" {
   for_each = local.caches
 
