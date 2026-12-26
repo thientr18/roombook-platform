@@ -145,6 +145,7 @@ jobs:
 
       # -refresh=false: this role may not read the secrets, and refreshing a parameter reads it.
       # The plan on main, which you approve, does refresh.
+      # -lock=false: nobody applies this plan, so it neither waits for a make cloud-up nor stops one.
       - name: terraform plan
         id: plan
         env:
@@ -152,7 +153,7 @@ jobs:
           CLOUDFLARE_TOKEN_NAME: cloudflare-read-token
         run: |
           set +e
-          scripts/tf.sh "$STACK" plan -refresh=false -input=false -no-color -lock-timeout=2m -detailed-exitcode > plan.txt 2>&1
+          scripts/tf.sh "$STACK" plan -refresh=false -input=false -no-color -lock=false -detailed-exitcode > plan.txt 2>&1
           code=$?
           set -e
           cat plan.txt

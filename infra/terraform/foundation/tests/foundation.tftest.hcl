@@ -214,6 +214,22 @@ run "pull_requests_cannot_read_secrets" {
   }
 }
 
+run "pull_requests_cannot_lock_the_state" {
+  command = plan
+
+  assert {
+    condition = alltrue([
+      for s in concat(data.aws_iam_policy_document.github_plan.statement, data.aws_iam_policy_document.github_plan_common.statement) :
+      s.effect == "Deny"
+    ])
+    error_message = "The role for pull requests may write nothing, not even a lock: it would stop make cloud-up and make cloud-down."
+  }
+  assert {
+    condition     = contains([for s in data.aws_iam_policy_document.github_plan_main.statement : s.sid], "StateLockFile")
+    error_message = "The plan on main is applied later, so it locks the state."
+  }
+}
+
 run "audit_trail_covers_the_account" {
   command = plan
 

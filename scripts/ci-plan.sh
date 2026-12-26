@@ -19,7 +19,7 @@ if [[ $stack == platform && -z $(tf platform state list) ]]; then
 fi
 
 code=0
-tf "$stack" plan -input=false -no-color -lock-timeout=5m -detailed-exitcode -out="$stack.tfplan" || code=$?
+tf "$stack" plan -input=false -no-color -detailed-exitcode -out="$stack.tfplan" || code=$?
 case $code in # -detailed-exitcode: 0 no changes, 1 error, 2 changes
   0)
     echo "$stack/: no changes." | tee -a "$summary"

@@ -15,5 +15,5 @@ aws s3 cp --only-show-errors "s3://$(state_bucket)/plans/$GITHUB_RUN_ID/$stack.t
 sha256sum --check --quiet <<< "$sha256  $file" || die "the saved plan is not the one that was approved"
 
 tf_env "$stack"
-tf "$stack" apply -input=false -lock-timeout=5m "$stack.tfplan"
+tf "$stack" apply -input=false "$stack.tfplan"
 echo "$stack/: the approved plan is applied." >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}"
