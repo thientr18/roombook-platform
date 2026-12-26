@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Tests for release.sh and release-note.sh, and for what cloud-up.sh asks of a saved release, on two
-# servers that exist only in a folder:
+# Tests for release.sh and release-note.sh, and for what cloud-up.sh looks at before it builds, on
+# two servers that exist only in a folder:
 #   bash scripts/release.test.sh
 #
 # aws, curl and docker are replaced. What the servers run, what Parameter Store holds and which
@@ -27,8 +27,9 @@ case "$1 $2" in
   "sts get-caller-identity") echo 123456789012 ;;
   "configure get") echo "a credential process" ;;
   "s3 cp") echo "the certificate of Cloudflare" ;;
-  "rds describe-db-instances") exit 1 ;;
-  "rds describe-db-snapshots") echo None ;;
+  "rds describe-db-instances") cat "$WORLD/database" 2> /dev/null ;;
+  "rds describe-db-snapshots") cat "$WORLD/snapshot" 2> /dev/null || echo None ;;
+  "rds start-db-instance" | "rds wait") echo "$1 $2" >> "$WORLD/log" ;;
   "ssm get-parameter") cat "$parameter" ;;
   "ssm put-parameter")
     # A server that began to boot a moment ago, with the release that was saved until now.
@@ -123,11 +124,16 @@ case "$*" in
 esac
 EOF
 printf '#!/bin/sh\n' > "$lab/bin/sleep"
-# As far as cloud-up.sh gets in these tests.
+# As far as cloud-up.sh gets in these tests. What it builds again is part of the story.
 cat > "$lab/bin/terraform" << 'EOF'
 #!/bin/sh
 case "$*" in
-  *" apply "*) echo "terraform apply" >> "$WORLD/log"; exit 1 ;;
+  *" show -json") cat "$WORLD/state" 2> /dev/null || echo '{"format_version": "1.0"}' ;;
+  *" apply "*)
+    { echo "terraform apply"; printf '%s\n' "$@" | grep '^-replace='; } >> "$WORLD/log"
+    exit 1
+    ;;
+  *" destroy "*) echo "terraform destroy" >> "$WORLD/log" ;;
 esac
 EOF
 chmod 755 "$lab"/bin/*
@@ -348,6 +354,72 @@ echo none > "$parameters/staging/release"
 scripts/cloud-up.sh > "$WORLD/said" 2>&1
 expect "the story" "terraform apply" "$(story)"
 done_testing
+
+# state <resource...>: what Terraform knows; "tainted:" before one whose creation it gave up on
+state() {
+  jq --null-input '{values: {root_module: {resources: [$ARGS.positional[]
+    | ltrimstr("tainted:") as $address
+    | {address: $address, tainted: startswith("tainted:"), values: {hex: "0a1b2c3d"}}
+      + ($address | capture("^(?<type>\\w+)\\.(?<name>\\w+)(\\[\"(?<index>\\w+)\"\\])?$"))]}}}' --args "$@" > "$WORLD/state"
+}
+cache=aws_elasticache_replication_group.cache token=aws_ssm_parameter.valkey_auth_token
+
+test_that "after a cloud-up that broke off, make cloud-up builds again what cannot be used"
+state random_id.final_snapshot tainted:aws_db_instance.main "${cache}[\"staging\"]" "tainted:${cache}[\"production\"]"
+scripts/cloud-up.sh > "$WORLD/said" 2>&1
+expect "the story" "terraform apply
+-replace=random_id.final_snapshot
+-replace=${cache}[\"staging\"]
+-replace=${cache}[\"production\"]" "$(story)"
+done_testing
+
+test_that "after a cloud-up that came to its end, make cloud-up builds nothing again"
+state random_id.final_snapshot aws_db_instance.main "${cache}[\"production\"]" "${cache}[\"staging\"]" \
+  "${token}[\"production\"]" "${token}[\"staging\"]"
+scripts/cloud-up.sh > "$WORLD/said" 2>&1
+expect "the story" "terraform apply" "$(story)"
+done_testing
+
+test_that "after a cloud-down that broke off, the next final snapshot gets a name of its own"
+echo roombook-final-0a1b2c3d > "$WORLD/snapshot"
+state random_id.final_snapshot aws_db_instance.main
+scripts/cloud-up.sh > "$WORLD/said" 2>&1
+expect "the story" "terraform apply
+-replace=random_id.final_snapshot" "$(story)"
+done_testing
+
+test_that "make cloud-up waits for a database that RDS is still creating"
+echo creating > "$WORLD/database"
+scripts/cloud-up.sh > "$WORLD/said" 2>&1
+expect "the story" "rds wait
+terraform apply" "$(story)"
+done_testing
+
+test_that "make cloud-up starts the database that the nightly stop has stopped"
+echo stopped > "$WORLD/database"
+scripts/cloud-up.sh > "$WORLD/said" 2>&1
+expect "the story" "rds start-db-instance
+rds wait
+terraform apply" "$(story)"
+done_testing
+
+test_that "make cloud-up does not build on a database that is going away"
+echo deleting > "$WORLD/database"
+scripts/cloud-up.sh > "$WORLD/said" 2>&1
+expect "exit code" 1 $?
+expect "the story" "" "$(story)"
+done_testing
+
+for script in cloud-up cloud-down; do
+  test_that "make $script does nothing before the state that could not be saved is back"
+  touch infra/terraform/platform/errored.tfstate
+  "scripts/$script.sh" > "$WORLD/said" 2>&1
+  expect "exit code" 1 $?
+  expect "the story" "" "$(story)"
+  expect "it says how to go on" 1 "$(grep --count "scripts/tf.sh platform state push errored.tfstate" "$WORLD/said")"
+  rm infra/terraform/platform/errored.tfstate
+  done_testing
+done
 
 # note <release before> <release>: as release.yml runs it
 note() {

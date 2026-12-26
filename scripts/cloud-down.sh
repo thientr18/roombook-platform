@@ -10,7 +10,7 @@ keep=3 # final snapshots: the newest, and two more in case the newest turns out 
 start=$(date +%s)
 tf_env platform
 
-log "terraform destroy on platform/ (about 15 minutes, most of it the final snapshot)"
+log "terraform destroy on platform/ (about 15 minutes, most of it the final snapshot). Keep the laptop awake"
 tf platform destroy -auto-approve -input=false
 destroyed=$(date +%s)
 

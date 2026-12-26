@@ -31,16 +31,23 @@ openssl x509 -noout -checkend $((30 * 86400)) <<< "$origin_ca" > /dev/null ||
   warn "Cloudflare's client certificate expires within 30 days, and then the site stops answering. After make cloud-down, run: make origin-cert"
 
 # A session that was never destroyed may have met the nightly stop: RDS stopped, no servers.
-# terraform apply brings the servers back; the database has to be started first.
+# terraform apply brings the servers back; the database has to be started first. After a cloud-up
+# that broke off, RDS may still be creating it, and Terraform can replace it only when that is done:
+# before, there is no final snapshot of it.
 db=$(aws_text rds describe-db-instances --db-instance-identifier "$PROJECT" \
   --query 'DBInstances[0].DBInstanceStatus' 2> /dev/null) || db=none
 case $db in
-  stopped)
-    log "The database was stopped (nightly stop?), starting it"
-    aws rds start-db-instance --db-instance-identifier "$PROJECT" > /dev/null
+  none | available) ;;
+  stopping | deleting) die "The database is still $db; run make cloud-up again in a few minutes" ;;
+  *)
+    if [[ $db == stopped ]]; then
+      log "The database was stopped (nightly stop?), starting it"
+      aws rds start-db-instance --db-instance-identifier "$PROJECT" > /dev/null
+    else
+      log "The database is $db, waiting for RDS"
+    fi
     aws rds wait db-instance-available --db-instance-identifier "$PROJECT"
     ;;
-  stopping) die "The database is still stopping; run make cloud-up again in a few minutes" ;;
 esac
 
 # Only used when the database is created. On the very first build there is none yet.
@@ -62,8 +69,29 @@ if [[ $db == none ]]; then
   fi
 fi
 
-log "terraform apply on platform/ (about 30 minutes: RDS and ElastiCache, then the servers' first boot)"
-tf platform apply -auto-approve -input=false -var "restore_snapshot=$snapshot" -var "first_build=$first_build"
+# A run that broke off, because the laptop fell asleep or the login ended, can leave what nobody can
+# use. This one builds it again:
+# - a cache whose token is not in Parameter Store: only the run that built it knew the token
+# - the name of the final snapshot, when a snapshot has it already: after a cloud-down that did not
+#   see the end, or when Terraform did not see the end of the database's creation. Then it replaces
+#   the database in any case, and that takes the name
+state=$(tf platform show -json)
+again=$(jq --raw-output --arg taken "${snapshot#"$PROJECT-final-"}" '[.values.root_module.resources[]?] as $built
+  | [$built[] | select(.type == "aws_ssm_parameter" and .name == "valkey_auth_token").index] as $tokens
+  | $built[]
+  | if .address == "aws_db_instance.main" and .tainted then "random_id.final_snapshot"
+    elif .address == "random_id.final_snapshot" and .values.hex == $taken then .address
+    elif .type == "aws_elasticache_replication_group" and ([.index] - $tokens | length > 0) then .address
+    else empty end' <<< "$state" | tr -d '\r')
+replace=()
+while read -r address; do
+  [[ -z $address ]] || replace+=("-replace=$address")
+done <<< "$again"
+((${#replace[@]} == 0)) || warn "The last run broke off. Building again what it left half done"
+
+log "terraform apply on platform/ (about 30 minutes: RDS and ElastiCache, then the servers' first boot). Keep the laptop awake"
+tf platform apply -auto-approve -input=false -var "restore_snapshot=$snapshot" -var "first_build=$first_build" \
+  ${replace[@]+"${replace[@]}"}
 applied=$(date +%s)
 
 log "Waiting for both environments to answer through Cloudflare"

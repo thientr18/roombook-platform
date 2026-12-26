@@ -106,6 +106,8 @@ make session        # a shell on a server through Session Manager: no SSH, no op
 make cloud-down     # final snapshot, destroy, then cost-check must say "Nothing billable by the hour is left"
 ```
 
+Terraform runs on your laptop, so keep it plugged in and awake until these commands end. If one breaks off all the same, run it again.
+
 Both print a timing row for [docs/evidence/day-2/README.md](evidence/day-2/README.md). `make cloud-down` keeps the three newest final snapshots and deletes older ones.
 
 `make cloud-up` ends when both environments answer through Cloudflare. A new server configures itself: cloud-init gets [`ansible/`](../ansible/) from GitHub at the commit that Terraform names, the playbook installs Docker, Caddy and the scripts, and the scripts start the release of each environment. Only then does it ask the Auto Scaling group for traffic. A server that replaces a broken one goes the same way, in about 4 minutes and without anybody.
@@ -183,6 +185,7 @@ Before you push, `make tf-check` runs `fmt`, `validate` and the offline `terrafo
 | --- | --- | --- |
 | `AWS profile roombook-tf is missing` | `make aws-profile` not run on this laptop | Run it |
 | `ExpiredToken` or `aws login` prompts in Terraform | The login session ended (12 hours at most) | `aws login --profile roombook`, run the command again |
+| `make cloud-up` or `make cloud-down` broke off: the laptop fell asleep, or `Your session has expired` | AWS went on building, but Terraform did not see the end of it | `aws login --profile roombook`, then the same command again. `make cloud-up` builds again what was left half done. If the state was not saved, it says so and how to put it back; if it is locked, see the last row |
 | `/roombook/...` turns into `C:/Program Files/Git/roombook/...` | Git Bash path conversion | The scripts set `MSYS_NO_PATHCONV=1` and `make param-set` undoes the conversion; in your own commands, prefix it: `MSYS_NO_PATHCONV=1 aws ssm get-parameter --name /roombook/...` |
 | `Not authorized to perform sts:AssumeRoleWithWebIdentity` in a GitHub job | The role's trust policy does not match the token's `sub`, which holds the owner and repository IDs | Compare `github_repository` and `github_ids` in `foundation/terraform.tfvars` with `gh api repos/<owner>/<name> --jq '.owner.id, .id'`, then `make foundation-apply` |
 | `Limit exceeded` on `aws_ce_anomaly_monitor` | The account already has an AWS services monitor | `scripts/tf.sh` looks for it and reuses it; if it still fails, run `aws ce get-anomaly-monitors --region us-east-1` and tell me what it shows |
