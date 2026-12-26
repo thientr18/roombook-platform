@@ -118,12 +118,14 @@ jobs:
           TOKEN: ${{ github.token }}
           SBOM: ${{ runner.temp }}/sbom.cdx.json
         run: |
+          # Up to three times: the registry can answer "unknown blob" about a layer it has just taken.
+          again() { "$@" || { sleep 10 && "$@"; } || { sleep 30 && "$@"; }; }
           docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
-          docker push "$IMAGE"
+          again docker push "$IMAGE"
           digest=$(docker image inspect "$IMAGE" --format '{{index .RepoDigests 0}}')
           trivy image --format cyclonedx --output "$SBOM" "$IMAGE"
-          cosign attest --yes --type cyclonedx --predicate "$SBOM" "$digest"
-          cosign sign --yes "$digest"
+          again cosign attest --yes --type cyclonedx --predicate "$SBOM" "$digest"
+          again cosign sign --yes "$digest"
           docker logout ghcr.io
 
       - name: A server would take it
