@@ -26,6 +26,18 @@ Every job of the `release` run writes its result on the page of the run.
 
 Afterwards: for the secret, set it to `unset`, then `make params-generate` and `make release env=staging`; open the rooms again; `sudo chattr -i /etc/roombook/active/staging`.
 
+## One failure that nobody planned
+
+On December 25, 2026 the laptop fell asleep 13 minutes into the first `make cloud-up`, and woke up a day later. The AWS login had expired and Terraform stopped halfway: a load balancer, a database and two caches had run for a day, about 4 USD, for nobody. The nightly stop is there for exactly that, but did not exist yet.
+
+The state had been saved, and RDS had finished the database that Terraform had given up on. `scripts/tf.sh platform untaint aws_db_instance.main` and another `make cloud-up` completed the environment in 279 s.
+
+| Gap | Fix ([#11](https://github.com/thientr18/roombook-platform/pull/11)) |
+| --- | --- |
+| The nightly stop referred to the database, so Terraform created it after the database | It only names the database, and exists before the first hour is paid for |
+| A cache that the broken-off run had built would have been kept, with a password that nobody knows any more | `make cloud-up` builds again what such a run left half done |
+| With the login gone, Terraform cannot save its state and writes `errored.tfstate`. The next run would not know what it had built | No command runs before that file is pushed, and the error says how |
+
 ## Rehearsed without AWS
 
 Two Ubuntu 24.04 containers with systemd, configured by the playbook, behind a Caddy with HTTPS for both names. PostgreSQL, Valkey and moto as on [day 3](../day-3/README.md), a stand-in for Run Command, and a test CA instead of Sigstore. `scripts/release.sh` ran as `release.yml` runs it, and k6 sent five new visitors a second through the public address the whole time.
@@ -48,7 +60,7 @@ A release that fails only once it is live costs what one server answers in about
 
 **Signing, for real:** a [test run on GitHub](https://github.com/thientr18/roombook-platform/actions/runs/51732870816) signed both images and their SBOMs with keyless cosign, in a registry on the runner. `verify.sh` found the signatures and refused them, because another workflow on another branch had made them. `ansible/tests/server.sh` repeats that part with a test CA for every pull request: not signed, signed on a branch, signed for another commit.
 
-`scripts/release.test.sh` plays the 23 paths through the script on two made-up servers in a few seconds, also for every pull request.
+`scripts/release.test.sh` plays every path through the script on two made-up servers in a few seconds, also for every pull request.
 
 ## Found while building it
 
