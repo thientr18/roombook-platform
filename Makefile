@@ -125,6 +125,10 @@ cost-check: ## Fail if anything that bills by the hour is left in the region
 session: ## Open a shell on a server through Session Manager (no SSH): make session [id=i-...]
 	scripts/session.sh $(id)
 
+.PHONY: evidence
+evidence: ## Read from the running environment what docs/evidence claims about AWS (changes nothing)
+	scripts/evidence.sh
+
 .PHONY: params
 params: ## Which Parameter Store values are still unset (never shows a value)
 	scripts/params.sh status
