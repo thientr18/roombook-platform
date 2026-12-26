@@ -62,8 +62,27 @@ if [[ $db == none ]]; then
   fi
 fi
 
-log "terraform apply on platform/ (about 30 minutes: RDS and ElastiCache, then the servers' first boot)"
-tf platform apply -auto-approve -input=false -var "restore_snapshot=$snapshot" -var "first_build=$first_build"
+# A cloud-up that broke off, because the laptop fell asleep or the login ended, can leave what
+# nobody can use. This one builds it again:
+# - a cache whose token is not in Parameter Store: only the run that built it knew the token
+# - the database, when Terraform did not see the end of its creation. It is replaced in any case,
+#   and its final snapshot takes the name, so the new one gets another
+state=$(tf platform show -json)
+again=$(jq --raw-output '[.values.root_module.resources[]?] as $built
+  | [$built[] | select(.type == "aws_ssm_parameter" and .name == "valkey_auth_token").index] as $tokens
+  | $built[]
+  | if .address == "aws_db_instance.main" and .tainted then "random_id.final_snapshot"
+    elif .type == "aws_elasticache_replication_group" and ([.index] - $tokens | length > 0) then .address
+    else empty end' <<< "$state" | tr -d '\r')
+replace=()
+while read -r address; do
+  [[ -z $address ]] || replace+=("-replace=$address")
+done <<< "$again"
+((${#replace[@]} == 0)) || warn "The last cloud-up broke off. Building again what it left half done"
+
+log "terraform apply on platform/ (about 30 minutes: RDS and ElastiCache, then the servers' first boot). Keep the laptop awake"
+tf platform apply -auto-approve -input=false -var "restore_snapshot=$snapshot" -var "first_build=$first_build" \
+  ${replace[@]+"${replace[@]}"}
 applied=$(date +%s)
 
 log "Waiting for both environments to answer through Cloudflare"

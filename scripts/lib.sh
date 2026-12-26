@@ -147,6 +147,10 @@ tf() {
   shift
   local dir=infra/terraform/$stack
   [[ -d $dir ]] || die "no stack $stack"
+  # Terraform leaves the state here when it cannot save it, because the login has ended. Without it
+  # the next run would not know what this one built: cloud-down would leave the database running.
+  [[ ! -f $dir/errored.tfstate || $1 == state || $1 == force-unlock ]] ||
+    die "the last run could not save its state. First: scripts/tf.sh $stack state push errored.tfstate, then: rm $dir/errored.tfstate"
   local -a env=()
   use_tf_profile && env=(env "AWS_PROFILE=$TF_PROFILE")
   local bucket
