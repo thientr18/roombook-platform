@@ -4,28 +4,30 @@ Goal: `make cloud-up` builds the two-zone environment from an empty account and 
 
 ## Measured
 
-`make cloud-up` and `make cloud-down` print one row each; paste them here.
+`make cloud-up` and `make cloud-down` print one row each.
 
 | Date | Command | Terraform | Both environments answer | Total |
 | --- | --- | --- | --- | --- |
-| _fill in_ | cloud-up | | | |
+| 2026-12-26 | cloud-up, after a run that broke off: the network, the load balancer, the database and the caches were there already | 254 s | 25 s | 279 s |
+| _fill in_ | cloud-up, from nothing | | | |
 | _fill in_ | cloud-down | | | |
 
-| Check | Command | Result |
-| --- | --- | --- |
-| Direct connection to the load balancer | `curl -m 10 https://<load_balancer>` | _fill in (expected: timeout)_ |
-| A server's ports from outside | `nmap -Pn -p 22,80,443 <server public IP>` | _fill in (expected: all filtered)_ |
-| The domain answers through Cloudflare and the load balancer | `curl -sI https://rooms-staging.tran-thien.id.vn` | _fill in (expected: 200)_ |
-| Two servers, two zones | `aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names roombook --query 'AutoScalingGroups[0].Instances[].[AvailabilityZone,LifecycleState]'` | _fill in (expected: two InService, two zones)_ |
-| Nothing listens for SSH on a server | `sudo ss -ltnp` in `make session` | _fill in_ |
-| IMDSv2 only, hop limit 1 | `aws ec2 describe-instances --query 'Reservations[].Instances[].MetadataOptions'` | _fill in_ |
-| The database is Multi-AZ and private | `aws rds describe-db-instances --db-instance-identifier roombook --query 'DBInstances[0].[MultiAZ,SecondaryAvailabilityZone,PubliclyAccessible]'` | _fill in (expected: True, a zone, False)_ |
-| Production's Valkey can fail over | `aws elasticache describe-replication-groups --replication-group-id roombook-production --query 'ReplicationGroups[0].[AutomaticFailover,MultiAZ,TransitEncryptionEnabled]'` | _fill in (expected: enabled, enabled, True)_ |
-| The second cloud-up restored the first one's final snapshot | `aws rds describe-events --source-type db-instance --source-identifier roombook --duration 120` | _fill in (expected: "Restored from snapshot roombook-final-...")_ |
-| Nothing billable after cloud-down | `make cost-check` | _fill in_ |
-| Your session in CloudTrail | `aws cloudtrail lookup-events ... StartSession` | _fill in_ |
-| What was typed in that session | `aws s3 ls s3://roombook-audit-<account ID>/session-manager/` | _fill in (expected: one log per closed session)_ |
-| The load balancer asks for Cloudflare's certificate | `aws elbv2 describe-listeners --load-balancer-arn <arn> --query 'Listeners[].MutualAuthentication.Mode'` | _fill in (expected: verify)_ |
+`make evidence` reads the rest from the running environment. On December 26, 2026:
+
+| Check | Result |
+| --- | --- |
+| Direct connection to the load balancer | No answer: timeout after 10 s |
+| Ports 22, 80 and 443 of both servers, from the internet | No answer on any of them |
+| The domain through Cloudflare and the load balancer | HTTP/2 200, with HSTS and the Content-Security-Policy |
+| The load balancer asks for Cloudflare's certificate | `verify`, with TLS 1.2 and 1.3 only |
+| Two servers, two zones | `ap-southeast-1a` and `ap-southeast-1b`, both InService and Healthy |
+| What listens on a server | Caddy on port 80, and on 8080 for the server itself; the name resolver, also for the server itself. No SSH |
+| IMDSv2 only, hop limit 1 | `required` and 1, on both servers |
+| The database is Multi-AZ and private | PostgreSQL 18.3 in `ap-southeast-1a`, its standby in `ap-southeast-1b`, not public |
+| Production's Valkey can fail over | Failover and Multi-AZ on. Both groups have TLS, disk encryption and a password |
+| The second cloud-up restored the first one's final snapshot | _fill in (expected: "Restored from snapshot roombook-final-...")_ |
+| Your session in CloudTrail, and what was typed in it | _fill in (expected: StartSession with your IAM user, and one log for each closed session)_ |
+| Nothing billable after cloud-down | _fill in (`make cost-check`, which `make cloud-down` runs at its end)_ |
 
 ## Checked before the push
 
@@ -84,6 +86,7 @@ Checked offline: `foundation/` applied to an emulated AWS (moto), 46 allow and d
 | A restore can fail right after it succeeded | The provider sends `engine_version` to ModifyDBInstance after a restore, an "upgrade" to the version the instance already runs | No engine version on a restore, and `ignore_changes` on it: minor versions come from `auto_minor_version_upgrade` |
 | A CI plan would replace the database | CI does not know which snapshot the last `cloud-up` restored | `ignore_changes = [snapshot_identifier]` |
 | Mocked values fail the provider's own validation | `terraform test` errors on an ARN or a launch template ID | Mock defaults that look like real ARNs and IDs |
+| A cloud-up that breaks off | The laptop fell asleep 13 minutes into the first one. Terraform stood still for 24 hours, then gave up on the database. RDS had run all that time, because its nightly stop was created after it | The stop exists before the database does. `make cloud-up` builds again what a broken-off run left unusable, and nothing runs while the last state is not saved ([#11](https://github.com/thientr18/roombook-platform/pull/11)) |
 
 ## Screenshots to add
 
