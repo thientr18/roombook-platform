@@ -430,3 +430,25 @@ run "nightly_stop" {
     error_message = "The servers go to zero at 23:00 Vietnam time."
   }
 }
+
+# RDS builds for ten minutes and more. When cloud-up breaks off in that time, because the laptop
+# falls asleep, the stop has to be there already.
+run "nightly_stop_does_not_wait_for_the_database" {
+  command   = apply
+  state_key = "broken-off" # nothing that the runs above have built
+
+  plan_options {
+    target = [aws_scheduler_schedule.nightly_stop, aws_iam_role_policy.nightly_stop]
+  }
+
+  # In this run nobody can build the database, so nothing may need it.
+  override_resource {
+    target = aws_db_instance.main
+    values = { arn = ["not an ARN"] }
+  }
+
+  assert {
+    condition     = aws_scheduler_schedule.nightly_stop.target[0].input == jsonencode({ DbInstanceIdentifier = "roombook" })
+    error_message = "It stops the database that platform/ builds."
+  }
+}

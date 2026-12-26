@@ -2,6 +2,9 @@
 # and EventBridge Scheduler stops the database. The load balancer and Valkey cannot be stopped
 # and keep billing about 0.10 USD an hour until make cloud-down; the budget alert catches that.
 # RDS starts a stopped instance by itself after 7 days.
+#
+# The database is named here, not referenced, so that its stop exists before it does. A cloud-up
+# that breaks off while RDS builds, because the laptop falls asleep, is a forgotten session too.
 
 data "aws_caller_identity" "current" {}
 
@@ -32,7 +35,7 @@ resource "aws_iam_role" "nightly_stop" {
 data "aws_iam_policy_document" "nightly_stop" {
   statement {
     actions   = ["rds:StopDBInstance"]
-    resources = [aws_db_instance.main.arn]
+    resources = ["arn:aws:rds:${var.region}:${data.aws_caller_identity.current.account_id}:db:${var.project}"]
   }
 }
 
@@ -57,7 +60,7 @@ resource "aws_scheduler_schedule" "nightly_stop" {
     # Universal target: EventBridge Scheduler calls the RDS API itself, no Lambda needed.
     arn      = "arn:aws:scheduler:::aws-sdk:rds:stopDBInstance"
     role_arn = aws_iam_role.nightly_stop.arn
-    input    = jsonencode({ DbInstanceIdentifier = aws_db_instance.main.identifier })
+    input    = jsonencode({ DbInstanceIdentifier = var.project })
 
     retry_policy {
       maximum_retry_attempts = 3
