@@ -282,6 +282,10 @@ run "data_services_are_private_and_redundant" {
     error_message = "PostgreSQL refuses connections without TLS."
   }
   assert {
+    condition     = one([for p in aws_db_parameter_group.postgres.parameter : p.apply_method if p.name == "rds.force_ssl"]) == "pending-reboot"
+    error_message = "RDS keeps pending-reboot for a parameter that has its default value: with another method, every plan has a change."
+  }
+  assert {
     condition = (
       aws_elasticache_replication_group.cache["production"].num_cache_clusters == 2 &&
       aws_elasticache_replication_group.cache["production"].automatic_failover_enabled &&
