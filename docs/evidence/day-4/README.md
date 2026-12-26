@@ -72,6 +72,7 @@ A release that fails only once it is live costs what one server answers in about
 | A tag that was moved to another signed image | `cosign verify` was content with any image of the workflow | `--certificate-github-workflow-sha`: the signature has to be for the commit that is released |
 | An environment without a reviewer asks nobody. GitHub creates one like that when a workflow names it first | Documentation of GitHub Environments | The production job looks for the approval of its own run and stops without one |
 | The plan on a pull request failed, although it waited for the state lock | [#13](https://github.com/thientr18/roombook-platform/pull/13): the run on `main` let go of the lock between Terraform's two requests, and Terraform does not try again after that | Nobody applies that plan, so it takes no lock any more, and its role cannot write one |
+| The first release after a merge stopped at `docker push`: GitHub's registry did not know a layer that it had just taken | [The run](https://github.com/thientr18/roombook-platform/actions/runs/51980881134) of [#15](https://github.com/thientr18/roombook-platform/pull/15): `unknown blob`. Nothing was released, and no server heard of it | The push and both signatures are tried up to three times |
 | Any workflow on `main` could use the role that plans the infrastructure, once `release.yml` had a token too | Review of the trust policies | The roles also check `job_workflow_ref` |
 
 ## Screenshots to add
