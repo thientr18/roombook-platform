@@ -9,8 +9,8 @@ Goal: `make cloud-up` builds the two-zone environment from an empty account and 
 | Date | Command | Terraform | Both environments answer | Total |
 | --- | --- | --- | --- | --- |
 | 2026-12-26 | cloud-up, after a run that broke off: the network, the load balancer, the database and the caches were there already | 254 s | 25 s | 279 s |
+| 2026-12-26 | cloud-down: 74 resources and the final snapshot | 743 s | | 754 s |
 | _fill in_ | cloud-up, from nothing | | | |
-| _fill in_ | cloud-down | | | |
 
 `make evidence` reads the rest from the running environment. On December 26, 2026:
 
@@ -27,7 +27,7 @@ Goal: `make cloud-up` builds the two-zone environment from an empty account and 
 | Production's Valkey can fail over | Failover and Multi-AZ on. Both groups have TLS, disk encryption and a password |
 | The second cloud-up restored the first one's final snapshot | _fill in (expected: "Restored from snapshot roombook-final-...")_ |
 | Your session in CloudTrail, and what was typed in it | _fill in (expected: StartSession with your IAM user, and one log for each closed session)_ |
-| Nothing billable after cloud-down | _fill in (`make cost-check`, which `make cloud-down` runs at its end)_ |
+| Nothing billable after cloud-down | `make cost-check`: no server, volume, public address, load balancer, database or cache in the region. What is left is the final snapshot |
 
 ## Checked before the push
 
