@@ -20,8 +20,8 @@ The goal was 15 minutes. Nobody ran a command.
 
 | What | How | Result |
 | --- | --- | --- |
-| Rollback | `time make release env=production tag=<the release before>` | _fill in (expected: under a minute)_ |
-| An image that nobody has signed | `make session`, then `sudo /opt/roombook/deploy.sh staging sha-340a241d8ee2ef77ad620bffb0156f8d03fab639`: Day 3's release, from before the signatures | _fill in (expected: "has no signature of release.yml on main for this commit")_ |
+| Rollback | `time make release env=production tag=<the release before>` | **55 s** for both servers, and 51 s forward again. Without the smoke test and the visitors: no Docker was running on the laptop |
+| An image that nobody has signed | `make session`, then `sudo /opt/roombook/deploy.sh staging sha-340a241d8ee2ef77ad620bffb0156f8d03fab639`: Day 3's release, from before the signatures | Refused: "no signatures found", then "has no signature of release.yml on main for this commit" |
 | Both servers replaced by a change of their configuration | The `infra` run of [#15](https://github.com/thientr18/roombook-platform/pull/15), approved while the visitors kept coming | _fill in_ |
 
 ## Every failure, on purpose
@@ -30,9 +30,9 @@ The goal was 15 minutes. Nobody ran a command.
 | --- | --- | --- | --- |
 | A test fails | A pull request that deletes the line `save "$previous"` in `scripts/release.sh` | `repo checks` is red: the next server would start with the broken release. Merging is blocked | December 26, 2026, [#13](https://github.com/thientr18/roombook-platform/pull/13): "FAIL a release that fails on a server that boots during it is taken back everywhere". Merging was blocked |
 | A CRITICAL vulnerability that has a fix | A pull request that deletes `RUN apk upgrade --no-cache` in `frontend/Dockerfile` | `image (frontend)` is red: on December 25, 2026 the base image had 1 CRITICAL and 32 HIGH ones. `release.yml` has the same gate before the push | The same pull request, red as well. The other six required checks were green |
-| The api cannot start | `make param-set name=/roombook/staging/jwt-secret`, type `too-short`, then `make release env=staging` | Both servers refuse it and show why: "must be at least 32 characters". Staging never stops | _fill in_ |
-| It fails after the switch | In staging, log in as the admin and close every room. Then `make release env=staging tag=<the release before>` | The smoke test finds no room to book, and both servers go back | _fill in_ |
-| It fails on one server only | `make session`, then `sudo chattr +i /etc/roombook/active/staging`: this server cannot switch any more. Then the same release | The other server goes back too. If this one was first, the other one never started | _fill in_ |
+| The api cannot start | `make param-set name=/roombook/staging/jwt-secret`, type `too-short`, then `make release env=staging` | Both servers refuse it and show why: "must be at least 32 characters". Staging never stops | December 27, 2026: refused after 8 s with that message. "sha-2165410… is removed again, green still serves" |
+| It fails after the switch | In staging, log in as the admin and close every room. Then the next release | The smoke test finds no room to book, and both servers go back | [This run](https://github.com/thientr18/roombook-platform/actions/runs/51986580435): "✗ there are rooms". Both servers were back 18 s later; 1143 requests, none failed. Nobody was asked about production |
+| It fails on one server only | `make session`, then `sudo chattr +i /etc/roombook/active/staging`: this server cannot switch any more. Then the next release | The other server goes back too. If this one was first, the other one never started | [This run](https://github.com/thientr18/roombook-platform/actions/runs/51987343150): one server had the new release live, the other one said "Operation not permitted". Both were back 19 s later; 743 requests, none failed |
 
 Afterwards: for the secret, set it to `unset`, then `make params-generate` and `make release env=staging`; open the rooms again; `sudo chattr -i /etc/roombook/active/staging`.
 

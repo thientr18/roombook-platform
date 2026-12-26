@@ -10,7 +10,7 @@ Goal: `make cloud-up` builds the two-zone environment from an empty account and 
 | --- | --- | --- | --- | --- |
 | 2026-12-26 | cloud-up, after a run that broke off: the network, the load balancer, the database and the caches were there already | 254 s | 25 s | 279 s |
 | 2026-12-26 | cloud-down: 74 resources and the final snapshot | 743 s | | 754 s |
-| _fill in_ | cloud-up, from nothing | | | |
+| 2026-12-27 | cloud-up, from nothing | 1291 s | 11 s | 1302 s |
 
 `make evidence` reads the rest from the running environment. On December 26, 2026:
 
