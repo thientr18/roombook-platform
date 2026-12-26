@@ -21,10 +21,13 @@ resource "aws_db_parameter_group" "postgres" {
   family      = "postgres18"
 
   # No unencrypted connection, even from inside the VPC. The app checks the server's certificate
-  # against the RDS CA bundle (DATABASE_SSL_CA).
+  # against the RDS CA bundle (DATABASE_SSL_CA). PostgreSQL 15 and later have 1 by default, and RDS
+  # does not store another apply method for a value that stays the same: with "immediate", every
+  # plan would want to change it again.
   parameter {
-    name  = "rds.force_ssl"
-    value = "1"
+    name         = "rds.force_ssl"
+    value        = "1"
+    apply_method = "pending-reboot"
   }
 
   # Log any statement that alone takes the whole latency objective (300 ms).

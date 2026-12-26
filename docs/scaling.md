@@ -74,7 +74,8 @@ In the order that growth reaches them:
    others sent. The limit is reached at about 20 rooms.
 2. **Memory.** Each server runs 14 app processes: 2 environments × (2 colours × (2 api, 1 web), and
    1 worker in the live colour), plus Caddy, Alloy and the OS. PostgreSQL and Valkey run on RDS and
-   ElastiCache. Expected use is about 1.4 GB of 4 GB:
+   ElastiCache. Expected use is about 1.4 GB of 4 GB. The first servers on AWS used 0.9 GB: idle,
+   with one colour of each environment and without Alloy yet.
 
    | Process | Measured | On each server |
    |---|---|---|

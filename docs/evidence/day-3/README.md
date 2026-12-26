@@ -6,11 +6,12 @@ Goal: a plain Ubuntu becomes a RoomBook server without anybody, `make release` b
 
 | What | How | Result |
 | --- | --- | --- |
-| Launch to first traffic, for one server | `aws autoscaling describe-scaling-activities --auto-scaling-group-name roombook` | _fill in (expected: about 4 minutes)_ |
+| Launch to first traffic, for one server | `make evidence` | 200 s and 199 s, for two servers that started together on an empty database; cloud-init took 173 s and 180 s of that |
+| Both environments on one server, idle | `make evidence` | 9 containers, all healthy: 0.9 of 3.8 GB of memory, 3.9 of 29 GB of disk |
 | `make release env=staging`, both servers | the script's own output, `time` | _fill in_ |
 | Rollback: `make release` with the tag before it | the same | _fill in_ |
 | Requests during that release | `timeout 180 bash -c 'while sleep 0.1; do curl -s -o /dev/null -w "%{http_code}\n" https://rooms-staging.tran-thien.id.vn/api/version; done' \| sort \| uniq -c` | _fill in (expected: only 200)_ |
-| The visitor's address in the api log, not Cloudflare's | `docker logs roombook-staging-blue-api-1` in `make session` | _fill in_ |
+| The visitor's address in the api log, not Cloudflare's | `make evidence`: 16 requests to staging, counted in the logs | All 16, 8 on each server |
 | A commit in `ansible/` replaces both servers while the site answers | `aws autoscaling describe-instance-refreshes --auto-scaling-group-name roombook` | _fill in_ |
 
 ## Rehearsed without AWS
