@@ -4,15 +4,25 @@ Goal: nobody copies a tag or runs a command between a merge and production, and 
 
 ## Measured on AWS
 
-Every job of the `release` run writes its result on the page of the run.
+December 27, 2026: [#16](https://github.com/thientr18/roombook-platform/pull/16) merged while both servers ran the release before it, and k6 sent five new visitors a second through Cloudflare during each change ([the run](https://github.com/thientr18/roombook-platform/actions/runs/51983493765)).
+
+| Time after the merge | What happened |
+| --- | --- |
+| 0:06 | Both images are being built |
+| 1:34 | Scanned, pushed and signed, with their SBOMs |
+| 1:54 | Both servers verify the signatures and start the release beside the live one |
+| 2:31 | The traffic goes to it, one server after the other |
+| **3:11** | Staging runs it on both servers and has passed the smoke test. **1142 requests, none failed**, the slowest took 1.8 s |
+| 3:35 | Approved |
+| **4:51** | Production runs it on both servers. **799 requests, none failed**, the slowest took 1.3 s |
+
+The goal was 15 minutes. Nobody ran a command.
 
 | What | How | Result |
 | --- | --- | --- |
-| Merge to staging | job `staging`: "staging runs sha-… on 2 servers, … after its merge" | _fill in_ |
-| Merge to production, your approval included | job `production`, the same line | _fill in (goal: 15 minutes)_ |
-| Failed requests while both servers take the release | the same line: "Meanwhile: … requests, … failed" | _fill in (expected: 0)_ |
 | Rollback | `time make release env=production tag=<the release before>` | _fill in (expected: under a minute)_ |
 | An image that nobody has signed | `make session`, then `sudo /opt/roombook/deploy.sh staging sha-340a241d8ee2ef77ad620bffb0156f8d03fab639`: Day 3's release, from before the signatures | _fill in (expected: "has no signature of release.yml on main for this commit")_ |
+| Both servers replaced by a change of their configuration | The `infra` run of [#15](https://github.com/thientr18/roombook-platform/pull/15), approved while the visitors kept coming | _fill in_ |
 
 ## Every failure, on purpose
 
@@ -72,6 +82,7 @@ A release that fails only once it is live costs what one server answers in about
 | A tag that was moved to another signed image | `cosign verify` was content with any image of the workflow | `--certificate-github-workflow-sha`: the signature has to be for the commit that is released |
 | An environment without a reviewer asks nobody. GitHub creates one like that when a workflow names it first | Documentation of GitHub Environments | The production job looks for the approval of its own run and stops without one |
 | The plan on a pull request failed, although it waited for the state lock | [#13](https://github.com/thientr18/roombook-platform/pull/13): the run on `main` let go of the lock between Terraform's two requests, and Terraform does not try again after that | Nobody applies that plan, so it takes no lock any more, and its role cannot write one |
+| The `server` check was red twice in an hour | `Data limit exceeded`: Amazon's public registry gives an address 500 GB a month, and GitHub's runners share theirs | The test takes the same image, by its digest, from Docker Hub, which does not count GitHub's runners. The servers stay with Amazon, which does not count servers inside AWS |
 | The first release after a merge stopped at `docker push`: GitHub's registry did not know a layer that it had just taken | [The run](https://github.com/thientr18/roombook-platform/actions/runs/51980881134) of [#15](https://github.com/thientr18/roombook-platform/pull/15): `unknown blob`. Nothing was released, and no server heard of it | The push and both signatures are tried up to three times |
 | Any workflow on `main` could use the role that plans the infrastructure, once `release.yml` had a token too | Review of the trust policies | The roles also check `job_workflow_ref` |
 
