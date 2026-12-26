@@ -274,5 +274,10 @@ jobs:
           sudo apt-get update --quiet=2
           sudo apt-get install --quiet=2 --yes --no-install-recommends ansible-core
 
+      # Amazon's registry gives an address 500 GB a month, and GitHub's runners share theirs. Docker Hub
+      # does not count them (docs.github.com, Actions limits). By its digest it is the same image.
+      - name: Take Caddy from Docker Hub
+        run: sed -i 's|public.ecr.aws/docker/library/|docker.io/library/|' ansible/roles/edge/files/compose.yaml
+
       - name: First boot, releases under load, refused releases
         run: sudo CI=true ansible/tests/server.sh
