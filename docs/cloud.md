@@ -150,16 +150,10 @@ cosign verify-attestation "$image" --type cyclonedx --certificate-identity "$wor
 ## Proving it is closed
 
 ```bash
-lb=$(scripts/tf.sh platform output -raw load_balancer)
-curl -m 10 "https://$lb"                           # times out: only Cloudflare's addresses may connect
-ip=$(aws ec2 describe-instances --output text --query 'Reservations[0].Instances[0].PublicIpAddress' \
-  --filters Name=tag:aws:autoscaling:groupName,Values=roombook Name=instance-state-name,Values=running)
-nmap -Pn -p 22,80,443 "$ip"                        # a server: all filtered (nmap.org, or skip)
-curl -sI https://rooms-staging.tran-thien.id.vn    # answered through Cloudflare, the ALB and Caddy
-aws cloudtrail lookup-events --max-results 5 \
-  --lookup-attributes AttributeKey=EventName,AttributeValue=StartSession   # your session, with your IAM user
-aws s3 ls "s3://$(scripts/tf.sh foundation output -raw audit_bucket)/session-manager/"   # what was typed in it, once it has ended
+make evidence
 ```
+
+It changes nothing and takes about two minutes. It tries to get in without Cloudflare: the load balancer and both servers have to time out. It lists what listens on the servers, in which zones the servers, the database and Valkey run, who opened a shell (CloudTrail), and the logs of what was typed in it (the audit bucket, once that shell is closed). Results: [day 2](evidence/day-2/README.md) and [day 3](evidence/day-3/README.md).
 
 ## Changing the infrastructure
 
