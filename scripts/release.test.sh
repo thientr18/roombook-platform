@@ -51,6 +51,10 @@ case "$1 $2" in
     id=$(($(cat "$WORLD/commands" 2> /dev/null || echo 0) + 1))
     echo "$id" > "$WORLD/commands"
     echo Success > "$WORLD/command-$id"
+    for server in "$@"; do
+      [[ $server != --* ]] || break
+      echo '{"Status": "Pending"}' > "$WORLD/command-$id-$server" # and that is how it stays for one that never gets it
+    done
     while [[ $1 != --* ]]; do
       result=Success
       if grep --quiet --line-regexp "$step $tag $1" "$WORLD/broken"; then
@@ -67,7 +71,15 @@ case "$1 $2" in
     echo "$id"
     ;;
   "ssm list-commands") cat "$WORLD/command-$(option --command-id "$@")" ;;
-  "ssm get-command-invocation") cat "$WORLD/command-$(option --command-id "$@")-$(option --instance-id "$@")" ;;
+  "ssm get-command-invocation")
+    # A server that needs longer than the others: the first time somebody asks, it is still at work.
+    if grep --quiet --line-regexp "$(option --instance-id "$@")" "$WORLD/slow" 2> /dev/null; then
+      rm "$WORLD/slow"
+      echo '{"Status": "InProgress"}'
+      exit
+    fi
+    cat "$WORLD/command-$(option --command-id "$@")-$(option --instance-id "$@")"
+    ;;
   *) echo "aws $*?" >&2; exit 1 ;;
 esac
 EOF
@@ -252,6 +264,17 @@ expect "live, for the next job" "" "$(output live)"
 expect "the summary counts the visitors' requests" 1 "$(grep --count '1234 requests, 0 failed' "$WORLD/summary")"
 done_testing
 
+test_that "a release that is ready nowhere: every server says why, the slower one too"
+printf 'prepare sha-%s %s\n' "$new" i-1 "$new" i-2 > "$WORLD/broken"
+echo i-2 > "$WORLD/slow"
+release staging "sha-$new"
+expect "exit code" 1 $code
+expect "what both servers said is there" "--- i-1
+prepare sha-$new: Failed
+--- i-2
+prepare sha-$new: Failed" "$(grep --after-context 1 '^---' "$WORLD/said")"
+done_testing
+
 test_that "a release that fails on the second server is taken back from the first one"
 echo "activate sha-$new i-2" > "$WORLD/broken"
 release staging "sha-$new"
@@ -270,6 +293,7 @@ expect "exit code" 1 $code
 expect "the servers run" "live live" "$(runs)"
 expect "commands to the second server" "prepare new i-2 Success (100% at once)
 activate live i-2 Success (100% at once)" "$(story | grep i-2)"
+expect "it says so" 1 "$(grep --count -- "--- i-2: not started" "$WORLD/said")"
 done_testing
 
 test_that "a release that the public address does not show is taken back"
