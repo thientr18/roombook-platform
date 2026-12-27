@@ -84,12 +84,12 @@ A release that fails only once it is live costs what one server answers in about
 | The plan on a pull request failed, although it waited for the state lock | [#13](https://github.com/thientr18/roombook-platform/pull/13): the run on `main` let go of the lock between Terraform's two requests, and Terraform does not try again after that | Nobody applies that plan, so it takes no lock any more, and its role cannot write one |
 | The `server` check was red twice in an hour | `Data limit exceeded`: Amazon's public registry gives an address 500 GB a month, and GitHub's runners share theirs | The test takes the same image, by its digest, from Docker Hub, which does not count GitHub's runners. The servers stay with Amazon, which does not count servers inside AWS |
 | The first release after a merge stopped at `docker push`: GitHub's registry did not know a layer that it had just taken | [The run](https://github.com/thientr18/roombook-platform/actions/runs/51980881134) of [#15](https://github.com/thientr18/roombook-platform/pull/15): `unknown blob`. Nothing was released, and no server heard of it | The push and both signatures are tried up to three times |
+| A failed release called a server "not started" that was still at work | The api that cannot start, above: the run showed what the first server said and nothing of the second one | Run Command calls a command failed as soon as one server has failed. `release.sh` now waits for all that have started, then says what each of them said |
 | Any workflow on `main` could use the role that plans the infrastructure, once `release.yml` had a token too | Review of the trust policies | The roles also check `job_workflow_ref` |
 
-## Screenshots to add
+## Screenshots
 
-- [ ] The `release` run from the merge to production, with the approval in the middle
-- [ ] Its summary: both signed digests, the time since the merge, the failed requests
-- [ ] The red pull request, with merging blocked
-- [ ] A server that refuses the unsigned image
-- [ ] The release note in Telegram
+| File | What it shows |
+| --- | --- |
+| [release-run.png](release-run.png) | [#16](https://github.com/thientr18/roombook-platform/pull/16) from the merge to production |
+| [pull-request-blocked.png](pull-request-blocked.png) | [#13](https://github.com/thientr18/roombook-platform/pull/13) cannot be merged. Two of its four red checks are the mistakes that were made on purpose; the lock and the `server` check above were the others |
