@@ -114,7 +114,7 @@ export PATH=$lab/bin:$PATH
 mkdir -p "$lab/github/ansible" "$lab/github/infra/terraform/platform"
 cp -r scripts deploy "$lab/github/"
 echo "AWS_REGION=ap-southeast-1" > "$lab/server.env"
-sed -i "s|/etc/roombook/server.env|$lab/server.env|" "$lab/github/scripts/server.sh"
+sed -i "s|/etc/roombook/server.env|$lab/server.env|; /^export PATH=/d" "$lab/github/scripts/server.sh" # GitHub's runner has a real aws there
 cat > "$lab/github/scripts/release.sh" << 'EOF'
 #!/bin/sh
 echo "release $*" >> "$WORLD/log"
