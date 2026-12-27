@@ -51,6 +51,10 @@ case "$1 $2" in
     id=$(($(cat "$WORLD/commands" 2> /dev/null || echo 0) + 1))
     echo "$id" > "$WORLD/commands"
     echo Success > "$WORLD/command-$id"
+    for server in "$@"; do
+      [[ $server != --* ]] || break
+      cp "$WORLD/not-sent" "$WORLD/command-$id-$server"
+    done
     while [[ $1 != --* ]]; do
       result=Success
       if grep --quiet --line-regexp "$step $tag $1" "$WORLD/broken"; then
@@ -67,7 +71,15 @@ case "$1 $2" in
     echo "$id"
     ;;
   "ssm list-commands") cat "$WORLD/command-$(option --command-id "$@")" ;;
-  "ssm get-command-invocation") cat "$WORLD/command-$(option --command-id "$@")-$(option --instance-id "$@")" ;;
+  "ssm get-command-invocation")
+    # A server that needs longer than the others: the first time somebody asks, it is still at work.
+    if grep --quiet --line-regexp "$(option --instance-id "$@")" "$WORLD/slow" 2> /dev/null; then
+      rm "$WORLD/slow"
+      echo '{"Status": "InProgress"}'
+      exit
+    fi
+    cat "$WORLD/command-$(option --command-id "$@")-$(option --instance-id "$@")"
+    ;;
   *) echo "aws $*?" >&2; exit 1 ;;
 esac
 EOF
@@ -171,7 +183,10 @@ world() {
   echo "token" > "$parameters/operator/cloudflare-api-token"
   printf 'sha-%s\n' "$old" "$live" "$new" | tee "$WORLD/signed" > "$WORLD/pushed"
   touch "$WORLD/broken" "$WORLD/log" "$WORLD/output"
+  not_sent Pending Pending
 }
+# not_sent <Status> <StatusDetails>: what AWS says about a server that has not got a command
+not_sent() { jq --null-input '{Status: $ARGS.positional[0], StatusDetails: $ARGS.positional[1], StandardOutputContent: ""}' --args "$@" > "$WORLD/not-sent"; }
 # release <arguments...>: as release.yml runs it; the exit code goes to $code
 release() {
   GITHUB_ACTIONS=true GITHUB_OUTPUT=$WORLD/output GITHUB_STEP_SUMMARY=$WORLD/summary \
@@ -252,6 +267,17 @@ expect "live, for the next job" "" "$(output live)"
 expect "the summary counts the visitors' requests" 1 "$(grep --count '1234 requests, 0 failed' "$WORLD/summary")"
 done_testing
 
+test_that "a release that is ready nowhere: every server says why, the slower one too"
+printf 'prepare sha-%s %s\n' "$new" i-1 "$new" i-2 > "$WORLD/broken"
+echo i-2 > "$WORLD/slow"
+release staging "sha-$new"
+expect "exit code" 1 $code
+expect "what both servers said is there" "--- i-1
+prepare sha-$new: Failed
+--- i-2
+prepare sha-$new: Failed" "$(grep --after-context 1 '^---' "$WORLD/said")"
+done_testing
+
 test_that "a release that fails on the second server is taken back from the first one"
 echo "activate sha-$new i-2" > "$WORLD/broken"
 release staging "sha-$new"
@@ -263,14 +289,20 @@ activate live i-2 Success (100% at once)" "$(story | tail -n 2)"
 expect "what the server said is there" 1 "$(grep --count "activate sha-$new: Failed" "$WORLD/said")"
 done_testing
 
-test_that "a release that fails on the first server never reaches the second one"
-echo "activate sha-$new i-1" > "$WORLD/broken"
-release staging "sha-$new"
-expect "exit code" 1 $code
-expect "the servers run" "live live" "$(runs)"
-expect "commands to the second server" "prepare new i-2 Success (100% at once)
+# AWS takes a moment to call the rest off.
+for state in "Pending Pending" "Cancelled Terminated"; do
+  test_that "a release that fails on the first server never reaches the second one ($state)"
+  # shellcheck disable=SC2086 # two words, two arguments
+  not_sent $state
+  echo "activate sha-$new i-1" > "$WORLD/broken"
+  release staging "sha-$new"
+  expect "exit code" 1 $code
+  expect "the servers run" "live live" "$(runs)"
+  expect "commands to the second server" "prepare new i-2 Success (100% at once)
 activate live i-2 Success (100% at once)" "$(story | grep i-2)"
-done_testing
+  expect "it says so" 1 "$(grep --count -- "--- i-2: not started" "$WORLD/said")"
+  done_testing
+done
 
 test_that "a release that the public address does not show is taken back"
 touch "$WORLD/unreachable"

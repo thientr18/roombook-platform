@@ -89,7 +89,7 @@ while read -r address; do
 done <<< "$again"
 ((${#replace[@]} == 0)) || warn "The last run broke off. Building again what it left half done"
 
-log "terraform apply on platform/ (about 30 minutes: RDS and ElastiCache, then the servers' first boot). Keep the laptop awake"
+log "terraform apply on platform/ (about 22 minutes: RDS and ElastiCache, then the servers' first boot). Keep the laptop awake"
 tf platform apply -auto-approve -input=false -var "restore_snapshot=$snapshot" -var "first_build=$first_build" \
   ${replace[@]+"${replace[@]}"}
 applied=$(date +%s)

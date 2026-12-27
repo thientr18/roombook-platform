@@ -120,18 +120,18 @@ variable "first_build" {
 }
 
 variable "nightly_stop" {
-  description = "When the servers go to zero and the database stops, in case make cloud-down was forgotten."
+  description = "When the servers go to zero and the database stops, in case make cloud-down was forgotten. The second time is for a session that began after the first."
   type = object({
-    hour     = number
+    hours    = list(number)
     timezone = string
   })
   default = {
-    hour     = 23
+    hours    = [3, 23]
     timezone = "Asia/Ho_Chi_Minh"
   }
 
   validation {
-    condition     = var.nightly_stop.hour >= 0 && var.nightly_stop.hour <= 23 && floor(var.nightly_stop.hour) == var.nightly_stop.hour
-    error_message = "nightly_stop.hour must be a whole hour from 0 to 23."
+    condition     = length(var.nightly_stop.hours) > 0 && alltrue([for h in var.nightly_stop.hours : h >= 0 && h <= 23 && floor(h) == h])
+    error_message = "nightly_stop.hours must be whole hours from 0 to 23."
   }
 }

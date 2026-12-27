@@ -8,11 +8,11 @@ Goal: a plain Ubuntu becomes a RoomBook server without anybody, `make release` b
 | --- | --- | --- |
 | Launch to first traffic, for one server | `make evidence` | 200 s and 199 s, for two servers that started together on an empty database; cloud-init took 173 s and 180 s of that |
 | Both environments on one server, idle | `make evidence` | 9 containers, all healthy: 0.9 of 3.8 GB of memory, 3.9 of 29 GB of disk |
-| `make release env=staging`, both servers | the script's own output, `time` | _fill in_ |
-| Rollback: `make release` with the tag before it | the same | _fill in_ |
-| Requests during that release | `timeout 180 bash -c 'while sleep 0.1; do curl -s -o /dev/null -w "%{http_code}\n" https://rooms-staging.tran-thien.id.vn/api/version; done' \| sort \| uniq -c` | _fill in (expected: only 200)_ |
+| A release on both servers | `time make release env=production` | 51 s. With the smoke test, and visitors all the time: [day 4](../day-4/README.md) |
+| Rollback: the same with the tag before it | `time make release env=production tag=<the release before>` | 55 s |
+| Requests during a release | k6, five new visitors a second, started by `scripts/release.sh` | 1142 to staging and 799 to production, none failed |
 | The visitor's address in the api log, not Cloudflare's | `make evidence`: 16 requests to staging, counted in the logs | All 16, 8 on each server |
-| A commit in `ansible/` replaces both servers while the site answers | `aws autoscaling describe-instance-refreshes --auto-scaling-group-name roombook` | _fill in_ |
+| A commit in `ansible/` replaces both servers while the site answers | `aws autoscaling describe-instance-refreshes --auto-scaling-group-name roombook` | _the next session on AWS_ |
 
 ## Rehearsed without AWS
 

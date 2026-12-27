@@ -60,7 +60,7 @@ reachable() {
 
 # on_servers <prepare|activate> <tag> <how many at once> <instance ID...>
 on_servers() {
-  local step=$1 release=$2 at_once=$3 command id answer done="" status=Pending
+  local step=$1 release=$2 at_once=$3 command id answer done="" status=Pending at_work=false
   shift 3
   log "$step $release on $*"
   command=$(aws_text ssm send-command --document-name "$PROJECT-deploy-$environment" --instance-ids "$@" \
@@ -68,16 +68,22 @@ on_servers() {
     --output-s3-bucket-name "$PROJECT-audit-$(account_id)" --output-s3-key-prefix run-command \
     --query Command.CommandId) || return 1
   # No answer, because the connection broke for example, is not a failed release: ask again.
-  while [[ $status =~ ^(|None|Pending|InProgress)$ ]]; do
+  # The command has failed as soon as one server has, while the others are still at work.
+  while $at_work || [[ $status =~ ^(|None|Pending|InProgress)$ ]]; do
     sleep 3
     status=$(aws_text ssm list-commands --command-id "$command" --query 'Commands[0].Status') || status=""
+    at_work=false
     for id in "$@"; do
       [[ $done != *"$id"* ]] || continue
       answer=$(aws ssm get-command-invocation --command-id "$command" --instance-id "$id" --output json 2> /dev/null) || continue
-      if jq --exit-status '.Status | test("^(Pending|InProgress|Delayed)$") | not' <<< "$answer" > /dev/null; then
-        printf -- '--- %s\n%s\n' "$id" "$(jq --raw-output .StandardOutputContent <<< "$answer")"
-        done+=" $id"
-      fi
+      case $(jq --raw-output '"\(.Status) \(.StatusDetails)"' <<< "$answer") in
+        Pending* | Delayed* | *Terminated) ;; # it has not got the command, yet or at all
+        InProgress*) at_work=true ;;
+        *)
+          printf -- '--- %s\n%s\n' "$id" "$(jq --raw-output .StandardOutputContent <<< "$answer")"
+          done+=" $id"
+          ;;
+      esac
     done
   done
   for id in "$@"; do

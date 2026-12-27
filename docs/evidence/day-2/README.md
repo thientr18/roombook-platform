@@ -10,7 +10,7 @@ Goal: `make cloud-up` builds the two-zone environment from an empty account and 
 | --- | --- | --- | --- | --- |
 | 2026-12-26 | cloud-up, after a run that broke off: the network, the load balancer, the database and the caches were there already | 254 s | 25 s | 279 s |
 | 2026-12-26 | cloud-down: 74 resources and the final snapshot | 743 s | | 754 s |
-| _fill in_ | cloud-up, from nothing | | | |
+| 2026-12-27 | cloud-up, from nothing | 1291 s | 11 s | 1302 s |
 
 `make evidence` reads the rest from the running environment. On December 26, 2026:
 
@@ -25,8 +25,8 @@ Goal: `make cloud-up` builds the two-zone environment from an empty account and 
 | IMDSv2 only, hop limit 1 | `required` and 1, on both servers |
 | The database is Multi-AZ and private | PostgreSQL 18.3 in `ap-southeast-1a`, its standby in `ap-southeast-1b`, not public |
 | Production's Valkey can fail over | Failover and Multi-AZ on. Both groups have TLS, disk encryption and a password |
-| The second cloud-up restored the first one's final snapshot | _fill in (expected: "Restored from snapshot roombook-final-...")_ |
-| Your session in CloudTrail, and what was typed in it | _fill in (expected: StartSession with your IAM user, and one log for each closed session)_ |
+| The second cloud-up restored the first one's final snapshot | December 27, 2026: "Restored from snapshot roombook-final-18b79576", the one that `make cloud-down` had taken the day before |
+| Your session in CloudTrail, and what was typed in it | `StartSession` by the IAM user at 01:04 on December 27, 2026, and the log of that shell in the audit bucket when it was closed at 01:07 |
 | Nothing billable after cloud-down | `make cost-check`: no server, volume, public address, load balancer, database or cache in the region. What is left is the final snapshot |
 
 ## Checked before the push
@@ -88,6 +88,7 @@ Checked offline: `foundation/` applied to an emulated AWS (moto), 46 allow and d
 | Mocked values fail the provider's own validation | `terraform test` errors on an ARN or a launch template ID | Mock defaults that look like real ARNs and IDs |
 | A cloud-up that breaks off | The laptop fell asleep 13 minutes into the first one. Terraform stood still for 24 hours, then gave up on the database. RDS had run all that time, because its nightly stop was created after it | The stop exists before the database does. `make cloud-up` builds again what a broken-off run left unusable, and nothing runs while the last state is not saved ([#11](https://github.com/thientr18/roombook-platform/pull/11)) |
 | Every plan on `main` had a change of the database's parameter group in it | PostgreSQL 15 and later have `rds.force_ssl` = 1 by default, and RDS does not store another apply method for a value that stays the same | `apply_method = "pending-reboot"`, which is what RDS keeps |
+| The nightly stop missed a session that began after it | The second one was built at 00:05 on December 27, 2026, an hour after the stop at 23:00. Nobody used it after 01:10, and it ran until the morning: about 2 USD | A second stop at 03:00 |
 
 ## Screenshots to add
 

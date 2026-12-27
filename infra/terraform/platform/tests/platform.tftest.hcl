@@ -418,20 +418,20 @@ run "nightly_stop" {
 
   assert {
     condition = (
-      aws_scheduler_schedule.nightly_stop.schedule_expression == "cron(0 23 * * ? *)" &&
+      aws_scheduler_schedule.nightly_stop.schedule_expression == "cron(0 3,23 * * ? *)" &&
       aws_scheduler_schedule.nightly_stop.schedule_expression_timezone == "Asia/Ho_Chi_Minh" &&
       aws_scheduler_schedule.nightly_stop.target[0].arn == "arn:aws:scheduler:::aws-sdk:rds:stopDBInstance"
     )
-    error_message = "EventBridge Scheduler stops the database at 23:00 Vietnam time."
+    error_message = "EventBridge Scheduler stops the database at 23:00 and at 03:00 Vietnam time."
   }
   assert {
     condition = (
-      aws_autoscaling_schedule.nightly_stop.recurrence == "0 23 * * *" &&
+      aws_autoscaling_schedule.nightly_stop.recurrence == "0 3,23 * * *" &&
       aws_autoscaling_schedule.nightly_stop.time_zone == "Asia/Ho_Chi_Minh" &&
       aws_autoscaling_schedule.nightly_stop.desired_capacity == 0 &&
       aws_autoscaling_schedule.nightly_stop.min_size == 0
     )
-    error_message = "The servers go to zero at 23:00 Vietnam time."
+    error_message = "The servers go to zero at 23:00 and at 03:00 Vietnam time."
   }
 }
 
