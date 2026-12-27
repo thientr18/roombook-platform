@@ -13,7 +13,8 @@
 #                             (apply), the Cloudflare read token (plan) and the alert e-mail,
 #                             created by hand before the first apply (docs/cloud.md), and
 #                             "databases", which make cloud-up writes once both environments
-#                             have answered: the end of the first build (platform/first-build.tf).
+#                             have answered: the end of the first build (platform/first-build.tf),
+#                             and "row-counts", which make cloud-down writes for the next cloud-up
 #
 # platform/ adds, every session, what the servers need to reach the data services:
 # /roombook/<env>/database-host, valkey-host and valkey-auth-token (platform/parameters.tf).

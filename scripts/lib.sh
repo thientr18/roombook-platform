@@ -85,6 +85,43 @@ state_bucket() { echo "$PROJECT-tfstate-$(account_id)"; }
 
 parameter() { aws_text ssm get-parameter --name "$1" --with-decryption --query Parameter.Value; }
 
+# servers: the IDs of those that take traffic
+servers() {
+  # shellcheck disable=SC2016 # backticks are JMESPath literals, not shell
+  aws_text autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$PROJECT" \
+    --query 'AutoScalingGroups[0].Instances[?LifecycleState==`InService`].InstanceId' | sed 's/^None$//' | xargs
+}
+
+# on_server <instance ID> <function> [arguments...]: runs a function of scripts/server.sh there, as
+# root, and prints what it prints. RDS admits the servers only, so everything that asks the database
+# goes this way. AWS keeps the arguments in the history of Run Command: never pass a secret.
+on_server() {
+  local id=$1 script command answer status=""
+  shift
+  script="bash -c \"\$(printf %s '$(base64 < "$ROOT/scripts/server.sh" | tr -d '\r\n')' | base64 --decode)\" server.sh $(printf '%q ' "$@")"
+  command=$(aws_text ssm send-command --document-name AWS-RunShellScript --instance-ids "$id" --query Command.CommandId \
+    --parameters "$(jq --null-input --arg script "$script" '{commands: [$script]}')") || return 1
+  while [[ $status =~ ^(|None|Pending|InProgress|Delayed)$ ]]; do
+    sleep 2
+    status=$(aws_text ssm get-command-invocation --command-id "$command" --instance-id "$id" --query Status 2> /dev/null) || status=""
+  done
+  answer=$(aws ssm get-command-invocation --command-id "$command" --instance-id "$id" --output json) || return 1
+  jq --raw-output '.StandardErrorContent | select(. != "")' <<< "$answer" | tr -d '\r' >&2
+  jq --raw-output '.StandardOutputContent | select(. != "") | rtrimstr("\n")' <<< "$answer" | tr -d '\r'
+  [[ $status == Success ]]
+}
+
+# The copy of the database that scripts/restore.sh makes, for as long as it takes.
+COPY=$PROJECT-restore
+delete_copy() {
+  log "Deleting $COPY, the copy that a point-in-time restore has made"
+  aws rds delete-db-instance --db-instance-identifier "$COPY" --skip-final-snapshot --delete-automated-backups > /dev/null
+}
+
+# Which rows each table had at the last cloud-down, and the name of the snapshot with them.
+# shellcheck disable=SC2034 # used by cloud-down.sh and cloud-up.sh
+ROW_COUNTS=/$PROJECT/operator/row-counts
+
 # Two Cloudflare tokens: one that edits (your laptop and the apply job) and one that only reads,
 # for the plan jobs, which set CLOUDFLARE_TOKEN_NAME=cloudflare-read-token (infra.yml).
 CLOUDFLARE_TOKEN_NAME=${CLOUDFLARE_TOKEN_NAME:-cloudflare-api-token}

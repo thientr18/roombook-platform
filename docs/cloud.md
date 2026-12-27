@@ -110,6 +110,8 @@ Terraform runs on your laptop, so keep it plugged in and awake until these comma
 
 Both print a timing row for [docs/evidence/day-2/README.md](evidence/day-2/README.md). `make cloud-down` keeps the three newest final snapshots and deletes older ones.
 
+Before it destroys anything, `make cloud-down` counts the rows of every table and saves the numbers next to the name of the final snapshot. `make cloud-up` counts again after the restore and fails if a row is missing.
+
 `make cloud-up` ends when both environments answer through Cloudflare. A new server configures itself: cloud-init gets [`ansible/`](../ansible/) from GitHub at the commit that Terraform names, the playbook installs Docker, Caddy and the scripts, and the scripts start the release of each environment. Only then does it ask the Auto Scaling group for traffic. A server that replaces a broken one goes the same way, in about 4 minutes and without anybody.
 
 Working past 23:00: at that hour, and at 03:00 for a session that began later, the nightly stop takes the group to zero servers and stops the database, in case `make cloud-down` was forgotten. Run `make cloud-up` again; it starts the database and Terraform brings the servers back. A forgotten session still bills the load balancer and Valkey, about 2.4 USD a day, and RDS starts itself again after 7 days.
@@ -146,6 +148,18 @@ cosign verify "$image" --certificate-identity "$workflow" --certificate-oidc-iss
 cosign verify-attestation "$image" --type cyclonedx --certificate-identity "$workflow" --certificate-oidc-issuer "$github" |
   jq '.payload | @base64d | fromjson.predicate' > sbom.json   # trivy sbom sbom.json: is it still fine today?
 ```
+
+## When something fails
+
+The [runbooks](runbooks/README.md) say what to do. The drills rehearse it while k6 uses RoomBook, and count what people noticed:
+
+```bash
+make drill what=database   # RDS fails over to the other zone; seen from staging, felt by both
+make drill what=cache      # production's Valkey fails over to its replica
+make drill what=mistake    # 20 bookings deleted in staging, and brought back by a point-in-time restore
+```
+
+The first two need Docker. A drill books a room of its own and deletes it afterwards. Every booking is a message to the environment's Telegram chat, if it has one: about 15 a minute.
 
 ## Proving it is closed
 
@@ -196,5 +210,6 @@ Before you push, `make tf-check` runs `fmt`, `validate` and the offline `terrafo
 | Cloudflare shows 520 or 525 on both names | The TLS handshake with the load balancer failed: Cloudflare's client certificate does not match the trust store, or it has expired | `make cloud-down`, `make origin-cert`, `make cloud-up` |
 | `make cloud-up` stops with `Cloudflare has no client certificate yet` | `make bootstrap` ran before this step existed | `make origin-cert` |
 | Cloudflare shows 502 or 503 on both names | No healthy server behind the ALB | `aws elbv2 describe-target-health --target-group-arn "$(aws elbv2 describe-target-groups --names roombook-servers --query 'TargetGroups[0].TargetGroupArn' --output text)"` says why each target is unhealthy |
+| `make cloud-up` ends with `the database is not what the last cloud-down left` | The restored snapshot has fewer or more old rows than were counted | [Restore from a snapshot](runbooks/snapshot-restore.md). The environment is up; nobody should book before this is clear |
 | `make cost-check` fails after `cloud-down` | Something outside Terraform, or a destroy that stopped halfway | It prints the resource; run `make cloud-down` again, or delete it by hand if it is not RoomBook's |
 | `Error acquiring the state lock` | Another run has held the lock for five minutes, or one stopped while it held it | Look for it: a run of `infra`, another terminal. Only if there is none: `scripts/tf.sh <stack> force-unlock <ID>` |
