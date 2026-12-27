@@ -112,6 +112,22 @@ for environment in production staging; do
 done
 ((answered < 2)) || aws ssm put-parameter --name "$databases" --type String --overwrite --value created > /dev/null
 
+# The snapshot has to have every row that the last cloud-down counted. What has been booked since is
+# newer than that count and does not disturb it.
+counted=$(parameter "$ROW_COUNTS" 2> /dev/null) || counted="{}"
+if [[ -n $snapshot && $(jq --raw-output .snapshot <<< "$counted") == "$snapshot" ]]; then
+  read -ra ids <<< "$(servers)"
+  found=$(on_server "${ids[0]}" count "$(jq --raw-output .time <<< "$counted")") || die "the restored rows cannot be counted"
+  want=$(jq --compact-output --sort-keys .rows <<< "$counted") have=$(jq --compact-output --sort-keys .rows <<< "$found")
+  [[ $have == "$want" ]] || die "the database is not what the last cloud-down left in $snapshot
+  then: $want
+  now:  $have
+See docs/runbooks/snapshot-restore.md"
+  log "Every table has the rows of the last cloud-down: $have"
+elif [[ -n $snapshot ]]; then
+  warn "nobody counted the rows of $snapshot, so there is nothing to compare"
+fi
+
 group=$(tf platform output -raw server_group | tr -d '\r')
 log "cloud-up done in $(since "$start"): terraform $((applied - start)) s, then $(($(date +%s) - applied)) s until both environments answered"
 tf platform output

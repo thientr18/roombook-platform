@@ -117,6 +117,18 @@ cloud-down: ## Destroy everything that bills by the hour (the database leaves a 
 release: ## Run a release on every server: make release env=staging, then env=production; tag=sha-... rolls back
 	scripts/release.sh "$(env)" $(tag)
 
+.PHONY: drill
+drill: ## Let something fail while people book, and count what they notice: what=database|cache|mistake
+	scripts/drill.sh "$(what)" $(env)
+
+.PHONY: restore-point
+restore-point: ## Bring back deleted rows: make restore-point env=production time=2026-12-28T10:41:00+07:00
+	scripts/restore.sh "$(env)" "$(time)"
+
+.PHONY: rotate
+rotate: ## A new secret, and a release that runs with it: make rotate what=database|jwt env=staging
+	scripts/rotate.sh "$(what)" "$(env)"
+
 .PHONY: cost-check
 cost-check: ## Fail if anything that bills by the hour is left in the region
 	scripts/cost-check.sh

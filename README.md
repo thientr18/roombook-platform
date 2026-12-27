@@ -24,7 +24,7 @@ browser ──HTTPS──▶ reverse proxy ──▶ /        static files (fron
 | [`deploy/`](deploy/) | What a release is besides its images: the servers' Compose file, the settings of staging and production, and the script that switches from one release to the next | Docker Compose, Bash |
 | [`ansible/`](ansible/) | What a server is besides its releases: Docker, Caddy and the start at boot, and the test that builds one without AWS | Ansible, Caddy |
 | [`infra/terraform/`](infra/terraform/) | The AWS side: `foundation/` (kept) and `platform/` (built and destroyed every session) | Terraform, AWS and Cloudflare providers |
-| [`scripts/`](scripts/) | `make cloud-up`, `cloud-down`, `release`, `cost-check`, Parameter Store helpers | Bash, AWS CLI |
+| [`scripts/`](scripts/) | `make cloud-up`, `cloud-down`, `release`, `drill`, `restore-point`, `rotate`, `cost-check`, Parameter Store helpers | Bash, AWS CLI |
 | [`docs/`](docs/) | How it works and how to run it | |
 
 ## Features
@@ -106,4 +106,5 @@ Log in as `an.nguyen@roombook.local` / `Demo12345!` (employee) or with `ADMIN_EM
 | [docs/api.md](docs/api.md) | See every HTTP endpoint, including health checks and metrics |
 | [docs/local-development.md](docs/local-development.md) | Run and test everything on your laptop |
 | [docs/cloud.md](docs/cloud.md) | **Build it on AWS** with `make cloud-up`, release with `make release`, destroy it with `make cloud-down`, and set it up the first time |
+| [docs/runbooks/](docs/runbooks/README.md) | **Recover**: a failover, deleted bookings, a bad snapshot, a leaked password |
 | [docs/operations.md](docs/operations.md) | **Run it in production**: build, start order, migrations, health checks, reverse proxy, backups, logs, troubleshooting |

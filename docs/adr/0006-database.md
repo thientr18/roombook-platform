@@ -21,7 +21,9 @@ RDS PostgreSQL 18 on `db.t4g.micro`, Multi-AZ, with a database and a role per en
 ## Consequences
 
 - Backups, point-in-time restore and minor versions come with it. `make cloud-down` leaves a final snapshot and `make cloud-up` restores it.
-- During a failover, database calls fail for 1 to 2 minutes.
+- `make cloud-down` counts the rows of every table, and `make cloud-up` fails when the restored database lacks one.
+- Deleted rows come back from a copy that RDS builds as of the second before (`make restore-point`), while people go on working. The database itself is never replaced by the copy: that would undo everybody's bookings since then.
+- During a failover, database calls fail for 1 to 2 minutes. A host that disappears without closing its connections would have kept the frozen app waiting for about 15 minutes, so the containers give up on a silent connection after about 13 seconds (`tcp_retries2` in `deploy/compose.yaml`).
 - About 80 connections: pool sizes matter ([scaling.md](../scaling.md)).
 
 ## What would change it

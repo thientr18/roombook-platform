@@ -24,6 +24,11 @@ x-backend: &backend
   read_only: true
   tmpfs: [/tmp]
   cap_drop: [ALL]
+  # When a database or cache host disappears without a word, as in the loss of a zone, Linux sends
+  # again on the old connections for about 15 minutes, and the programs set no time limit of their
+  # own: every request would wait. With 5 tries a silent connection ends after about 13 seconds, and
+  # the next one reaches the new primary.
+  sysctls: { net.ipv4.tcp_retries2: "5" }
   restart: unless-stopped
   stop_grace_period: 15s # the programs give up on their own after 8 seconds
 

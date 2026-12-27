@@ -59,6 +59,9 @@ jobs:
       - name: Release script tests (two servers that exist only in a folder)
         run: bash scripts/release.test.sh
 
+      - name: Row counts, restore and password tests (a real PostgreSQL, an AWS that is a folder)
+        run: bash scripts/data.test.sh
+
       - name: Dockerfiles (hadolint)
         run: |
           for f in backend/Dockerfile frontend/Dockerfile; do

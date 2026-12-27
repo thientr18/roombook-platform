@@ -120,7 +120,7 @@ request path has a second copy in the other availability zone and takes over by 
 | Valkey's primary | ElastiCache promotes the replica under the same endpoint | a few seconds | notices queued in the last moment: replication is asynchronous |
 | An availability zone | All three above at once: the other zone's server, database standby and Valkey replica | up to 2 minutes | as above |
 | A bad release | It is tested on every server before Caddy switches to it, and staging gets every release first. If it fails afterwards, `make release` with the tag before it is a switch back ([ADR 4](adr/0004-releases.md)) | none, or until the switch back | none |
-| A data mistake, such as a bad migration | Point-in-time restore to a new instance, to the second before the mistake, then the servers switch to it | about 30 minutes | the changes after that second |
+| A data mistake, such as a bad migration | Point-in-time restore to a new instance, to the second before the mistake. The deleted rows go back into the database, which keeps running ([runbook](runbooks/point-in-time-restore.md)) | none, except for what was deleted: about 30 minutes | none, unless a room has been booked again since |
 
 Staging shares the servers and the database instance, but its Valkey is a single node: staging has
 no SLO. Not covered: the loss of the whole region (see Not planned) and of Cloudflare.
@@ -162,9 +162,9 @@ through a restore from S3: about 30 minutes each, close to half of a month's err
   rate within the SLO, p95 at that rate, the first resource to saturate, and memory per container,
   in the table above.
 - The failure drills of the table in What keeps it up are run on purpose: a server terminated, a
-  forced RDS failover (`aws rds reboot-db-instance --force-failover`) and an ElastiCache test
-  failover (`aws elasticache test-failover`), each while a load test runs, to measure the
-  interruption.
+  forced RDS failover (`make drill what=database`) and an ElastiCache test failover
+  (`make drill what=cache`), each while k6 books rooms, to measure the interruption
+  ([results](evidence/day-5/README.md)).
 - Each trigger comes from a signal in the monitoring: request rate and latency
   (`roombook_http_request_duration_seconds`), host memory and disk, dead letters
   (`roombook_notifications_total`), and in CloudWatch the CPU credits of the servers and the
