@@ -167,7 +167,7 @@ resource "aws_autoscaling_group" "servers" {
 resource "aws_autoscaling_schedule" "nightly_stop" {
   scheduled_action_name  = "${var.project}-nightly-stop"
   autoscaling_group_name = aws_autoscaling_group.servers.name
-  recurrence             = "0 ${var.nightly_stop.hour} * * *"
+  recurrence             = "0 ${join(",", var.nightly_stop.hours)} * * *"
   time_zone              = var.nightly_stop.timezone
   min_size               = 0
   max_size               = var.server_count + 1

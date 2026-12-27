@@ -88,6 +88,7 @@ Checked offline: `foundation/` applied to an emulated AWS (moto), 46 allow and d
 | Mocked values fail the provider's own validation | `terraform test` errors on an ARN or a launch template ID | Mock defaults that look like real ARNs and IDs |
 | A cloud-up that breaks off | The laptop fell asleep 13 minutes into the first one. Terraform stood still for 24 hours, then gave up on the database. RDS had run all that time, because its nightly stop was created after it | The stop exists before the database does. `make cloud-up` builds again what a broken-off run left unusable, and nothing runs while the last state is not saved ([#11](https://github.com/thientr18/roombook-platform/pull/11)) |
 | Every plan on `main` had a change of the database's parameter group in it | PostgreSQL 15 and later have `rds.force_ssl` = 1 by default, and RDS does not store another apply method for a value that stays the same | `apply_method = "pending-reboot"`, which is what RDS keeps |
+| The nightly stop missed a session that began after it | The second one was built at 00:05 on December 27, 2026, an hour after the stop at 23:00. Nobody used it after 01:10, and it ran until the morning: about 2 USD | A second stop at 03:00 |
 
 ## Screenshots to add
 

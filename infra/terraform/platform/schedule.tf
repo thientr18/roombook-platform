@@ -1,7 +1,8 @@
 # Safety net in case make cloud-down was forgotten: at 23:00 the servers go to zero (servers.tf)
-# and EventBridge Scheduler stops the database. The load balancer and Valkey cannot be stopped
-# and keep billing about 0.10 USD an hour until make cloud-down; the budget alert catches that.
-# RDS starts a stopped instance by itself after 7 days.
+# and EventBridge Scheduler stops the database, and once more at 03:00, for a session that began
+# after 23:00. The load balancer and Valkey cannot be stopped and keep billing about 0.10 USD an
+# hour until make cloud-down; the budget alert catches that. RDS starts a stopped instance by
+# itself after 7 days.
 #
 # The database is named here, not referenced, so that its stop exists before it does. A cloud-up
 # that breaks off while RDS builds, because the laptop falls asleep, is a forgotten session too.
@@ -49,7 +50,7 @@ resource "aws_scheduler_schedule" "nightly_stop" {
   name        = "${var.project}-nightly-stop"
   description = "Stop the RoomBook database if it is still running"
 
-  schedule_expression          = "cron(0 ${var.nightly_stop.hour} * * ? *)"
+  schedule_expression          = "cron(0 ${join(",", var.nightly_stop.hours)} * * ? *)"
   schedule_expression_timezone = var.nightly_stop.timezone
 
   flexible_time_window {
