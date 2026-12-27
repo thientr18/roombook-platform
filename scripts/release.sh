@@ -76,9 +76,9 @@ on_servers() {
     for id in "$@"; do
       [[ $done != *"$id"* ]] || continue
       answer=$(aws ssm get-command-invocation --command-id "$command" --instance-id "$id" --output json 2> /dev/null) || continue
-      case $(jq --raw-output .Status <<< "$answer") in
-        Pending | Delayed) ;; # it has not got the command (yet)
-        InProgress) at_work=true ;;
+      case $(jq --raw-output '"\(.Status) \(.StatusDetails)"' <<< "$answer") in
+        Pending* | Delayed* | *Terminated) ;; # it has not got the command, yet or at all
+        InProgress*) at_work=true ;;
         *)
           printf -- '--- %s\n%s\n' "$id" "$(jq --raw-output .StandardOutputContent <<< "$answer")"
           done+=" $id"

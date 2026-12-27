@@ -53,7 +53,7 @@ case "$1 $2" in
     echo Success > "$WORLD/command-$id"
     for server in "$@"; do
       [[ $server != --* ]] || break
-      echo '{"Status": "Pending"}' > "$WORLD/command-$id-$server" # and that is how it stays for one that never gets it
+      cp "$WORLD/not-sent" "$WORLD/command-$id-$server"
     done
     while [[ $1 != --* ]]; do
       result=Success
@@ -183,7 +183,10 @@ world() {
   echo "token" > "$parameters/operator/cloudflare-api-token"
   printf 'sha-%s\n' "$old" "$live" "$new" | tee "$WORLD/signed" > "$WORLD/pushed"
   touch "$WORLD/broken" "$WORLD/log" "$WORLD/output"
+  not_sent Pending Pending
 }
+# not_sent <Status> <StatusDetails>: what AWS says about a server that has not got a command
+not_sent() { jq --null-input '{Status: $ARGS.positional[0], StatusDetails: $ARGS.positional[1], StandardOutputContent: ""}' --args "$@" > "$WORLD/not-sent"; }
 # release <arguments...>: as release.yml runs it; the exit code goes to $code
 release() {
   GITHUB_ACTIONS=true GITHUB_OUTPUT=$WORLD/output GITHUB_STEP_SUMMARY=$WORLD/summary \
@@ -286,15 +289,20 @@ activate live i-2 Success (100% at once)" "$(story | tail -n 2)"
 expect "what the server said is there" 1 "$(grep --count "activate sha-$new: Failed" "$WORLD/said")"
 done_testing
 
-test_that "a release that fails on the first server never reaches the second one"
-echo "activate sha-$new i-1" > "$WORLD/broken"
-release staging "sha-$new"
-expect "exit code" 1 $code
-expect "the servers run" "live live" "$(runs)"
-expect "commands to the second server" "prepare new i-2 Success (100% at once)
+# AWS takes a moment to call the rest off.
+for state in "Pending Pending" "Cancelled Terminated"; do
+  test_that "a release that fails on the first server never reaches the second one ($state)"
+  # shellcheck disable=SC2086 # two words, two arguments
+  not_sent $state
+  echo "activate sha-$new i-1" > "$WORLD/broken"
+  release staging "sha-$new"
+  expect "exit code" 1 $code
+  expect "the servers run" "live live" "$(runs)"
+  expect "commands to the second server" "prepare new i-2 Success (100% at once)
 activate live i-2 Success (100% at once)" "$(story | grep i-2)"
-expect "it says so" 1 "$(grep --count -- "--- i-2: not started" "$WORLD/said")"
-done_testing
+  expect "it says so" 1 "$(grep --count -- "--- i-2: not started" "$WORLD/said")"
+  done_testing
+done
 
 test_that "a release that the public address does not show is taken back"
 touch "$WORLD/unreachable"
