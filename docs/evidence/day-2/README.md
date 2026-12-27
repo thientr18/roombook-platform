@@ -26,7 +26,7 @@ Goal: `make cloud-up` builds the two-zone environment from an empty account and 
 | The database is Multi-AZ and private | PostgreSQL 18.3 in `ap-southeast-1a`, its standby in `ap-southeast-1b`, not public |
 | Production's Valkey can fail over | Failover and Multi-AZ on. Both groups have TLS, disk encryption and a password |
 | The second cloud-up restored the first one's final snapshot | December 27, 2026: "Restored from snapshot roombook-final-18b79576", the one that `make cloud-down` had taken the day before |
-| Your session in CloudTrail, and what was typed in it | _fill in (expected: StartSession with your IAM user, and one log for each closed session)_ |
+| Your session in CloudTrail, and what was typed in it | `StartSession` by the IAM user at 01:04 on December 27, 2026, and the log of that shell in the audit bucket when it was closed at 01:07 |
 | Nothing billable after cloud-down | `make cost-check`: no server, volume, public address, load balancer, database or cache in the region. What is left is the final snapshot |
 
 ## Checked before the push
