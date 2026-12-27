@@ -101,7 +101,7 @@ Optional: Docker, so that `make release` can run its smoke test; `tflint` and `t
 
 ```bash
 aws login --profile roombook
-make cloud-up       # about 30 minutes, most of it RDS and ElastiCache; the database comes from the last final snapshot
+make cloud-up       # about 22 minutes, most of it RDS and ElastiCache; the database comes from the last final snapshot
 make session        # a shell on a server through Session Manager: no SSH, no open port
 make cloud-down     # final snapshot, destroy, then cost-check must say "Nothing billable by the hour is left"
 ```
@@ -112,7 +112,7 @@ Both print a timing row for [docs/evidence/day-2/README.md](evidence/day-2/READM
 
 `make cloud-up` ends when both environments answer through Cloudflare. A new server configures itself: cloud-init gets [`ansible/`](../ansible/) from GitHub at the commit that Terraform names, the playbook installs Docker, Caddy and the scripts, and the scripts start the release of each environment. Only then does it ask the Auto Scaling group for traffic. A server that replaces a broken one goes the same way, in about 4 minutes and without anybody.
 
-Working past 23:00: the nightly stop takes the group to zero servers and stops the database, in case `make cloud-down` was forgotten. Run `make cloud-up` again; it starts the database and Terraform brings the servers back. A forgotten session still bills the load balancer and Valkey, about 2.4 USD a day, and RDS starts itself again after 7 days.
+Working past 23:00: at that hour, and at 03:00 for a session that began later, the nightly stop takes the group to zero servers and stops the database, in case `make cloud-down` was forgotten. Run `make cloud-up` again; it starts the database and Terraform brings the servers back. A forgotten session still bills the load balancer and Valkey, about 2.4 USD a day, and RDS starts itself again after 7 days.
 
 ## Releases
 
